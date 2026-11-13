@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
  * staging mode is on, and a production key only while the store is live,
  * so a leaked staging key can never touch a live store.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Auth {
 
@@ -31,7 +31,7 @@ class Auth {
     /**
      * The option name that holds the API key hashes.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const OPTION_NAME = 'adt_ucp_api_keys';
@@ -39,7 +39,7 @@ class Auth {
     /**
      * Production key environment.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const ENV_PRODUCTION = 'production';
@@ -47,7 +47,7 @@ class Auth {
     /**
      * Staging key environment.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const ENV_STAGING = 'staging';
@@ -55,7 +55,7 @@ class Auth {
     /**
      * Generate (or replace) the API key for an environment.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $environment One of the ENV_* constants.
@@ -86,7 +86,7 @@ class Auth {
     /**
      * Revoke the API key for an environment.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $environment One of the ENV_* constants.
@@ -108,7 +108,7 @@ class Auth {
     /**
      * Get non-secret metadata about a stored key for the admin UI.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $environment One of the ENV_* constants.
@@ -131,7 +131,7 @@ class Auth {
     /**
      * Validate a presented key against the stored hashes.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $plaintext Presented API key.
@@ -163,7 +163,7 @@ class Auth {
      * environment gate: staging keys require staging mode, production
      * keys require the store to be live.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WP_REST_Request $request Request.
@@ -190,7 +190,7 @@ class Auth {
         /**
          * Filter whether an authenticated environment may access the UCP endpoints.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param bool            $allowed     Whether access is allowed.
          * @param string          $environment Authenticated key environment.
@@ -216,7 +216,7 @@ class Auth {
      * to scope data (e.g. idempotency keys) to the authenticated key
      * environment so a staging key can never replay a production response.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WP_REST_Request $request Request.
@@ -234,7 +234,7 @@ class Auth {
      *
      * Accepts `Authorization: Bearer <key>` and the `X-API-Key` header.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WP_REST_Request $request Request.
@@ -253,7 +253,7 @@ class Auth {
     /**
      * Get the stored key records.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Environment => key record.
@@ -268,7 +268,7 @@ class Auth {
     /**
      * Save the key records without autoloading the option.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $keys Environment => key record.

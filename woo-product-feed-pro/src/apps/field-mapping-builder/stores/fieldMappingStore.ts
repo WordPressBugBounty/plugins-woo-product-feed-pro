@@ -308,9 +308,10 @@ const createEmptySubAttribute = (): SubAttribute => ({
  * Sanity ceiling on a channel's declared `repeatable` limit.
  *
  * Mirrors `Repeatable_Attributes::MAX_REPEATS`. It is not a specification limit:
- * a channel declares its own real limit, and none currently exceeds 10.
+ * a channel declares its own real limit, and none currently exceeds 100
+ * (Google's `product_highlight`).
  */
-const MAX_REPEATS = 50;
+const MAX_REPEATS = 100;
 
 /**
  * Clamp a catalog `repeatable` declaration to a usable maximum.
@@ -699,6 +700,17 @@ export const useFieldMappingStore = defineStore('fieldMapping', () => {
   };
 
   /**
+   * The registry's accepted values for one sub-attribute tag, or an empty list.
+   *
+   * @param feedName The parent output tag.
+   * @param tag      The sub-attribute tag.
+   */
+  const getRegistryChoices = (feedName: string, tag: string): string[] => {
+    const entry = (subAttributeRegistry.value[feedName] ?? []).find((item) => item.tag === tag);
+    return Array.isArray(entry?.choices) ? entry.choices.map(String) : [];
+  };
+
+  /**
    * Repeat limits for the loaded channel, keyed by output tag.
    */
   const repeatLimits = computed<Record<string, number>>(() => {
@@ -716,6 +728,31 @@ export const useFieldMappingStore = defineStore('fieldMapping', () => {
 
     return limits;
   });
+
+  /**
+   * Whether a nested parent can take one more sub-attribute group.
+   *
+   * A channel caps the groups with `max_groups` on the attribute definition.
+   * An attribute without it takes any number of groups.
+   *
+   * @param index The parent's index in `feedAttributes`.
+   */
+  const canAddSubAttributeGroup = (index: number): boolean => {
+    const attribute = feedAttributes.value[index];
+    if (!attribute) return false;
+
+    for (const groupName in channelAttributes.value) {
+      const definitions = channelAttributes.value[groupName];
+      for (const label in definitions) {
+        const definition = definitions[label];
+        if (definition?.feed_name !== attribute.feed_name || definition.max_groups === undefined) continue;
+        const max = Number.parseInt(String(definition.max_groups), 10);
+        return !Number.isFinite(max) || (attribute.sub_attributes ?? []).length < max;
+      }
+    }
+
+    return true;
+  };
 
   /**
    * Fold a legacy feed's duplicate rows into repeats of one row.
@@ -1002,7 +1039,7 @@ export const useFieldMappingStore = defineStore('fieldMapping', () => {
    */
   const addSubAttributeGroup = (parentIndex: number) => {
     const attribute = feedAttributes.value[parentIndex];
-    if (!attribute) return;
+    if (!attribute || !canAddSubAttributeGroup(parentIndex)) return;
 
     if (!attribute.sub_attributes) {
       attribute.sub_attributes = [];
@@ -1979,6 +2016,8 @@ export const useFieldMappingStore = defineStore('fieldMapping', () => {
     updateAttribute,
     changeAttributeFeedName,
     getRegistryTags,
+    getRegistryChoices,
+    canAddSubAttributeGroup,
     applyRegistryDefaults,
     getRepeats,
     isNestedParent,

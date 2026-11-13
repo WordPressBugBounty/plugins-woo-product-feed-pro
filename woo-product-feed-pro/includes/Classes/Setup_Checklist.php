@@ -23,7 +23,7 @@ use AdTribes\PFP\Classes\Plugin_Installer;
  * Most steps auto-complete from real plugin state; the rest are one-click
  * actions the user can take directly from the card.
  *
- * @since 13.6.0
+ * @since 13.5.7
  */
 class Setup_Checklist extends Abstract_Class {
 
@@ -32,9 +32,9 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Option: whether this site is eligible to see the checklist at all
      * ('yes'|'no'). Set on activation for fresh installs only; existing sites
-     * updating to 13.6.0 never gain this option and stay ineligible.
+     * updating to 13.5.7 never gain this option and stay ineligible.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @var string
      */
     const OPTION_ELIGIBLE = 'adt_pfp_setup_checklist_eligible';
@@ -42,7 +42,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Option: whether the user has dismissed the checklist ('yes'|'no').
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @var string
      */
     const OPTION_DISMISSED = 'adt_pfp_setup_checklist_dismissed';
@@ -50,7 +50,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Option: whether the user has confirmed submitting a feed ('yes'|'no').
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @var string
      */
     const OPTION_SUBMIT_DONE = 'adt_pfp_setup_checklist_submit_done';
@@ -59,7 +59,7 @@ class Setup_Checklist extends Abstract_Class {
      * Option: whether all essentials have been completed and the celebration
      * shown, after which the card must not reappear ('yes'|'no').
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @var string
      */
     const OPTION_COMPLETED = 'adt_pfp_setup_checklist_completed';
@@ -67,7 +67,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Nonce action used by the checklist AJAX endpoint.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @var string
      */
     const NONCE_ACTION = 'adt_nonce';
@@ -75,7 +75,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Memoized result of checklist_enabled_for_user() for this request.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @var bool|null
      */
     private $enabled_for_user = null;
@@ -86,7 +86,7 @@ class Setup_Checklist extends Abstract_Class {
      * Every slug here is already allow-listed in Plugin_Installer, so the
      * one-click install reuses the existing installer wholesale.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return array
      */
     private function get_sister_plugins() {
@@ -108,7 +108,7 @@ class Setup_Checklist extends Abstract_Class {
         /**
          * Filter the sister plugins offered by the setup checklist.
          *
-         * @since 13.6.0
+         * @since 13.5.7
          * @param array $plugins Keyed by wp.org slug. Each slug must be allow-listed in Plugin_Installer.
          */
         return apply_filters( 'adt_pfp_setup_checklist_sister_plugins', $plugins );
@@ -120,7 +120,7 @@ class Setup_Checklist extends Abstract_Class {
      * capability/eligibility/completed/filter checks are only ever written
      * once.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return bool
      */
     private function checklist_enabled_for_user() {
@@ -138,7 +138,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Uncached body of checklist_enabled_for_user().
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return bool
      */
     private function compute_checklist_enabled_for_user() {
@@ -153,7 +153,7 @@ class Setup_Checklist extends Abstract_Class {
          * Only fresh installs opt in by default; return true to show it on an
          * existing site (e.g. for support or QA).
          *
-         * @since 13.6.0
+         * @since 13.5.7
          * @param bool $eligible Whether the site opted in on activation.
          */
         if ( ! apply_filters( 'adt_pfp_setup_checklist_eligible', 'yes' === get_option( self::OPTION_ELIGIBLE, 'no' ) ) ) {
@@ -171,7 +171,7 @@ class Setup_Checklist extends Abstract_Class {
          * Return false to hide the onboarding checklist on sites where it is
          * not wanted (e.g. managed/white-label installs).
          *
-         * @since 13.6.0
+         * @since 13.5.7
          * @param bool $show Whether to show the checklist.
          */
         return (bool) apply_filters( 'adt_pfp_show_setup_checklist', true );
@@ -180,7 +180,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Whether the checklist should be shown for the current request.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return bool
      */
     public function is_visible() {
@@ -190,7 +190,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Whether WooCommerce is active.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return bool
      */
     private function wc_active() {
@@ -202,7 +202,7 @@ class Setup_Checklist extends Abstract_Class {
      *
      * WooCommerce active and PHP/WP/WooCommerce all meet the declared minimums.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return bool
      */
     private function environment_ok() {
@@ -213,7 +213,7 @@ class Setup_Checklist extends Abstract_Class {
         /**
          * Filter the minimum environment versions used by the checklist env step.
          *
-         * @since 13.6.0
+         * @since 13.5.7
          * @param array $minimums Associative array with 'php', 'wp' and 'wc' keys.
          */
         $minimums = apply_filters(
@@ -236,7 +236,7 @@ class Setup_Checklist extends Abstract_Class {
      * Informational only: recurring feed generation runs on Action Scheduler,
      * so a disabled WP-Cron does not break anything.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return bool
      */
     private function is_wp_cron_disabled() {
@@ -246,7 +246,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Get the file URL of the most recent published feed, if any.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return string Empty string when there is no published feed.
      */
     private function get_first_feed_url() {
@@ -273,7 +273,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Whether at least one of the sister plugins is installed and active.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return bool
      */
     private function any_sister_active() {
@@ -289,7 +289,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Build the checklist steps with their computed state.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return array
      */
     public function get_steps() {
@@ -349,6 +349,22 @@ class Setup_Checklist extends Abstract_Class {
             'feed_url'  => $feed_url,
         );
 
+        // UTM tracking on for every feed (optional, auto-detected). Orders from a
+        // feed with it off cannot be attributed (issue #1185).
+        $utm_off_count = Feed_Attribution::get_utm_disabled_feeds( 1 )['count'];
+        $steps['utm']  = array(
+            'title'    => __( 'UTM tracking on for every feed', 'woo-product-feed-pro' ),
+            'sub'      => $utm_off_count > 0
+                ? sprintf(
+                    /* translators: %d: number of feeds with UTM tracking off. */
+                    _n( '%d feed has UTM tracking off — turn it on in the Conversion & Google Analytics tab', '%d feeds have UTM tracking off — turn it on in the Conversion & Google Analytics tab', $utm_off_count, 'woo-product-feed-pro' ),
+                    $utm_off_count
+                )
+                : __( 'Every feed adds UTM parameters, so its orders can be attributed', 'woo-product-feed-pro' ),
+            'done'     => 0 === $utm_off_count,
+            'optional' => true,
+        );
+
         // 4. Add a free sister plugin (optional).
         $installer = Plugin_Installer::instance();
         $plugins   = array();
@@ -395,7 +411,7 @@ class Setup_Checklist extends Abstract_Class {
          *
          * Lets Elite and add-ons add or complete steps.
          *
-         * @since 13.6.0
+         * @since 13.5.7
          * @param array $steps The checklist steps keyed by step id.
          */
         return apply_filters( 'adt_pfp_setup_checklist_steps', $steps );
@@ -404,7 +420,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Get the essential-step progress for the current state.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @param array $steps Steps from get_steps().
      * @return array{done:int,total:int,all_done:bool,pct:int}
      */
@@ -437,7 +453,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Render the checklist card above the Manage Feeds page title.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return void
      */
     public function render() {
@@ -485,7 +501,7 @@ class Setup_Checklist extends Abstract_Class {
      *
      * True when the checklist was dismissed but not permanently completed.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return bool
      */
     public function is_restorable() {
@@ -496,7 +512,7 @@ class Setup_Checklist extends Abstract_Class {
      * Whether the checklist's script/style should be enqueued on this request:
      * either the card itself renders, or the restore link does.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return bool
      */
     public function should_enqueue() {
@@ -506,7 +522,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Render the "Show setup checklist" restore button next to the page title.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return void
      */
     public function render_restore_link() {
@@ -528,7 +544,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Get the localization data passed to the checklist front-end app.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return array
      */
     public function get_l10n() {
@@ -542,7 +558,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * Resolve a mascot URL from an ordered list of candidate files.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @param array $candidates Ordered filenames; the first that exists wins.
      * @return string URL, or an empty string when none exist.
      */
@@ -560,7 +576,7 @@ class Setup_Checklist extends Abstract_Class {
      *
      * Each stage falls back to an earlier pose when its asset is missing.
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return array{idea:string,feeds:string,celebrate:string}
      */
     public function get_mascot_urls() {
@@ -574,7 +590,7 @@ class Setup_Checklist extends Abstract_Class {
     /**
      * AJAX: persist a checklist interaction (dismiss / restore / mark submitted).
      *
-     * @since 13.6.0
+     * @since 13.5.7
      * @return void
      */
     public function ajax_update() {
@@ -616,7 +632,7 @@ class Setup_Checklist extends Abstract_Class {
      * Run the class.
      *
      * @codeCoverageIgnore
-     * @since 13.6.0
+     * @since 13.5.7
      * @return void
      */
     public function run() {

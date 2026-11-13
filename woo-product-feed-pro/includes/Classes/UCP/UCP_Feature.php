@@ -30,7 +30,7 @@ defined( 'ABSPATH' ) || exit;
  * - `is_serving()`   — the protocol surface answers (live, or staging mode).
  * - `is_live()`      — every pre-flight gate passed.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class UCP_Feature extends Abstract_Class {
 
@@ -44,7 +44,7 @@ class UCP_Feature extends Abstract_Class {
      * read is cached — the `adt_ucp_is_available` filter still runs on every
      * call, so a callback added later still closes the gate.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access protected
      * @var bool|null Null until the constants are read.
      */
@@ -69,7 +69,7 @@ class UCP_Feature extends Abstract_Class {
      * on `adt_ucp_is_available` must be added from an mu-plugin to change what
      * gets wired. Added later it still gates every request-time check.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when the beta is unlocked on this store.
@@ -86,7 +86,7 @@ class UCP_Feature extends Abstract_Class {
         /**
          * Filter whether the UCP connector beta is available on this store.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param bool $available Whether the beta is unlocked.
          */
@@ -101,7 +101,7 @@ class UCP_Feature extends Abstract_Class {
      * constant and the setting only apply once the beta is available — see
      * `is_available()`.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when the feature is enabled.
@@ -121,7 +121,7 @@ class UCP_Feature extends Abstract_Class {
         /**
          * Filter whether the UCP connector feature is enabled.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param bool $enabled Whether the feature is enabled.
          */
@@ -136,7 +136,7 @@ class UCP_Feature extends Abstract_Class {
      * Google approval. AI Discovery is free in v1, so there is no
      * billing-consent gate.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array Gate name => bool passed.
@@ -159,7 +159,7 @@ class UCP_Feature extends Abstract_Class {
         /**
          * Filter the UCP enablement gates.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array $gates Gate name => bool passed.
          */
@@ -169,7 +169,7 @@ class UCP_Feature extends Abstract_Class {
     /**
      * Whether the store may serve live UCP traffic.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when enabled and all gates pass.
@@ -185,7 +185,7 @@ class UCP_Feature extends Abstract_Class {
         /**
          * Filter whether the UCP connector is live.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param bool $live Whether the connector is live.
          */
@@ -199,7 +199,7 @@ class UCP_Feature extends Abstract_Class {
      * "Validate" and "Test checkout integration" flows before the store
      * goes live, without requiring every gate to pass.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when the protocol surface should be served.
@@ -216,7 +216,7 @@ class UCP_Feature extends Abstract_Class {
         /**
          * Filter whether the UCP protocol surface should be served.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param bool $serving Whether the protocol surface should be served.
          */
@@ -226,7 +226,7 @@ class UCP_Feature extends Abstract_Class {
     /**
      * Run the class.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function run() {}

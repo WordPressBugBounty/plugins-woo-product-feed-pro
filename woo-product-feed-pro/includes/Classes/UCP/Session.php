@@ -24,7 +24,7 @@ if ( ! class_exists( '\WC_Session_Handler' ) ) {
  * that key via the standard wp_woocommerce_sessions table (so Woo's own
  * session GC applies) while neutralizing all cookie behavior.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Session extends \WC_Session_Handler {
 
@@ -32,7 +32,7 @@ class Session extends \WC_Session_Handler {
      * Default checkout-session TTL in seconds (before the
      * `adt_ucp_checkout_session_ttl` filter).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var int
      */
     const DEFAULT_TTL = 6 * HOUR_IN_SECONDS;
@@ -40,7 +40,7 @@ class Session extends \WC_Session_Handler {
     /**
      * Constructor.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $token Cart token used as the session key.
@@ -54,7 +54,7 @@ class Session extends \WC_Session_Handler {
     /**
      * Initialize the session from the token — no cookies involved.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function init() {
@@ -72,7 +72,7 @@ class Session extends \WC_Session_Handler {
      *
      * The spec's default checkout-session TTL is 6 hours.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function set_session_expiration() {
@@ -80,7 +80,7 @@ class Session extends \WC_Session_Handler {
         /**
          * Filter the UCP checkout-session TTL in seconds.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param int $ttl TTL in seconds.
          */
@@ -93,7 +93,7 @@ class Session extends \WC_Session_Handler {
     /**
      * Get the session expiration timestamp.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return int Unix timestamp.
@@ -106,7 +106,7 @@ class Session extends \WC_Session_Handler {
     /**
      * Cookie initialization is a no-op for headless sessions.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function init_session_cookie() {}
@@ -114,7 +114,7 @@ class Session extends \WC_Session_Handler {
     /**
      * Cookie writing is a no-op for headless sessions.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param bool $set Ignored.
@@ -124,7 +124,7 @@ class Session extends \WC_Session_Handler {
     /**
      * A token-keyed session always "has" a session.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool Always true.
@@ -137,7 +137,7 @@ class Session extends \WC_Session_Handler {
     /**
      * Destroy the stored session without touching cookies.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function forget_session() {

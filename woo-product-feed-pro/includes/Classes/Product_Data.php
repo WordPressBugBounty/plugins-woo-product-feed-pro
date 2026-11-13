@@ -46,6 +46,16 @@ class Product_Data extends Abstract_Class {
     private $prices_attributes = array();
 
     /**
+     * Feed query state from before `pre_get_posts`, keyed by query object id.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @var array
+     */
+    private $feed_query_vars = array();
+
+    /**
      * Constructor.
      *
      * @since 13.4.1
@@ -340,6 +350,181 @@ class Product_Data extends Abstract_Class {
     }
 
     /**
+     * Record the feed query's state before any other `pre_get_posts` callback runs.
+     *
+     * Paired with self::restore_feed_query_vars(). See there for why.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param \WP_Query $query The query object.
+     */
+    public function snapshot_feed_query_vars( $query ) {
+        $query_id = spl_object_id( $query );
+
+        // Object ids are reused once an object is freed. A snapshot left behind by a
+        // query whose restore never ran - a callback in between threw - must not be
+        // applied to whatever query gets that id next.
+        unset( $this->feed_query_vars[ $query_id ] );
+
+        if ( 'adt_published_products_and_variations' !== $query->get( 'custom_query' ) ) {
+            return;
+        }
+
+        $this->feed_query_vars[ $query_id ] = array(
+            'query_vars' => $query->query_vars,
+            'callbacks'  => self::get_query_clause_callbacks(),
+        );
+    }
+
+    /**
+     * Undo what other `pre_get_posts` callbacks did to the feed query.
+     *
+     * The feed decides its own contents, but `pre_get_posts` fires on every query, and
+     * some plugins rewrite any product query they see, not only the shop's main query.
+     * Product Filter for WooCommerce by WBW is one: when the request carries one of its
+     * filter GET vars (orderby, wpf_*, pr_*, product_tag*), it sets its own post_type,
+     * tax_query, meta_query and post__in on the query, and for a sort GET var it also
+     * attaches a one-time `posts_clauses` filter that re-sorts the next query to run -
+     * this one. A feed batch that runs inside such a request - an admin-ajax refresh, or
+     * WP-Cron run in-process on a shop page - then loses products, and a category filter
+     * applied on top can empty the feed. See #1209.
+     *
+     * So the query vars are put back as they were, and the SQL clause filters that were
+     * attached while the other callbacks handled this query are removed again.
+     *
+     * Only the `pre_get_posts` stage is undone. Changes made through the
+     * `adt_product_feed_get_products_query_args` filter, which is the supported way to
+     * change this query, and by `parse_query` callbacks such as Polylang's language
+     * handling, are already in the snapshot and are kept. Clause filters registered
+     * outside `pre_get_posts` are not touched either.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param \WP_Query $query The query object.
+     */
+    public function restore_feed_query_vars( $query ) {
+        global $wp_filter;
+
+        $query_id = spl_object_id( $query );
+
+        if ( ! isset( $this->feed_query_vars[ $query_id ] ) ) {
+            return;
+        }
+
+        $snapshot = $this->feed_query_vars[ $query_id ];
+        unset( $this->feed_query_vars[ $query_id ] );
+
+        $changed_vars = self::get_changed_query_vars( $snapshot['query_vars'], $query->query_vars );
+
+        $query->query_vars = $snapshot['query_vars'];
+
+        $removed_callbacks = 0;
+        foreach ( self::get_query_clause_callbacks() as $hook => $priorities ) {
+            foreach ( $priorities as $priority => $callback_ids ) {
+                $before = $snapshot['callbacks'][ $hook ][ $priority ] ?? array();
+
+                foreach ( array_diff( $callback_ids, $before ) as $callback_id ) {
+                    remove_filter( $hook, $wp_filter[ $hook ]->callbacks[ $priority ][ $callback_id ]['function'], $priority );
+                    ++$removed_callbacks;
+                }
+            }
+        }
+
+        // Undoing another plugin's change is silent by design, so leave a trace for
+        // support. Once per process: every batch of the run would log the same line.
+        static $logged = false;
+
+        if ( ! $logged && ( ! empty( $changed_vars ) || $removed_callbacks > 0 )
+            && 'yes' === get_option( 'adt_enable_logging', 'no' )
+        ) {
+            $logged = true;
+
+            $logger = new \WC_Logger();
+            $logger->add(
+                'Product Feed Pro by AdTribes.io',
+                sprintf(
+                    'Another plugin changed the feed product query on pre_get_posts, and the change was undone. Query vars changed: %s. SQL clause filters removed: %d. Use the adt_product_feed_get_products_query_args filter to change this query.',
+                    empty( $changed_vars ) ? 'none' : implode( ', ', $changed_vars ),
+                    $removed_callbacks
+                ),
+                'info'
+            );
+        }
+    }
+
+    /**
+     * The callbacks attached to the WP_Query SQL clause filters.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @return array Callback ids, keyed by hook name and then by priority.
+     */
+    private static function get_query_clause_callbacks() {
+        global $wp_filter;
+
+        $hooks = array(
+            'posts_search',
+            'posts_where',
+            'posts_join',
+            'posts_groupby',
+            'posts_orderby',
+            'posts_distinct',
+            'post_limits',
+            'posts_fields',
+            'posts_clauses',
+            'posts_where_request',
+            'posts_groupby_request',
+            'posts_join_request',
+            'posts_orderby_request',
+            'posts_distinct_request',
+            'posts_fields_request',
+            'post_limits_request',
+            'posts_clauses_request',
+        );
+
+        $callbacks = array();
+        foreach ( $hooks as $hook ) {
+            if ( empty( $wp_filter[ $hook ] ) ) {
+                continue;
+            }
+
+            foreach ( $wp_filter[ $hook ]->callbacks as $priority => $priority_callbacks ) {
+                $callbacks[ $hook ][ $priority ] = array_keys( $priority_callbacks );
+            }
+        }
+
+        return $callbacks;
+    }
+
+    /**
+     * The query vars another callback changed, leaving out the cache hints.
+     *
+     * The cache hints only decide which caches WP_Query primes, which a query for IDs
+     * does not use, and Polylang sets one on every query. Reporting them would make
+     * every Polylang site log a change that does not matter.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @param array $before The query vars before `pre_get_posts`.
+     * @param array $after  The query vars after the other callbacks ran.
+     * @return array The names of the changed query vars.
+     */
+    private static function get_changed_query_vars( $before, $after ) {
+        $changed = array();
+        foreach ( array_keys( $before + $after ) as $key ) {
+            if ( ( $before[ $key ] ?? null ) !== ( $after[ $key ] ?? null ) ) {
+                $changed[] = $key;
+            }
+        }
+
+        return array_values( array_diff( $changed, array( 'update_post_term_cache', 'update_post_meta_cache', 'cache_results' ) ) );
+    }
+
+    /**
      * Run the class
      *
      * @codeCoverageIgnore
@@ -348,5 +533,7 @@ class Product_Data extends Abstract_Class {
     public function run() {
         add_filter( 'posts_where', array( $this, 'only_include_published_parent_variations' ), 10, 2 );
         add_filter( 'posts_clauses_request', array( $this, 'apply_batch_cursor' ), PHP_INT_MAX, 2 );
+        add_action( 'pre_get_posts', array( $this, 'snapshot_feed_query_vars' ), PHP_INT_MIN );
+        add_action( 'pre_get_posts', array( $this, 'restore_feed_query_vars' ), PHP_INT_MAX );
     }
 }

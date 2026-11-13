@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  * cached status snapshot — an admin notice must never block on a remote
  * call; the cache refreshes whenever the AI Discovery page loads.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Account_Notices extends Abstract_Class {
 
@@ -32,7 +32,7 @@ class Account_Notices extends Abstract_Class {
     /**
      * Render the low-balance notice when the cached status warrants one.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function render_balance_notice() {
@@ -77,7 +77,7 @@ class Account_Notices extends Abstract_Class {
     /**
      * Run the class.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function run() {

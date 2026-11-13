@@ -115,6 +115,7 @@ class Product_Feed_Admin extends Abstract_Class {
         $new_feed->legacy_project_hash = $project_hash;
         $new_feed->file_name           = $project_hash;
         $new_feed->last_updated        = '';
+        $new_feed->reset_adaptive_batch_state();
 
         /**
          * Filter the cloned product feed.
@@ -193,6 +194,116 @@ class Product_Feed_Admin extends Abstract_Class {
             array(
                 'feed_id' => $feed_id,
                 'message' => __( 'Feed processing has been cancelled.', 'woo-product-feed-pro' ),
+            )
+        );
+    }
+
+    /**
+     * Handle AJAX request to reset a feed's adaptive batch-sizing state.
+     *
+     * Clears the crash-learned ceiling, warm-start size and crash count, and
+     * un-parks the feed, so the next run starts from a clean slate.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @return void
+     */
+    public function ajax_reset_adaptive_batch_state() {
+        check_ajax_referer( 'adt_nonce', 'nonce' );
+
+        if ( ! Helper::is_current_user_allowed() ) {
+            wp_send_json_error(
+                array(
+                    'message' => __( 'You do not have permission to manage product feeds.', 'woo-product-feed-pro' ),
+                )
+            );
+            return;
+        }
+
+        $feed_id = isset( $_POST['id'] ) ? absint( wp_unslash( $_POST['id'] ) ) : 0;
+
+        // get_product_feed() loads any post ID. Accept product feeds only.
+        $feed = $feed_id && Product_Feed::POST_TYPE === get_post_type( $feed_id ) ? Product_Feed_Helper::get_product_feed( $feed_id ) : null;
+
+        if ( ! $feed ) {
+            wp_send_json_error(
+                array(
+                    'message' => __( 'Feed not found.', 'woo-product-feed-pro' ),
+                )
+            );
+            return;
+        }
+
+        // A batch in flight saves its own copy of the state when it finishes, which
+        // would undo the reset. Ask the user to wait for the run instead.
+        if ( 'processing' === $feed->status ) {
+            wp_send_json_error(
+                array(
+                    'message' => __( 'The feed is processing. Reset the batch size limit after the run finishes, or cancel the run first.', 'woo-product-feed-pro' ),
+                )
+            );
+            return;
+        }
+
+        Product_Feed::clear_adaptive_batch_meta( $feed->id );
+
+        wp_send_json_success(
+            array(
+                'feed_id' => $feed_id,
+                'message' => __( 'The batch size limit has been reset.', 'woo-product-feed-pro' ),
+            )
+        );
+    }
+
+    /**
+     * Handle AJAX request to turn on UTM tracking for a product feed.
+     *
+     * Used by the "Turn on UTM tracking" button on the Conversion & Google
+     * Analytics tab (issue #1185).
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @return void
+     */
+    public function ajax_enable_utm_tracking() {
+        check_ajax_referer( 'adt_nonce', 'nonce' );
+
+        if ( ! Helper::is_current_user_allowed() ) {
+            wp_send_json_error(
+                array(
+                    'message' => __( 'You do not have permission to edit feeds.', 'woo-product-feed-pro' ),
+                )
+            );
+        }
+
+        $feed_id = isset( $_POST['id'] ) ? intval( $_POST['id'] ) : 0;
+        $feed    = $feed_id ? Product_Feed_Helper::get_product_feed( $feed_id ) : null;
+
+        if ( ! $feed ) {
+            wp_send_json_error(
+                array(
+                    'message' => __( 'Feed not found.', 'woo-product-feed-pro' ),
+                )
+            );
+        }
+
+        $props_to_update = array( 'utm_enabled' => true );
+
+        /** This filter is documented in includes/Classes/Admin_Pages/Edit_Feed_Page.php */
+        $props_to_update = apply_filters( 'adt_edit_feed_conversion_analytics_tab_props', $props_to_update, $feed );
+
+        $feed->set_props( $props_to_update );
+        $feed->save();
+
+        /** This action is documented in includes/Classes/Admin_Pages/Edit_Feed_Page.php */
+        do_action( 'adt_after_process_conversion_analytics_tab_form', $feed, $props_to_update );
+
+        wp_send_json_success(
+            array(
+                'feed_id' => $feed_id,
+                'message' => __( 'UTM tracking is on for this feed. Product links get the UTM parameters the next time the feed is refreshed.', 'woo-product-feed-pro' ),
             )
         );
     }
@@ -380,6 +491,7 @@ class Product_Feed_Admin extends Abstract_Class {
                         $new_feed->legacy_project_hash = $project_hash;
                         $new_feed->file_name           = $project_hash;
                         $new_feed->last_updated        = '';
+                        $new_feed->reset_adaptive_batch_state();
 
                         /**
                          * Filter the cloned product feed.
@@ -848,6 +960,8 @@ class Product_Feed_Admin extends Abstract_Class {
         add_action( 'wp_ajax_adt_feed_action_delete', array( $this, 'ajax_delete_product_feed' ) );
         add_action( 'wp_ajax_adt_feed_action_refresh', array( $this, 'ajax_refresh_product_feed' ) );
         add_action( 'wp_ajax_adt_feed_action_cancel', array( $this, 'ajax_cancel_product_feed' ) );
+        add_action( 'wp_ajax_adt_feed_action_reset_adaptive_batch', array( $this, 'ajax_reset_adaptive_batch_state' ) );
+        add_action( 'wp_ajax_adt_feed_action_enable_utm', array( $this, 'ajax_enable_utm_tracking' ) );
         add_action( 'wp_ajax_adt_feed_action_activate', array( $this, 'ajax_activate_product_feed' ) );
         add_action( 'wp_ajax_adt_feed_action_deactivate', array( $this, 'ajax_deactivate_product_feed' ) );
         add_action( 'wp_ajax_adt_process_bulk_feed_actions', array( $this, 'ajax_process_bulk_feed_actions' ) );

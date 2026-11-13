@@ -16,14 +16,14 @@ defined( 'ABSPATH' ) || exit;
  * version, the declared capabilities, and the response-level payment
  * handler instances (per ucp.json `response_checkout_schema`).
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Envelope {
 
     /**
      * Build the `ucp` envelope for a checkout response.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $status  'success' or 'error'. Error envelopes carry only version + status.
@@ -56,7 +56,7 @@ class Envelope {
          * payments gateway-adapter layer when a supported gateway is
          * active.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array $handlers Handler name => instances.
          */

@@ -28,7 +28,7 @@ defined( 'ABSPATH' ) || exit;
  * `g:consumer_notice` is already a mappable Google Shopping attribute
  * with its own XML writer — it is not auto-injected here.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Google_UCP_Feed extends Abstract_Class {
 
@@ -37,7 +37,7 @@ class Google_UCP_Feed extends Abstract_Class {
     /**
      * Memoized serving verdict, null until first resolved.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      * @var bool|null
      */
@@ -49,7 +49,7 @@ class Google_UCP_Feed extends Abstract_Class {
      * `is_serving()` walks three settings reads and four filters; the feed
      * writer asks per product row and the answer cannot change mid-run.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return bool True when the UCP surface is being served.
@@ -66,7 +66,7 @@ class Google_UCP_Feed extends Abstract_Class {
     /**
      * Inject UCP attributes into a Google Shopping XML product.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param array       $xml_product  The product data key/value array.
      * @param array       $feed_channel The active channel configuration.
@@ -103,7 +103,7 @@ class Google_UCP_Feed extends Abstract_Class {
      * flag; it must be emitted as a nested attribute:
      * `<g:native_commerce><g:checkout_eligibility>TRUE</g:checkout_eligibility></g:native_commerce>`.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param bool   $handled            If returned true, skip all default processing for this key.
      * @param object $xml_product        The XML product element object.
@@ -137,7 +137,7 @@ class Google_UCP_Feed extends Abstract_Class {
     /**
      * Run the class.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function run() {

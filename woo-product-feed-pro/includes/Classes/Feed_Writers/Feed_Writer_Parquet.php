@@ -13,6 +13,7 @@ defined( 'ABSPATH' ) || exit;
 
 use AdTribes\PFP\Abstracts\Abstract_Class;
 use AdTribes\PFP\Factories\Product_Feed;
+use AdTribes\PFP\Helpers\Helper;
 use AdTribes\PFP\Helpers\Product_Feed_Helper;
 use AdTribes\PFP\Traits\Singleton_Trait;
 use codename\parquet\CompressionMethod;
@@ -370,7 +371,7 @@ class Feed_Writer_Parquet extends Abstract_Class {
             return true;
         }
 
-        $owner_run_id = (string) get_post_meta( $feed->id, Product_Feed::META_PREFIX . 'temp_file_run_id', true );
+        $owner_run_id = (string) Helper::get_post_meta_safely( $feed->id, Product_Feed::META_PREFIX . 'temp_file_run_id' );
 
         return $owner_run_id === $run_id;
     }
@@ -438,7 +439,7 @@ class Feed_Writer_Parquet extends Abstract_Class {
      * @return string[] Ordered column names.
      */
     private function resolve_columns( array $products, object $feed ): array {
-        $stored = get_post_meta( $feed->id, self::get_columns_meta_key(), true );
+        $stored = Helper::get_post_meta_safely( $feed->id, self::get_columns_meta_key() );
 
         if ( is_array( $stored ) && ! empty( $stored ) ) {
             return $stored;

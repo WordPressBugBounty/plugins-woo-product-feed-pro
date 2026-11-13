@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  * verdict feeds the `preflight_passed` gate — a store never goes live
  * without a passing run.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Preflight {
 
@@ -32,7 +32,7 @@ class Preflight {
     /**
      * Settings key holding the last run's results.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const RESULTS_KEY = 'preflight_results';
@@ -40,7 +40,7 @@ class Preflight {
     /**
      * Run all pre-flight checks, persist the results and the gate.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array {
@@ -70,7 +70,7 @@ class Preflight {
         /**
          * Filter the pre-flight check results.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array $checks Check results.
          */
@@ -100,7 +100,7 @@ class Preflight {
     /**
      * Get the last run's results.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array Results, empty array when never run.
@@ -115,7 +115,7 @@ class Preflight {
     /**
      * Build a check result.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $id       Check ID.
@@ -147,7 +147,7 @@ class Preflight {
     /**
      * Build an action descriptor for a check.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $label    Button label.
@@ -167,7 +167,7 @@ class Preflight {
     /**
      * WooCommerce version supports headless cart bootstrapping.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Check result.
@@ -190,7 +190,7 @@ class Preflight {
     /**
      * OpenSSL supports the P-256 curve for signing keys.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Check result.
@@ -216,7 +216,7 @@ class Preflight {
      * webhooks and merchant authorizations quietly failing to sign, so the
      * state is surfaced here with a concrete fix.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Check result.
@@ -238,7 +238,7 @@ class Preflight {
     /**
      * Multisite is out of scope for the pilot.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Check result.
@@ -262,7 +262,7 @@ class Preflight {
      * available to merchants who fulfill from within the US, Canada,
      * Australia, or the United Kingdom and have a local bank account.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Check result.
@@ -274,7 +274,7 @@ class Preflight {
         /**
          * Filter the countries eligible for UCP.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array $countries ISO 3166-1 alpha-2 codes.
          */
@@ -293,7 +293,7 @@ class Preflight {
     /**
      * Guest checkout must be enabled (pilot is guest-only).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Check result.
@@ -314,7 +314,7 @@ class Preflight {
     /**
      * At least one shipping zone with methods exists.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Check result.
@@ -351,7 +351,7 @@ class Preflight {
     /**
      * Policy pages required by Google (returns) and legal links (privacy/terms).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Check result.
@@ -392,7 +392,7 @@ class Preflight {
      * missing gateway must not block going live. It becomes relevant when
      * fully automated AP2 checkout ships.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Check result.
@@ -443,7 +443,7 @@ class Preflight {
     /**
      * The profile URL is publicly reachable over HTTPS without redirects.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Check result.
@@ -460,7 +460,7 @@ class Preflight {
                 /**
                  * Filter SSL verification for the pre-flight loopback probe.
                  *
-                 * @since 13.6.0
+                 * @since 13.5.8
                  *
                  * @param bool $verify Whether to verify SSL.
                  */
@@ -497,7 +497,7 @@ class Preflight {
     /**
      * AdTribes account connected.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Check result.
@@ -518,7 +518,7 @@ class Preflight {
     /**
      * A manual confirmation stored as a settings flag.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $key   Settings key.

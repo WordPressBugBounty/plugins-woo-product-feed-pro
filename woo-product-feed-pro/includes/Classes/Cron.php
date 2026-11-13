@@ -35,6 +35,37 @@ class Cron extends Abstract_Class {
     const STALE_RUN_THRESHOLD = 900;
 
     /**
+     * The path from the XML root to one product row, per channel.
+     *
+     * Keep in step with the row elements the XML writer adds in class-get-products.php.
+     * A channel not listed here writes <product> under the root when its taxonomy is
+     * 'none', and <channel><item> otherwise.
+     *
+     * @since 13.5.9
+     */
+    const XML_ROW_PATHS = array(
+        'Yandex'               => 'shop/offers/offer',
+        'Heureka.cz'           => 'SHOPITEM',
+        'Heureka.sk'           => 'SHOPITEM',
+        'Zbozi.cz'             => 'SHOPITEM',
+        'Glami.gr'             => 'SHOPITEM',
+        'Glami.sk'             => 'SHOPITEM',
+        'Glami.cz'             => 'SHOPITEM',
+        'Zap.co.il'            => 'PRODUCTS/PRODUCT',
+        'Bestprice'            => 'products/product',
+        'Skroutz'              => 'products/product',
+        'Shopflix'             => 'products/product',
+        'Salidzini.lv'         => 'item',
+        'Mall.sk'              => 'ITEM',
+        'Mall.sk availability' => 'AVAILABILITY',
+        'Trovaprezzi.it'       => 'Offer',
+        'Pricecheck.co.za'     => 'Offer',
+        'Pinterest RSS Board'  => 'channel/item',
+        'Fruugo.nl'            => 'Product',
+        'Fruugo.co.uk'         => 'Product',
+    );
+
+    /**
      * Get the amount of products in the feed file.
      *
      * @param string       $file        The file path.
@@ -53,16 +84,25 @@ class Cron extends Abstract_Class {
 
         switch ( $file_format ) {
             case 'xml':
-                $xml          = simplexml_load_file( $file, 'SimpleXMLElement', LIBXML_NOCDATA );
-                $feed_channel = $feed->get_channel();
-
-                if ( 'Yandex' === $feed_channel['name'] ) {
-                    $products_count = isset( $xml->offers->offer ) && is_countable( $xml->offers->offer ) ? count( $xml->offers->offer ) : 0;
-                } elseif ( 'none' === $feed_channel['taxonomy'] ) {
-                    $products_count = isset( $xml->product ) && is_countable( $xml->product ) ? count( $xml->product ) : 0;
-                } else {
-                    $products_count = isset( $xml->channel->item ) && is_countable( $xml->channel->item ) ? count( $xml->channel->item ) : 0;
+                $xml = simplexml_load_file( $file, 'SimpleXMLElement', LIBXML_NOCDATA );
+                if ( false === $xml ) {
+                    break;
                 }
+
+                $feed_channel = $feed->get_channel();
+                $row_path     = self::XML_ROW_PATHS[ $feed_channel['name'] ] ?? ( 'google_shopping' === $feed_channel['taxonomy'] ? 'channel/item' : 'product' );
+
+                // Walked element by element rather than with xpath(), which misses rows
+                // in a feed whose root declares a default namespace.
+                $product_rows = $xml;
+                foreach ( explode( '/', $row_path ) as $row_element ) {
+                    $product_rows = isset( $product_rows->{$row_element} ) ? $product_rows->{$row_element} : null;
+                    if ( null === $product_rows ) {
+                        break;
+                    }
+                }
+
+                $products_count = is_countable( $product_rows ) ? count( $product_rows ) : 0;
 
                 break;
             case 'csv':
@@ -95,6 +135,12 @@ class Cron extends Abstract_Class {
                 $products_count = Feed_Writer_Parquet::ROWS_UNKNOWN === $parquet_rows
                     ? (int) $feed->products_count
                     : max( 0, $parquet_rows );
+
+                // That substitute is the report's own baseline, not a count of the file,
+                // so the run gets no Expected vs Actual report. The caller saves the feed.
+                if ( Feed_Writer_Parquet::ROWS_UNKNOWN === $parquet_rows ) {
+                    $feed->last_run_exclusions = array();
+                }
                 break;
         }
 
@@ -215,7 +261,7 @@ class Cron extends Abstract_Class {
      * resolve to a saved feed is discarded here. A legacy project hash still
      * resolves, for a caller that schedules one.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param mixed $feed_id The feed ID carried by the scheduled action.

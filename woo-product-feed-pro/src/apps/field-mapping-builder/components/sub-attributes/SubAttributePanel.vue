@@ -170,7 +170,7 @@ const onAddFirstGroup = () => {
           </button>
 
           <!-- Parent-level, so it rides the last group's closing row. -->
-          <template v-if="!zonesAuto && groupIndex === groups.length - 1">
+          <template v-if="!zonesAuto && groupIndex === groups.length - 1 && store.canAddSubAttributeGroup(parentIndex)">
             <span class="adt-sub-attribute-action-sep" aria-hidden="true">·</span>
             <button type="button" class="adt-sub-attribute-action" @click="store.addSubAttributeGroup(parentIndex)">
               <span class="adt-tw-icon-[lucide--plus] adt-tw-size-3" aria-hidden="true"></span>

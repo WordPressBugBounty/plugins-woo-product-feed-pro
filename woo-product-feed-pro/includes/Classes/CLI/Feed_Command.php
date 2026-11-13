@@ -25,7 +25,7 @@ class Feed_Command extends \WP_CLI_Command {
     /**
      * Number of phantom feed IDs `cleanup-phantoms --dry-run` lists.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @var int
      */
@@ -283,8 +283,8 @@ class Feed_Command extends \WP_CLI_Command {
         $post_status = $props['post_status'] ?? 'draft';
         unset( $props['title'], $props['post_status'] );
 
-        // File name mirrors clone handler logic.
-        if ( empty( $props['file_name'] ) ) {
+        // File name mirrors clone handler logic. A missing, null or empty name is generated.
+        if ( '' === ( $props['file_name'] ?? '' ) ) {
             $props['file_name']           = Product_Feed_Helper::generate_legacy_project_hash();
             $props['legacy_project_hash'] = $props['file_name'];
         }
@@ -387,6 +387,8 @@ class Feed_Command extends \WP_CLI_Command {
         if ( empty( $props ) ) {
             \WP_CLI::error( 'Nothing to update. Pass at least one flag or --from-file.' );
         }
+
+        $this->validate_file_props( $props );
 
         $reschedule = array_key_exists( 'refresh_interval', $props ) || array_key_exists( 'post_status', $props );
 
@@ -493,6 +495,7 @@ class Feed_Command extends \WP_CLI_Command {
         $new_feed->legacy_project_hash = $project_hash;
         $new_feed->file_name           = $project_hash;
         $new_feed->last_updated        = '';
+        $new_feed->reset_adaptive_batch_state();
 
         do_action( 'adt_clone_product_feed_before_save', $new_feed, $original );
 
@@ -815,9 +818,34 @@ class Feed_Command extends \WP_CLI_Command {
             \WP_CLI::error( sprintf( 'Missing required properties: %s', implode( ', ', $missing ) ) );
         }
 
-        $allowed_formats = Formatter::supported_file_formats();
-        if ( ! in_array( $props['file_format'], $allowed_formats, true ) ) {
-            \WP_CLI::error( sprintf( 'Unsupported file format: %s. Allowed: %s', $props['file_format'], implode( ', ', $allowed_formats ) ) );
+        // A missing, null or empty file name is generated later. A name like "0" is checked.
+        if ( '' === ( $props['file_name'] ?? '' ) ) {
+            unset( $props['file_name'] );
+        }
+
+        $this->validate_file_props( $props );
+    }
+
+    /**
+     * Refuse a file name or file format that the feed cannot use in its file path.
+     *
+     * The feed path getters refuse such a value, so a saved feed with it fails on
+     * each refresh. This stops the command before it saves.
+     *
+     * @since 13.5.9
+     *
+     * @param array $props Feed props. Only the keys that are present are checked.
+     */
+    private function validate_file_props( array $props ) {
+        if ( array_key_exists( 'file_name', $props ) && ! Product_Feed::is_valid_file_name( $props['file_name'] ) ) {
+            \WP_CLI::error( 'Invalid file_name. Use only the characters A-Z, a-z, 0-9, _ and -.' );
+        }
+
+        if ( array_key_exists( 'file_format', $props ) ) {
+            $allowed_formats = Formatter::supported_file_formats();
+            if ( ! in_array( $props['file_format'], $allowed_formats, true ) ) {
+                \WP_CLI::error( sprintf( 'Unsupported file format: %s. Allowed: %s', $props['file_format'], implode( ', ', $allowed_formats ) ) );
+            }
         }
     }
 }

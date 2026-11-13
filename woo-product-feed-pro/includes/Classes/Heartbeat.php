@@ -74,7 +74,7 @@ class Heartbeat extends Abstract_Class {
                 'offset'        => $feed->total_products_processed,
                 'batch_size'    => $feed->batch_size,
                 'proc_perc'     => $proc_perc,
-                'last_updated'  => \AdTribes\PFP\Helpers\Formatting::format_date( $feed->last_updated ),
+                'last_updated'  => empty( $feed->last_updated ) ? '' : \AdTribes\PFP\Helpers\Formatting::format_date( $feed->last_updated ),
                 'feed_url_html' => Product_Feed_Helper::get_feed_url_html( $feed ),
             );
         }
@@ -174,7 +174,7 @@ class Heartbeat extends Abstract_Class {
      * Generate product feed via AJAX.
      *
      * @since 13.4.1
-     * @since 13.6.0 Read the nonce the manage feeds script actually sends.
+     * @since 13.5.8 Read the nonce the manage feeds script actually sends.
      * @access public
      */
     public function ajax_generate_product_feed() {

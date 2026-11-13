@@ -128,7 +128,7 @@ class WooSEA_idealo {
                                         "feed_name" => "minimumPrice",
 					"format" => "required",
 				),
-                         	"fullfillmentType" => array(
+                         	"fulfillmentType" => array(
                                         "name" => "fulfillmentType",
                                         "feed_name" => "fulfillmentType",
 					"format" => "required",

@@ -61,6 +61,24 @@ class Feed_Writer_CSV extends Abstract_Class {
     const VALUE_DELIMITER = ':';
 
     /**
+     * Group parents that carry free text and follow Google's text-feed group syntax.
+     *
+     * Their values are questions, answers and variant names, so they can hold the
+     * `:` and `,` delimiters themselves. Google's text format for these attributes
+     * joins groups with `,` and quotes a value that holds a reserved character.
+     *
+     * @since 13.5.9
+     */
+    const QUOTED_GROUP_PARENTS = array( 'g:variant_option', 'g:question_and_answer', 'g:related_product' );
+
+    /**
+     * Delimiter between two groups of a QUOTED_GROUP_PARENTS cell.
+     *
+     * @since 13.5.9
+     */
+    const QUOTED_GROUP_DELIMITER = ',';
+
+    /**
      * The feed instance the memoized nested parent rows were derived from.
      *
      * Held as the object, not as an id. Keeping the reference makes the identity
@@ -256,6 +274,7 @@ class Feed_Writer_CSV extends Abstract_Class {
      */
     private function serialize_groups( array $groups, array $attribute, Product_Feed $feed ): string {
         $drop_empty_positions = ! empty( $attribute['zones_auto'] );
+        $quote_values         = isset( $attribute['feed_name'] ) && in_array( (string) $attribute['feed_name'], self::QUOTED_GROUP_PARENTS, true );
         $serialized_groups    = array();
 
         foreach ( $groups as $group ) {
@@ -275,7 +294,7 @@ class Feed_Writer_CSV extends Abstract_Class {
                     continue;
                 }
 
-                $values[] = $value;
+                $values[] = $quote_values ? $this->quote_group_value( $value ) : $value;
             }
 
             // Every position resolved empty - write nothing rather than delimiters.
@@ -289,7 +308,7 @@ class Feed_Writer_CSV extends Abstract_Class {
         // The legacy row builder trims every cell (`array_map( 'trim', $pieces_row )`),
         // so trim here too: a configured prefix of "USD " on the first value would
         // otherwise survive where the legacy cell lost it.
-        $cell = trim( implode( self::GROUP_DELIMITER, $serialized_groups ) );
+        $cell = trim( implode( $quote_values ? self::QUOTED_GROUP_DELIMITER : self::GROUP_DELIMITER, $serialized_groups ) );
 
         /**
          * Filter the serialized sub-attribute cell of one CSV/TSV column.
@@ -308,6 +327,27 @@ class Feed_Writer_CSV extends Abstract_Class {
          * @return string The cell to write.
          */
         return (string) apply_filters( 'adt_csv_sub_attribute_format', $cell, $groups, $attribute, $feed );
+    }
+
+    /**
+     * Quote one value of a QUOTED_GROUP_PARENTS group for Google's text format.
+     *
+     * A value that holds a comma, colon, double quote or backslash is wrapped in
+     * double quotes, with each double quote doubled and each backslash escaped, as
+     * Google's `question_and_answer` text examples show. Any other value is left
+     * as it is, so `required_part:id:AZ7A` stays unquoted.
+     *
+     * @since 13.5.9
+     *
+     * @param string $value The resolved sub-attribute value.
+     * @return string The value, quoted when it holds a reserved character.
+     */
+    private function quote_group_value( string $value ): string {
+        if ( '' === $value || ! preg_match( '/[,:"\\\\]/', $value ) ) {
+            return $value;
+        }
+
+        return '"' . str_replace( array( '\\', '"' ), array( '\\\\', '""' ), $value ) . '"';
     }
 
     /**

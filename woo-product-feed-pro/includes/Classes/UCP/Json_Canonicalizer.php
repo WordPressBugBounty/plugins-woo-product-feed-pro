@@ -21,14 +21,14 @@ defined( 'ABSPATH' ) || exit;
  * PHP cannot distinguish an empty array from an empty object — pass
  * `stdClass` (or a `JsonSerializable` returning one) for empty objects.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Json_Canonicalizer {
 
     /**
      * Canonicalize a PHP value into its JCS JSON string.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param mixed $data Value composed of null, bool, int, float, string, array and stdClass.
@@ -75,7 +75,7 @@ class Json_Canonicalizer {
      *
      * An empty array serializes as a JSON array.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $data Array to inspect.
@@ -97,7 +97,7 @@ class Json_Canonicalizer {
     /**
      * Serialize a JSON array.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $data List values.
@@ -116,7 +116,7 @@ class Json_Canonicalizer {
     /**
      * Serialize a JSON object with keys sorted by UTF-16 code units.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $data Key/value pairs.
@@ -149,7 +149,7 @@ class Json_Canonicalizer {
      * control characters as lowercase \u00xx; everything else passes
      * through as literal UTF-8.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $value UTF-8 string.
@@ -191,7 +191,7 @@ class Json_Canonicalizer {
     /**
      * Serialize a number per ECMAScript Number::toString(10).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param int|float $value Number.
@@ -241,7 +241,7 @@ class Json_Canonicalizer {
     /**
      * Get the shortest round-trip decimal representation of a positive double.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param float $value Positive, finite, non-zero double.
@@ -284,7 +284,7 @@ class Json_Canonicalizer {
      * Implemented without the mbstring extension, which WordPress does
      * not guarantee.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $value UTF-8 string.
@@ -316,7 +316,7 @@ class Json_Canonicalizer {
     /**
      * Decode a single UTF-8 encoded character to its code point.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $char One UTF-8 character (1–4 bytes).

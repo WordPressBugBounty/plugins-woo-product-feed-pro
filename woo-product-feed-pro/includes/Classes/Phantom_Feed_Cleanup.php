@@ -29,7 +29,7 @@ defined( 'ABSPATH' ) || exit;
  * the worst site seen held over eleven thousand of them - far more than one
  * request can delete. Each batch queues the next while any remain.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Phantom_Feed_Cleanup extends Abstract_Class {
 
@@ -38,7 +38,7 @@ class Phantom_Feed_Cleanup extends Abstract_Class {
     /**
      * Number of phantom feeds deleted per batch.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @var int
      */
@@ -54,7 +54,7 @@ class Phantom_Feed_Cleanup extends Abstract_Class {
      * deleted with no way to tell. Nothing younger than this is touched, which
      * costs the cleanup nothing: phantoms accumulate over days.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @var int
      */
@@ -105,7 +105,7 @@ class Phantom_Feed_Cleanup extends Abstract_Class {
      * than these three left joins, and because loading the posts would prime the
      * meta cache for every one of them.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param int $limit Maximum number of IDs to return.
@@ -146,7 +146,7 @@ class Phantom_Feed_Cleanup extends Abstract_Class {
      * insert-then-write-meta gap the window exists to cover is exactly where such
      * a feed is indistinguishable from a phantom.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array {
@@ -190,7 +190,7 @@ class Phantom_Feed_Cleanup extends Abstract_Class {
     /**
      * Count the phantom feeds on this site.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return int Number of phantom feeds.
@@ -215,7 +215,7 @@ class Phantom_Feed_Cleanup extends Abstract_Class {
      * the post meta goes with the post and anything hooked to feed deletion still
      * runs.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param int $limit Maximum number of feeds to delete.
@@ -248,7 +248,7 @@ class Phantom_Feed_Cleanup extends Abstract_Class {
      * therefore named explicitly, the same way `Cron::query_active_batch_actions()`
      * already does it.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param bool     $ignore_running   Whether an in-progress action should not count
@@ -307,7 +307,7 @@ class Phantom_Feed_Cleanup extends Abstract_Class {
     /**
      * Action Scheduler callback: delete one batch, then queue the next if needed.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function as_cleanup_phantom_feeds_callback() {
@@ -347,7 +347,7 @@ class Phantom_Feed_Cleanup extends Abstract_Class {
      * Run the class.
      *
      * @codeCoverageIgnore
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function run() {

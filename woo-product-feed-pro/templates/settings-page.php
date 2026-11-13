@@ -23,7 +23,13 @@ $settings_tabs = $settings_page->get_tabs();
                 <h2 class="nav-tab-wrapper woo-product-feed-pro-nav-tab-wrapper">
                     <?php foreach ( $settings_tabs as $settings_tab ) : ?>
                     <a href="?page=woosea_manage_settings&tab=<?php echo esc_attr( $settings_tab['slug'] ); ?>" data-tab="<?php echo esc_attr( $settings_tab['slug'] ); ?>" class="nav-tab <?php echo $active_tab === $settings_tab['slug'] ? esc_attr( 'nav-tab-active' ) : ''; ?>">
+                        <?php if ( ! empty( $settings_tab['icon'] ) ) : ?>
+                        <span class="adt-tw-inline-block adt-tw-w-4 adt-tw-h-4 adt-tw-align-text-bottom adt-tw-text-primary <?php echo esc_attr( $settings_tab['icon'] ); ?>" aria-hidden="true"></span>
+                        <?php endif; ?>
                         <?php echo esc_html( $settings_tab['label'] ); ?>
+                        <?php if ( ! empty( $settings_tab['badge'] ) ) : ?>
+                        <span class="adt-tw-ml-1 adt-tw-rounded-full adt-tw-bg-primary adt-tw-px-1.5 adt-tw-py-0.5 adt-tw-align-middle adt-tw-text-[10px] adt-tw-font-bold adt-tw-uppercase adt-tw-tracking-wide adt-tw-text-white"><?php echo esc_html( $settings_tab['badge'] ); ?></span>
+                        <?php endif; ?>
                     </a>
                     <?php endforeach; ?>
                 </h2>

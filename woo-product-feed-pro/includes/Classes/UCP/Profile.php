@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
  * decided at request time by UCP_Feature::is_serving() — so toggling the
  * feature never requires a rewrite flush.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Profile extends Abstract_Class {
 
@@ -31,7 +31,7 @@ class Profile extends Abstract_Class {
     /**
      * Pinned UCP specification version served by this connector.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const UCP_VERSION = '2026-04-08';
@@ -39,7 +39,7 @@ class Profile extends Abstract_Class {
     /**
      * REST namespace of the UCP checkout/order endpoints.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const REST_NAMESPACE = 'adtribes-ucp/v1';
@@ -47,7 +47,7 @@ class Profile extends Abstract_Class {
     /**
      * Query variable that routes profile requests.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const QUERY_VAR = 'adt_ucp_profile';
@@ -57,7 +57,7 @@ class Profile extends Abstract_Class {
      *
      * The spec requires max-age >= 60.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var int
      */
     const CACHE_MAX_AGE = 300;
@@ -65,7 +65,7 @@ class Profile extends Abstract_Class {
     /**
      * Register the rewrite rule for /.well-known/ucp.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function add_rewrite_rule() {
@@ -76,7 +76,7 @@ class Profile extends Abstract_Class {
     /**
      * Register the profile query variable.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param array $query_vars Public query variables.
@@ -94,7 +94,7 @@ class Profile extends Abstract_Class {
      *
      * The spec forbids 3xx responses on the profile endpoint.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string|false $redirect_url  The redirect URL computed by WordPress.
@@ -116,7 +116,7 @@ class Profile extends Abstract_Class {
      * Hooked before redirect_canonical() (priority 10 on
      * template_redirect) as a second line of defense against 3xx.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function maybe_serve_profile() {
@@ -144,7 +144,7 @@ class Profile extends Abstract_Class {
      * supported gateway is detected — the profile is not valid for
      * Google's checkout test without it.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array Profile document.
@@ -176,7 +176,7 @@ class Profile extends Abstract_Class {
         /**
          * Filter the UCP profile document before it is served.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array $profile Profile document.
          */
@@ -186,7 +186,7 @@ class Profile extends Abstract_Class {
     /**
      * Emit a JSON response with the spec-mandated headers and exit.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $data   Response body.
@@ -210,7 +210,7 @@ class Profile extends Abstract_Class {
     /**
      * Run the class.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function run() {

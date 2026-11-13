@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  * partner ID), payments panel and eligibility management. Rendered by
  * the Vue app in src/apps/ucp/.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class UCP_Page extends Admin_Page {
 
@@ -34,7 +34,7 @@ class UCP_Page extends Admin_Page {
     /**
      * Holds the class instance object
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access protected
      *
      * @var Singleton_Trait $instance object
@@ -44,7 +44,7 @@ class UCP_Page extends Admin_Page {
     /**
      * Initialize the class.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      */
     public function init() {
         $this->parent_slug = 'woo-product-feed';
@@ -60,7 +60,7 @@ class UCP_Page extends Admin_Page {
     /**
      * Get the admin menu priority.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @return int
      */
     protected function get_priority() {
@@ -70,7 +70,7 @@ class UCP_Page extends Admin_Page {
     /**
      * Enqueue the UCP admin app.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @return void
      */
     protected function enqueue_scripts() {

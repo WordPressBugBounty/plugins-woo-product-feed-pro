@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  * attribution, the orders-list badge, and webhook routing. Meta is
  * written through WC CRUD for HPOS safety.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Orders extends Abstract_Class {
 
@@ -32,7 +32,7 @@ class Orders extends Abstract_Class {
     /**
      * Order meta: marks an order as UCP-originated.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const META_UCP_ORDER = '_adt_ucp_order';
@@ -40,7 +40,7 @@ class Orders extends Abstract_Class {
     /**
      * Order meta: originating checkout-session ID.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const META_SESSION_ID = '_adt_ucp_session_id';
@@ -51,7 +51,7 @@ class Orders extends Abstract_Class {
      * Attribution only — `UCP-Agent` is client-asserted and non-secret, so
      * it must never be used to authorize access to the order.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const META_AGENT = '_adt_ucp_agent';
@@ -59,7 +59,7 @@ class Orders extends Abstract_Class {
     /**
      * Order meta: the server's signed (JWS) mandate-verification receipt.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const META_VERIFY_RECEIPT = '_adt_ucp_verify_receipt';
@@ -67,7 +67,7 @@ class Orders extends Abstract_Class {
     /**
      * Order meta: the fee the server debited at verification (JSON).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const META_VERIFY_FEE = '_adt_ucp_verify_fee';
@@ -79,7 +79,7 @@ class Orders extends Abstract_Class {
      * can scope reads the way checkout sessions are scoped to their owner
      * environment.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const META_ENVIRONMENT = '_adt_ucp_environment';
@@ -91,7 +91,7 @@ class Orders extends Abstract_Class {
      * coupons, shipping, fees and taxes transfer through the same code
      * path a storefront checkout uses.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param Cart_Bridge     $bridge         Loaded bridge.
@@ -169,7 +169,7 @@ class Orders extends Abstract_Class {
      * `complete` must reuse the order the first call created rather than
      * minting a second order and charging the buyer again.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $session_id Checkout-session ID.
@@ -200,7 +200,7 @@ class Orders extends Abstract_Class {
     /**
      * Build the UCP order_confirmation object for an order.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WC_Order $order Order.
@@ -218,7 +218,7 @@ class Orders extends Abstract_Class {
     /**
      * Whether an order is UCP-originated.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WC_Order $order Order.
@@ -235,7 +235,7 @@ class Orders extends Abstract_Class {
      * There is no separate UCP orders screen — agentic orders are native
      * WooCommerce orders, so the admin app links here instead.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Admin URL (HPOS or legacy orders screen).
@@ -255,7 +255,7 @@ class Orders extends Abstract_Class {
     /**
      * Whether the current request asks for the UCP-only orders view.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return bool True when the adt_ucp_orders query flag is set.
@@ -268,7 +268,7 @@ class Orders extends Abstract_Class {
     /**
      * Filter the HPOS orders list to UCP orders when requested.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param array $args wc_get_orders() args for the list table.
      * @return array Args.
@@ -285,7 +285,7 @@ class Orders extends Abstract_Class {
     /**
      * Filter the legacy (posts) orders list to UCP orders when requested.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param \WP_Query $query Main query.
      */
@@ -312,7 +312,7 @@ class Orders extends Abstract_Class {
     /**
      * Add the UCP column to the orders list (legacy and HPOS screens).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param array $columns Columns.
      * @return array Columns.
@@ -327,7 +327,7 @@ class Orders extends Abstract_Class {
     /**
      * Render the UCP column for the HPOS orders screen.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param string          $column Column key.
      * @param WC_Order|object $order  Order object.
@@ -348,7 +348,7 @@ class Orders extends Abstract_Class {
     /**
      * Render the UCP column for the legacy orders screen.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param string $column  Column key.
      * @param int    $post_id Order post ID.
@@ -361,7 +361,7 @@ class Orders extends Abstract_Class {
     /**
      * Run the class.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function run() {

@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
  * tests/fixtures/ucp/spec/). All money leaves this class in ISO 4217
  * minor units, computed by Woo's own totals engine — never re-derived.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Cart_Bridge {
 
@@ -34,7 +34,7 @@ class Cart_Bridge {
     /**
      * Checkout-session ID prefix.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const ID_PREFIX = 'ucp_';
@@ -42,7 +42,7 @@ class Cart_Bridge {
     /**
      * Session key for the buyer object.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const SESSION_BUYER = 'adt_ucp_buyer';
@@ -50,7 +50,7 @@ class Cart_Bridge {
     /**
      * Session key for the shipping destination.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const SESSION_DESTINATION = 'adt_ucp_destination';
@@ -58,7 +58,7 @@ class Cart_Bridge {
     /**
      * Session key marking a session as UCP-created.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const SESSION_MARKER = 'adt_ucp';
@@ -66,7 +66,7 @@ class Cart_Bridge {
     /**
      * Session key for a terminal status (completed / canceled).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const SESSION_TERMINAL = 'adt_ucp_terminal';
@@ -74,7 +74,7 @@ class Cart_Bridge {
     /**
      * Session key for a payment escalation (3DS etc.).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const SESSION_ESCALATION = 'adt_ucp_escalation';
@@ -82,7 +82,7 @@ class Cart_Bridge {
     /**
      * The loaded cart token.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access protected
      * @var string
      */
@@ -91,7 +91,7 @@ class Cart_Bridge {
     /**
      * Messages collected during mutations (UCP message objects).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access protected
      * @var array
      */
@@ -100,7 +100,7 @@ class Cart_Bridge {
     /**
      * Create a new checkout session.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $environment Authenticating key environment, recorded so
@@ -134,7 +134,7 @@ class Cart_Bridge {
      * environment lets callers reject a staging key driving a session a
      * production key created (and vice versa).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Owning environment, empty when unknown (legacy sessions).
@@ -152,7 +152,7 @@ class Cart_Bridge {
      * Swaps the global WooCommerce session/customer/cart to the headless
      * token-keyed equivalents.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $token    Cart token or `ucp_{token}` session ID.
@@ -218,7 +218,7 @@ class Cart_Bridge {
     /**
      * Whether a stored session exists for a token.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $token Cart token or `ucp_{token}` session ID.
@@ -240,7 +240,7 @@ class Cart_Bridge {
     /**
      * Get the loaded cart token.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Token, empty string when nothing is loaded.
@@ -253,7 +253,7 @@ class Cart_Bridge {
     /**
      * Get the public checkout-session ID for the loaded session.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Checkout-session ID.
@@ -266,7 +266,7 @@ class Cart_Bridge {
     /**
      * Extract the cart token from a checkout-session ID or bare token.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $value Session ID or token.
@@ -290,7 +290,7 @@ class Cart_Bridge {
      * are adjusted down with a `quantity_adjusted` warning rather than
      * rejected, per UCP business-error semantics.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param array $line_items UCP line items: array{item: array{id: string}, quantity: int}[].
@@ -345,7 +345,7 @@ class Cart_Bridge {
     /**
      * Set the buyer.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param array $buyer UCP buyer object (first_name, last_name, email, phone_number).
@@ -382,7 +382,7 @@ class Cart_Bridge {
      * billing address so tax resolves the same way a storefront guest
      * checkout would.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param array $destination UCP shipping_destination object.
@@ -435,7 +435,7 @@ class Cart_Bridge {
     /**
      * Replace the applied coupon codes.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param array $codes Coupon codes.
@@ -467,7 +467,7 @@ class Cart_Bridge {
      * Group IDs map to Woo shipping package indexes; option IDs are Woo
      * shipping rate IDs.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $group_id  Fulfillment group ID (`group_{index}`).
@@ -498,7 +498,7 @@ class Cart_Bridge {
      * The `ucp` envelope member (version/capabilities/payment_handlers)
      * is added by the REST layer, which owns handler declarations.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array Checkout object per the pinned v2026-04-08 schema.
@@ -575,7 +575,7 @@ class Cart_Bridge {
         /**
          * Filter the UCP checkout-session snapshot.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array       $checkout Checkout object.
          * @param Cart_Bridge $bridge   The bridge instance.
@@ -586,7 +586,7 @@ class Cart_Bridge {
     /**
      * Get the buyer stored on the session.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array Buyer object, possibly empty.
@@ -599,7 +599,7 @@ class Cart_Bridge {
     /**
      * Get the messages collected since the session was loaded.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array UCP message objects.
@@ -612,7 +612,7 @@ class Cart_Bridge {
     /**
      * Add a UCP message.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $type     'error', 'warning' or 'info'.
@@ -642,7 +642,7 @@ class Cart_Bridge {
     /**
      * Destroy the loaded session and its cart.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function destroy() {
@@ -659,7 +659,7 @@ class Cart_Bridge {
     /**
      * Ensure WooCommerce frontend includes, session and cart are bootable.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      */
     private function ensure_woocommerce() {
@@ -684,7 +684,7 @@ class Cart_Bridge {
     /**
      * Add a resolved product to the cart, mapping failures to messages.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param WC_Product $product  Product or variation.
@@ -727,7 +727,7 @@ class Cart_Bridge {
     /**
      * Build UCP line items from the cart contents.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param WC_Cart $cart Cart.
@@ -801,7 +801,7 @@ class Cart_Bridge {
      *
      * Exactly one `subtotal` and one `total` entry, per the schema.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param WC_Cart $cart Cart.
@@ -850,7 +850,7 @@ class Cart_Bridge {
      * Build the UCP fulfillment object: one shipping method holding the
      * agent-supplied destination and one group per Woo shipping package.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param WC_Cart $cart       Cart.
@@ -915,7 +915,7 @@ class Cart_Bridge {
     /**
      * Build the legally required links (privacy policy, TOS, refunds).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array UCP link objects.
@@ -949,7 +949,7 @@ class Cart_Bridge {
         /**
          * Filter the UCP checkout links.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array $links UCP link objects.
          */
@@ -964,7 +964,7 @@ class Cart_Bridge {
      * status reduces to: items present and no errors. Escalation and
      * terminal states are applied by the snapshot from session state.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param array $checkout Checkout snapshot (pre-status, messages merged).
@@ -989,7 +989,7 @@ class Cart_Bridge {
      * Build `missing` / blocking error messages for data completion still
      * requires.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $checkout Checkout snapshot so far (line_items, buyer, fulfillment).
@@ -1061,7 +1061,7 @@ class Cart_Bridge {
     /**
      * Record a terminal status for the session (completed / canceled).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $status             Terminal status.
@@ -1083,7 +1083,7 @@ class Cart_Bridge {
     /**
      * Get the recorded terminal status, if any.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Terminal status, empty string when none.
@@ -1098,7 +1098,7 @@ class Cart_Bridge {
     /**
      * Record a payment escalation (e.g. 3DS) for the session.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $continue_url       URL for checkout handoff.
@@ -1119,7 +1119,7 @@ class Cart_Bridge {
     /**
      * Persist cart, customer and session after a mutation.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      */
     private function persist() {
@@ -1134,7 +1134,7 @@ class Cart_Bridge {
     /**
      * Collect queued WooCommerce error notices into a single string.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $fallback Fallback text when no notices are queued.
@@ -1158,7 +1158,7 @@ class Cart_Bridge {
     /**
      * Convert a major-unit amount to ISO 4217 minor units.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param float  $amount   Major-unit amount.
@@ -1183,7 +1183,7 @@ class Cart_Bridge {
         /**
          * Filter the ISO 4217 exponent used for minor-unit conversion.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param int    $exponent Exponent.
          * @param string $currency Currency code.

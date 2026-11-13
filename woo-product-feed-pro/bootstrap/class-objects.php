@@ -8,6 +8,7 @@
 
 use AdTribes\PFP\Classes\WP_Admin;
 use AdTribes\PFP\Classes\Abilities;
+use AdTribes\PFP\Classes\AI_MCP;
 use AdTribes\PFP\Classes\Notices;
 use AdTribes\PFP\Classes\Product_Feed_Admin;
 use AdTribes\PFP\Classes\Product_Feed_Attributes;
@@ -19,6 +20,7 @@ use AdTribes\PFP\Classes\Field_Mapping_Editor_Attributes;
 use AdTribes\PFP\Classes\Cron;
 use AdTribes\PFP\Classes\Heartbeat;
 use AdTribes\PFP\Classes\Phantom_Feed_Cleanup;
+use AdTribes\PFP\Classes\Feed_Attribution;
 use AdTribes\PFP\Classes\Marketing;
 use AdTribes\PFP\Classes\Usage;
 use AdTribes\PFP\Classes\Google_Product_Taxonomy_Fetcher;
@@ -41,6 +43,7 @@ use AdTribes\PFP\Classes\Upsell;
 use AdTribes\PFP\Classes\Legacy\Filters_Legacy;
 use AdTribes\PFP\Classes\Legacy\Rules_Legacy;
 use AdTribes\PFP\Classes\Export_Import_Tools;
+use AdTribes\PFP\Classes\Feed_Migration;
 use AdTribes\PFP\Classes\Facebook_Pixel;
 use AdTribes\PFP\Classes\Google_Remarketing;
 use AdTribes\PFP\Classes\CLI\CLI_Bootstrap;
@@ -59,8 +62,10 @@ return array(
     Cron::instance(),
     Heartbeat::instance(),
     Phantom_Feed_Cleanup::instance(),
+    Feed_Attribution::instance(),
     WP_Admin::instance(),
     Abilities::instance(),
+    AI_MCP::instance(),
     Marketing::instance(),
     Usage::instance(),
     Google_Product_Taxonomy_Fetcher::instance(),
@@ -83,6 +88,7 @@ return array(
     Filters_Legacy::instance(),
     Rules_Legacy::instance(),
     Export_Import_Tools::instance(),
+    Feed_Migration::instance(),
     Facebook_Pixel::instance(),
     Google_Remarketing::instance(),
     CLI_Bootstrap::instance(),

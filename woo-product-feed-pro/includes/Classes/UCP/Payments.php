@@ -28,7 +28,7 @@ defined( 'ABSPATH' ) || exit;
  * Google Pay payment handler on the profile and response envelopes when
  * a supported gateway is active.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Payments extends Abstract_Class {
 
@@ -37,7 +37,7 @@ class Payments extends Abstract_Class {
     /**
      * Google Pay UCP payment handler version (per the Google Pay handler doc).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const GOOGLE_PAY_HANDLER_VERSION = '2026-01-23';
@@ -45,7 +45,7 @@ class Payments extends Abstract_Class {
     /**
      * Handler instance ID declared in profile and echoed by agents.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const GOOGLE_PAY_HANDLER_ID = 'gpay_stripe_1';
@@ -53,7 +53,7 @@ class Payments extends Abstract_Class {
     /**
      * Get the registered gateway adapters, in preference order.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return Stripe_Gateway_Adapter[] Adapters.
@@ -63,7 +63,7 @@ class Payments extends Abstract_Class {
         /**
          * Filter the registered UCP gateway adapters.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param Stripe_Gateway_Adapter[] $adapters Adapters in preference order.
          */
@@ -79,7 +79,7 @@ class Payments extends Abstract_Class {
     /**
      * Get the first available gateway adapter.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return Stripe_Gateway_Adapter|null Adapter, or null.
@@ -101,7 +101,7 @@ class Payments extends Abstract_Class {
      * Detection-only adapters (e.g. FunnelKit pending its spike) are skipped
      * so payment handlers are only advertised when completion works.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return Stripe_Gateway_Adapter|null Adapter, or null.
@@ -124,7 +124,7 @@ class Payments extends Abstract_Class {
      * Business failures are appended to the bridge as messages; the
      * returned snapshot always reflects the resulting state.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param Cart_Bridge     $bridge  Loaded bridge.
@@ -257,7 +257,7 @@ class Payments extends Abstract_Class {
      * Resolve the checkout state from an order that already exists for the
      * session, without re-creating it or re-charging the card.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param Cart_Bridge $bridge Loaded bridge.
@@ -282,7 +282,7 @@ class Payments extends Abstract_Class {
     /**
      * Acquire a connection-scoped lock for a checkout session.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $session_id Checkout-session ID.
@@ -300,7 +300,7 @@ class Payments extends Abstract_Class {
     /**
      * Release the session lock.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $session_id Checkout-session ID.
@@ -318,7 +318,7 @@ class Payments extends Abstract_Class {
      * MySQL lock names are server-global and capped at 64 characters, so the
      * session ID is namespaced and hashed to a fixed length.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $session_id Checkout-session ID.
@@ -337,7 +337,7 @@ class Payments extends Abstract_Class {
      * meters the completed order first-hand at this call (Req. 14a).
      * Fail closed: no verifiable mandate, no completion.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param Cart_Bridge $bridge   Loaded bridge.
@@ -361,7 +361,7 @@ class Payments extends Abstract_Class {
          * Return true/false to short-circuit (used by tests and staging);
          * null defers to the AdTribes server verify API.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param bool|null   $verdict Verification verdict, null to defer.
          * @param string      $mandate The ap2.checkout_mandate credential.
@@ -413,7 +413,7 @@ class Payments extends Abstract_Class {
      * have kept it in sync — the amount binding is the security-critical half
      * of mandate verification.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $snapshot Checkout snapshot already computed by the caller.
@@ -452,7 +452,7 @@ class Payments extends Abstract_Class {
     /**
      * Pick the selected payment instrument from the request.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $params Complete request body.
@@ -481,7 +481,7 @@ class Payments extends Abstract_Class {
      * Exact config member names to be ratified against the Google Pay
      * handler doc during Merchant Center onboarding.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param array $profile Profile document.
      * @return array Profile document.
@@ -533,7 +533,7 @@ class Payments extends Abstract_Class {
     /**
      * Declare the Google Pay handler instance on response envelopes.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param array $handlers Handler name => instances.
      * @return array Handlers.
@@ -557,7 +557,7 @@ class Payments extends Abstract_Class {
     /**
      * Run the class.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function run() {

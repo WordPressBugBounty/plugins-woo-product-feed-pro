@@ -280,6 +280,7 @@ class Field_Mappings extends Abstract_REST {
                     'label'          => isset( $definition['label'] ) ? (string) $definition['label'] : '',
                     'default_source' => $default_source,
                     'default_value'  => isset( $definition['zone_key'] ) ? (string) $definition['zone_key'] : '',
+                    'choices'        => isset( $definition['choices'] ) ? array_map( 'strval', (array) $definition['choices'] ) : array(),
                 );
             }
 

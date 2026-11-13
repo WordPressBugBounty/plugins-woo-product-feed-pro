@@ -19,14 +19,14 @@ defined( 'ABSPATH' ) || exit;
  * `wc-stripe-payment-method={pm_…}`, `wc-stripe-is-deferred-intent=true`
  * posted through the gateway's own process_payment().
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class WC_Stripe_Adapter extends Stripe_Gateway_Adapter {
 
     /**
      * Adapter slug.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Slug.
@@ -39,7 +39,7 @@ class WC_Stripe_Adapter extends Stripe_Gateway_Adapter {
     /**
      * WooCommerce gateway ID.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Gateway ID.
@@ -52,7 +52,7 @@ class WC_Stripe_Adapter extends Stripe_Gateway_Adapter {
     /**
      * Whether WooCommerce Stripe Gateway is active and enabled.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when available.
@@ -71,7 +71,7 @@ class WC_Stripe_Adapter extends Stripe_Gateway_Adapter {
     /**
      * The Stripe publishable key for the active mode.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Publishable key.
@@ -87,7 +87,7 @@ class WC_Stripe_Adapter extends Stripe_Gateway_Adapter {
     /**
      * Complete payment via the deferred-intent path.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WC_Order $order            Pending order.

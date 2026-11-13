@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * signatures. The private key is encrypted at rest with a key derived
  * from the WordPress auth salt; the admin UI only ever sees the key ID.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Keys {
 
@@ -28,7 +28,7 @@ class Keys {
     /**
      * The option name that holds the (encrypted) keypair.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const OPTION_NAME = 'adt_ucp_keys';
@@ -36,7 +36,7 @@ class Keys {
     /**
      * Whether the environment can generate P-256 keys.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when OpenSSL supports the prime256v1 curve.
@@ -51,7 +51,7 @@ class Keys {
     /**
      * Whether a usable keypair is stored.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when a keypair exists and the private key decrypts.
@@ -74,7 +74,7 @@ class Keys {
      * for good. Signing then throws and the published JWK matches no usable
      * key, with nothing to see but a WP_DEBUG log line.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when the stored private key is unrecoverable.
@@ -97,7 +97,7 @@ class Keys {
      * half can never be recovered, so holding on to it only keeps the store
      * publishing a JWK it cannot sign with.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when a usable keypair is available.
@@ -114,7 +114,7 @@ class Keys {
     /**
      * Generate and store a new EC P-256 keypair.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param bool $force Regenerate even when a keypair already exists.
@@ -182,7 +182,7 @@ class Keys {
     /**
      * Get the decrypted private key PEM.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string PEM text, empty string when unavailable.
@@ -200,7 +200,7 @@ class Keys {
     /**
      * Get the public key PEM.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string PEM text, empty string when unavailable.
@@ -215,7 +215,7 @@ class Keys {
     /**
      * Get the public JWK for the profile `signing_keys` entry.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array JWK members, empty array when unavailable.
@@ -230,7 +230,7 @@ class Keys {
     /**
      * Get the key ID (RFC 7638 JWK thumbprint).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Key ID, empty string when unavailable.
@@ -245,7 +245,7 @@ class Keys {
     /**
      * Sign a payload with the stored key.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param array|string $payload  Payload; arrays are JCS-canonicalized.
@@ -266,7 +266,7 @@ class Keys {
     /**
      * Delete the stored keypair.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True if the option was deleted.
@@ -282,7 +282,7 @@ class Keys {
      * The thumbprint hashes the fixed-order required members exactly as
      * specified: {"crv","kty","x","y"}.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $x Base64url X coordinate.
@@ -299,7 +299,7 @@ class Keys {
     /**
      * Save the keypair option without autoloading it.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $data Option payload.
@@ -317,7 +317,7 @@ class Keys {
     /**
      * Encrypt plaintext for key storage.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $plaintext Plaintext.
@@ -331,7 +331,7 @@ class Keys {
     /**
      * Decrypt a blob produced by encrypt().
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $blob Encrypted blob.

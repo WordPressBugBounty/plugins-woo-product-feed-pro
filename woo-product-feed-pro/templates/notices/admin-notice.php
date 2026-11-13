@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     ?>
 >
     <?php if ( ! empty( $args['show_navigation'] ) ) : ?>
+        <?php // Keep this markup the same as syncNavigationArrows() in src/vanilla/notices/index.ts. ?>
         <div class="adt-notice-navigation">
             <button type="button" class="adt-notice-nav-prev" aria-label="<?php esc_attr_e( 'Previous notification', 'woo-product-feed-pro' ); ?>">
                 <span class="dashicons dashicons-arrow-left-alt2"></span>

@@ -129,6 +129,11 @@ export interface ChannelAttributeDefinition {
   repeatable?: number | string;
   /** The values the specification documents, offered as suggestions on a static value. */
   choices?: string[];
+  /**
+   * How many sub-attribute groups the specification allows for a nested parent.
+   * Absent means no limit.
+   */
+  max_groups?: number | string;
 }
 
 /**
@@ -149,6 +154,8 @@ export interface SubAttributeRegistryEntry {
   label: string;
   default_source: SubAttributeSource;
   default_value?: string;
+  /** Values the channel accepts for the tag, offered as static-value suggestions. */
+  choices?: string[];
 }
 
 /**

@@ -188,7 +188,7 @@ class OpenAI_Product_Feed extends Abstract_Class {
         // Fall back to the spec-valid "unknown" enum for any non-standard stock status
         // (custom statuses registered by third-party plugins) rather than the spaced
         // value from the default switch ("in stock"), which OpenAI would reject.
-        return $wc_to_openai_availability_format[ $product->get_stock_status() ] ?? 'unknown';
+        return $wc_to_openai_availability_format[ Product_Feed_Helper::get_product_stock_status( $product ) ] ?? 'unknown';
     }
 
     /**

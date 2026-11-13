@@ -10,21 +10,16 @@ use AdTribes\PFP\Helpers\Helper;
 $total_projects      = Product_Feed_Helper::get_total_product_feed();
 $domain              = sanitize_text_field( $_SERVER['HTTP_HOST'] );
 $plugin_settings     = get_option( 'plugin_settings' );
-$directory_perm_xml  = '';
-$directory_perm_csv  = '';
-$directory_perm_txt  = '';
-$directory_perm_tsv  = '';
-$directory_perm_logs = '';
 $elite_disable       = 'disabled';
-$count_variation     = wp_count_posts( 'product_variation' );
-$count_single        = wp_count_posts( 'product' );
-$published_single    = $count_single->publish;
-$published_variation = $count_variation->publish;
-$published_products  = $published_single + $published_variation;
+$product_breakdown   = Product_Feed_Helper::get_product_count_breakdown();
+// Kept in English: support reads the System Report, whatever the site language.
 $product_numbers     = array(
-    'Single products'    => $published_single,
-    'Variation products' => $published_variation,
-    'Total products'     => $published_products,
+    'Simple and other products'               => $product_breakdown['non_variable'],
+    'Variable products (parent)'              => $product_breakdown['variable'],
+    'Variations, published'                   => $product_breakdown['variations'],
+    'Variations, parent published (eligible)' => $product_breakdown['variations_eligible'],
+    'Variations, parent not published'        => $product_breakdown['variations_orphaned'],
+    'Total eligible for feeds'                => $product_breakdown['total_eligible'],
 );
 
 $versions = array(
@@ -50,118 +45,32 @@ $external_path_csv  = $external_base . '/woo-product-feed-pro/';
 $external_path_txt  = $external_base . '/woo-product-feed-pro/';
 $external_path_tsv  = $external_base . '/woo-product-feed-pro/';
 $external_path_logs = $external_base . '/woo-product-feed-pro/';
-$test_file          = $external_path . '/tesfile.txt';
-$test_file_xml      = $external_path . 'xml/tesfile.txt';
-$test_file_csv      = $external_path . 'csv/tesfile.txt';
-$test_file_txt      = $external_path . 'txt/tesfile.txt';
-$test_file_tsv      = $external_path . 'tsv/tesfile.txt';
-$test_file_logs     = $external_path . 'logs/tesfile.txt';
-
-if ( is_writable( $external_path ) ) {
-    // Normal root category
-    if ( file_exists( $test_file ) ) {
-        $fp = @fopen( $test_file, 'w' );
-        @fwrite( $fp, 'Cats chase mice' );
-        @fclose( $fp );
-        if ( is_file( $test_file ) ) {
-            $directory_perm = 'True';
-        }
-    } else {
-        $directory_perm = 'False';
+// Probe a directory by writing and deleting a temp file, so the result doesn't depend on a leftover test file.
+$probe_directory_writable = function ( $directory ) {
+    if ( ! is_dir( $directory ) || ! wp_is_writable( $directory ) ) {
+        return 'False';
     }
 
-    // XML subcategory
-    if ( file_exists( $test_file_xml ) ) {
-        $fp = @fopen( $test_file_xml, 'w' );
-        if ( ! is_bool( $fp ) ) {
-            @fwrite( $fp, 'Cats chase mice' );
-            @fclose( $fp );
-            if ( is_file( $test_file_xml ) ) {
-                $directory_perm_xml = 'True';
-            } else {
-                $directory_perm_xml = 'False';
-            }
-        } else {
-            $directory_perm_xml = 'Unknown';
-        }
-    } else {
-        $directory_perm_xml = 'False';
+    $probe_file = trailingslashit( $directory ) . 'writetest-' . wp_generate_password( 8, false ) . '.tmp';
+    $fp         = @fopen( $probe_file, 'w' ); // Suppressed to avoid a "failed to open stream" warning.
+    if ( false === $fp ) {
+        return 'False';
     }
 
-    // CSV subcategory
-    if ( file_exists( $test_file_csv ) ) {
-        $fp = @fopen( $test_file_csv, 'w' );
-        if ( ! is_bool( $fp ) ) {
-            @fwrite( $fp, 'Cats chase mice' );
-            @fclose( $fp );
-            if ( is_file( $test_file_csv ) ) {
-                $directory_perm_csv = 'True';
-            } else {
-                $directory_perm_csv = 'False';
-            }
-        } else {
-            $directory_perm_csv = 'Unknown';
-        }
-    } else {
-        $directory_perm_csv = 'False';
-    }
+    @fwrite( $fp, 'Cats chase mice' );
+    @fclose( $fp );
+    $written = is_file( $probe_file );
+    wp_delete_file( $probe_file );
 
-    // TXT subcategory
-    if ( file_exists( $test_file_txt ) ) {
-        $fp = @fopen( $test_file_txt, 'w' );
-        if ( ! is_bool( $fp ) ) {
-            @fwrite( $fp, 'Cats chase mice' );
-            @fclose( $fp );
-            if ( is_file( $test_file_txt ) ) {
-                $directory_perm_txt = 'True';
-            } else {
-                $directory_perm_txt = 'False';
-            }
-        } else {
-            $directory_perm_txt = 'Unknown';
-        }
-    } else {
-        $directory_perm_txt = 'False';
-    }
+    return $written ? 'True' : 'False';
+};
 
-    // TSV subcategory
-    if ( file_exists( $test_file_tsv ) ) {
-        $fp = @fopen( $test_file_tsv, 'w' );
-        if ( ! is_bool( $fp ) ) {
-            @fwrite( $fp, 'Cats chase mice' );
-            @fclose( $fp );
-            if ( is_file( $test_file_tsv ) ) {
-                $directory_perm_tsv = 'True';
-            } else {
-                $directory_perm_tsv = 'False';
-            }
-        } else {
-            $directory_perm_tsv = 'Uknown';
-        }
-    } else {
-        $directory_perm_tsv = 'False';
-    }
-
-    // Logs subcategory
-    if ( file_exists( $test_file_logs ) ) {
-        $fp = @fopen( $test_file_logs, 'w' );
-        if ( ! is_bool( $fp ) ) {
-            @fwrite( $fp, 'Cats chase mice' );
-            @fclose( $fp );
-            if ( is_file( $test_file_logs ) ) {
-                $directory_perm_logs = 'True';
-            } else {
-                $directory_perm_logs = 'False';
-            }
-        } else {
-            $directory_perm_logs = 'Unknown';
-        }
-    } else {
-        $directory_perm_logs = 'False';
-    }
-} else {
-    $directory_perm = 'False';
-}
+$directory_perm      = $probe_directory_writable( $external_path );
+$directory_perm_xml  = $probe_directory_writable( $external_path . 'xml' );
+$directory_perm_csv  = $probe_directory_writable( $external_path . 'csv' );
+$directory_perm_txt  = $probe_directory_writable( $external_path . 'txt' );
+$directory_perm_tsv  = $probe_directory_writable( $external_path . 'tsv' );
+$directory_perm_logs = $probe_directory_writable( $external_path . 'logs' );
 
 // Check if the cron is enabled
 $action_scheduler_version = null;
@@ -189,6 +98,62 @@ echo "<tr><td>Product feed TXT directory writable</td><td>$directory_perm_txt</t
 echo "<tr><td>Product feed TSV directory writable</td><td>$directory_perm_tsv</td></tr>";
 echo "<tr><td>Product feed LOGS directory writable</td><td>$directory_perm_logs</td></tr>";
 print '</table>';
+
+// Product count breakdown: every part of the feed-eligible total on its own row.
+$product_rows = array(
+    array(
+        'label' => __( 'Simple and other products', 'woo-product-feed-pro' ),
+        'value' => $product_breakdown['non_variable'],
+        'tip'   => __( 'Simple, external, grouped and other non-variable products. Each one is counted toward the total directly.', 'woo-product-feed-pro' ),
+    ),
+    array(
+        'label' => __( 'Variable products (parent)', 'woo-product-feed-pro' ),
+        'value' => $product_breakdown['variable'],
+        'tip'   => __( 'Variable products do not get their own row in most feed channels. Only their variations do, so they are not part of the total.', 'woo-product-feed-pro' ),
+    ),
+    array(
+        'label' => __( 'Variations, published', 'woo-product-feed-pro' ),
+        'value' => $product_breakdown['variations'],
+    ),
+    array(
+        'label'  => __( 'Parent published (eligible)', 'woo-product-feed-pro' ),
+        'value'  => $product_breakdown['variations_eligible'],
+        'tip'    => __( 'These are the variations that can appear in feeds.', 'woo-product-feed-pro' ),
+        'nested' => true,
+    ),
+    array(
+        'label'  => __( 'Parent not published', 'woo-product-feed-pro' ),
+        'value'  => $product_breakdown['variations_orphaned'],
+        'tip'    => __( 'A variation cannot appear in any feed until its parent product is published.', 'woo-product-feed-pro' ),
+        'nested' => true,
+        'warn'   => $product_breakdown['variations_orphaned'] > 0,
+    ),
+);
+
+echo '<table class="woo-product-feed-pro-table adt-product-count-breakdown">';
+echo '<tr><td><strong>' . esc_html__( 'Products', 'woo-product-feed-pro' ) . '</strong></td><td><strong>' . esc_html__( 'Count', 'woo-product-feed-pro' ) . '</strong></td></tr>';
+foreach ( $product_rows as $product_row ) {
+    echo '<tr><td' . ( ! empty( $product_row['nested'] ) ? ' style="padding-left: 24px;"' : '' ) . '>';
+    echo ! empty( $product_row['nested'] ) ? '&#8627; ' : '';
+    echo esc_html( $product_row['label'] );
+    if ( ! empty( $product_row['tip'] ) ) {
+        echo ' ' . wc_help_tip( $product_row['tip'] );
+    }
+    echo '</td><td>' . esc_html( number_format_i18n( $product_row['value'] ) );
+    if ( ! empty( $product_row['warn'] ) ) {
+        echo ' <span class="dashicons dashicons-warning" style="line-height: 16px; color: #dba617;" title="' . esc_attr__( 'These variations cannot appear in any feed.', 'woo-product-feed-pro' ) . '"></span>';
+    }
+    echo '</td></tr>';
+}
+echo '<tr><td><strong>' . esc_html__( 'Total eligible for feeds', 'woo-product-feed-pro' ) . '</strong></td><td><strong>' . esc_html( number_format_i18n( $product_breakdown['total_eligible'] ) ) . '</strong> ';
+printf(
+    /* translators: 1: simple and other products count, 2: eligible variations count. */
+    esc_html__( '= %1$s simple and other + %2$s variations', 'woo-product-feed-pro' ),
+    esc_html( number_format_i18n( $product_breakdown['non_variable'] ) ),
+    esc_html( number_format_i18n( $product_breakdown['variations_eligible'] ) )
+);
+echo '</td></tr>';
+echo '</table>';
 
 // Display the debugging information.
 $notifications_obj  = new \WooSEA_Get_Admin_Notifications();

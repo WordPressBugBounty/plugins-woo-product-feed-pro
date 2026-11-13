@@ -3,7 +3,7 @@
  * AI Discovery admin page shell — rendered by the Vue app.
  *
  * @package AdTribes\PFP
- * @since   13.6.0
+ * @since   13.5.8
  */
 
 use AdTribes\PFP\Helpers\Helper;

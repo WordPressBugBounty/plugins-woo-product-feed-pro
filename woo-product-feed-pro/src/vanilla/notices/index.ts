@@ -13,8 +13,11 @@ import { NotificationHeaderIcon } from './header-icon';
   const { __ } = w.wp.i18n;
 
   // Traditional admin notices
-  const $adminNotices = $('.adt-pfp-admin-notice');
+  let $adminNotices = $('.adt-pfp-admin-notice');
   let currentNoticeIndex = 0;
+
+  // A little longer than the 200 ms fade, so the fade callback runs first when it can.
+  const CORE_REMOVE_DELAY = 250;
 
   /**
    * Generic action handler - works for ANY button with data attributes
@@ -140,7 +143,14 @@ import { NotificationHeaderIcon } from './header-icon';
     const noticeId = $container.attr('id') || $container.data('notice-id');
     const nonce = $container.data('nonce');
 
-    if (!noticeId || !nonce) return;
+    // A notice with no nonce is not stored as dismissed. WordPress core removes it when its X is clicked,
+    // so only show the next notice after the core fade (100 ms + 100 ms).
+    if (!noticeId || !nonce) {
+      if (!isDrawerItem && $button.hasClass('notice-dismiss')) {
+        setTimeout(() => showNextNotice($container), CORE_REMOVE_DELAY);
+      }
+      return;
+    }
 
     // Handle loading state if specified
     const withLoading = $button.hasClass('with-loading');
@@ -174,13 +184,39 @@ import { NotificationHeaderIcon } from './header-icon';
    * Remove notification from UI
    */
   const removeNotification = ($container: any, isDrawerItem: boolean) => {
+    // Show the next notice after the fade, so the two notices do not fade at the same time.
+    let nextShown = false;
+    const showNextOnce = () => {
+      if (isDrawerItem || nextShown) return;
+      nextShown = true;
+      showNextNotice($container);
+    };
+
     $container.fadeOut(200, () => {
       $container.remove();
 
       if (isDrawerItem) {
         updateDrawerState();
       }
+      showNextOnce();
     });
+
+    // WordPress core can remove a dismissed notice before the fade ends, and the fade callback then does not run.
+    setTimeout(showNextOnce, CORE_REMOVE_DELAY);
+  };
+
+  /**
+   * Show the next admin notice when a notice is removed.
+   * Only one notice shows at a time, so without this the others stay hidden until a reload.
+   */
+  const showNextNotice = ($removed: any) => {
+    $adminNotices = $('.adt-pfp-admin-notice').not($removed);
+
+    if ($adminNotices.length === 0) return;
+
+    currentNoticeIndex = currentNoticeIndex % $adminNotices.length;
+    syncNavigationArrows();
+    $adminNotices.eq(currentNoticeIndex).fadeIn(200);
   };
 
   /**
@@ -211,31 +247,59 @@ import { NotificationHeaderIcon } from './header-icon';
   };
 
   /**
-   * Navigation arrows for multiple notices
+   * Give each notice the navigation arrows when more than one notice shows, else remove them.
+   * Notices from different sources do not know about each other, so PHP cannot always add the arrows.
+   * Keep this markup the same as the navigation markup in templates/notices/admin-notice.php.
+   */
+  const syncNavigationArrows = () => {
+    if ($adminNotices.length < 2) {
+      $adminNotices.find('.adt-notice-navigation').remove();
+      return;
+    }
+
+    $adminNotices.each(function (this: HTMLElement) {
+      const $notice = $(this);
+
+      if ($notice.children('.adt-notice-navigation').length > 0) return;
+
+      const $prev = $('<button type="button" class="adt-notice-nav-prev"></button>')
+        .attr('aria-label', __('Previous notification', 'woo-product-feed-pro'))
+        .append('<span class="dashicons dashicons-arrow-left-alt2"></span>');
+      const $next = $('<button type="button" class="adt-notice-nav-next"></button>')
+        .attr('aria-label', __('Next notification', 'woo-product-feed-pro'))
+        .append('<span class="dashicons dashicons-arrow-right-alt2"></span>');
+
+      $notice.prepend($('<div class="adt-notice-navigation"></div>').append($prev, $next));
+    });
+  };
+
+  /**
+   * Show one notice at a time, with arrows to move between them.
    */
   const addNavigationArrows = () => {
-    const noticesCount = $adminNotices.length;
+    syncNavigationArrows();
 
-    if (noticesCount > 1) {
+    if ($adminNotices.length > 1) {
       $adminNotices.hide();
       $adminNotices.eq(currentNoticeIndex).show();
-
-      $('.adt-notice-nav-prev').on('click', (e: Event) => {
-        e.preventDefault();
-        $adminNotices.eq(currentNoticeIndex).fadeOut(200, () => {
-          currentNoticeIndex = (currentNoticeIndex - 1 + $adminNotices.length) % $adminNotices.length;
-          $adminNotices.eq(currentNoticeIndex).fadeIn(200);
-        });
-      });
-
-      $('.adt-notice-nav-next').on('click', (e: Event) => {
-        e.preventDefault();
-        $adminNotices.eq(currentNoticeIndex).fadeOut(200, () => {
-          currentNoticeIndex = (currentNoticeIndex + 1) % $adminNotices.length;
-          $adminNotices.eq(currentNoticeIndex).fadeIn(200);
-        });
-      });
     }
+
+    const moveTo = (step: number) => {
+      $adminNotices.eq(currentNoticeIndex).fadeOut(200, () => {
+        currentNoticeIndex = (currentNoticeIndex + step + $adminNotices.length) % $adminNotices.length;
+        $adminNotices.eq(currentNoticeIndex).fadeIn(200);
+      });
+    };
+
+    $(document).on('click', '.adt-pfp-admin-notice .adt-notice-nav-prev', (e: Event) => {
+      e.preventDefault();
+      moveTo(-1);
+    });
+
+    $(document).on('click', '.adt-pfp-admin-notice .adt-notice-nav-next', (e: Event) => {
+      e.preventDefault();
+      moveTo(1);
+    });
   };
 
   // Initialize

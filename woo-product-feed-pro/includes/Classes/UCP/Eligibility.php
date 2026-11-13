@@ -7,6 +7,7 @@
 
 namespace AdTribes\PFP\Classes\UCP;
 
+use AdTribes\PFP\Helpers\Product_Feed_Helper;
 use AdTribes\PFP\Traits\Singleton_Trait;
 use WC_Product;
 
@@ -27,7 +28,7 @@ defined( 'ABSPATH' ) || exit;
  *  4. Default policy — conservative: products are NOT eligible unless
  *     opted in (rule-based bulk selection ships with the admin UI).
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Eligibility {
 
@@ -36,7 +37,7 @@ class Eligibility {
     /**
      * Per-product override meta key. Values: 'include', 'exclude', or absent.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const META_KEY = '_adt_ucp_eligible';
@@ -44,7 +45,7 @@ class Eligibility {
     /**
      * Memoized hard-exclusion rules, null until first resolved.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      * @var array|null
      */
@@ -53,7 +54,7 @@ class Eligibility {
     /**
      * Resolve UCP eligibility for a product.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WC_Product|int $product Product object or ID (variations resolve their own ID).
@@ -124,7 +125,7 @@ class Eligibility {
      * conditions exist, a product (without an explicit override) is
      * eligible iff ALL conditions match.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array {match: 'all', conditions: array{field, operator, value}[]}.
@@ -146,7 +147,7 @@ class Eligibility {
      * Save the merchant eligibility rules, sanitizing to the supported
      * condition vocabulary.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param array $rules Raw rules ({match, conditions}).
@@ -198,7 +199,7 @@ class Eligibility {
     /**
      * Whether a product matches ALL rule conditions.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param WC_Product $product    Product.
@@ -213,7 +214,7 @@ class Eligibility {
             $value    = $condition['value'] ?? '';
 
             if ( 'stock_status' === $field ) {
-                $matches = $product->get_stock_status() === $value;
+                $matches = Product_Feed_Helper::get_product_stock_status( $product ) === $value;
                 if ( ( 'is' === $operator ) !== $matches ) {
                     return false;
                 }
@@ -253,7 +254,7 @@ class Eligibility {
     /**
      * Set the per-product override.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param int    $product_id Product ID.
@@ -272,7 +273,7 @@ class Eligibility {
      * Get the merchant override for a product, falling back to the parent
      * for variations without their own override.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WC_Product $product Product.
@@ -296,7 +297,7 @@ class Eligibility {
      * label: string}. A product whose type matches (substring match, so
      * `subscription` catches `variable-subscription`) is excluded.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array Exclusion rules.
@@ -358,7 +359,7 @@ class Eligibility {
         /**
          * Filter the UCP hard-exclusion rules.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array $exclusions Reason code => rule.
          */
@@ -370,7 +371,7 @@ class Eligibility {
     /**
      * Match a product against the hard-exclusion rules.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param WC_Product $product Product.
@@ -406,7 +407,7 @@ class Eligibility {
     /**
      * Build a resolution result.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param bool   $eligible Whether the product is eligible.
@@ -425,7 +426,7 @@ class Eligibility {
         /**
          * Filter a UCP eligibility resolution.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array $result Resolution result.
          */

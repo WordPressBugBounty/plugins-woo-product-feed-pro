@@ -19,14 +19,14 @@ defined( 'ABSPATH' ) || exit;
  * completes payment through the plugin-specific deferred-intent path.
  * AdTribes never touches funds.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 abstract class Stripe_Gateway_Adapter {
 
     /**
      * Payment completed successfully.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const OUTCOME_SUCCESS = 'success';
@@ -34,7 +34,7 @@ abstract class Stripe_Gateway_Adapter {
     /**
      * Payment needs buyer action (e.g. 3DS) — escalate with a continue URL.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const OUTCOME_REQUIRES_ACTION = 'requires_action';
@@ -42,7 +42,7 @@ abstract class Stripe_Gateway_Adapter {
     /**
      * Payment failed.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const OUTCOME_FAILURE = 'failure';
@@ -50,7 +50,7 @@ abstract class Stripe_Gateway_Adapter {
     /**
      * Adapter slug.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Slug.
@@ -60,7 +60,7 @@ abstract class Stripe_Gateway_Adapter {
     /**
      * The WooCommerce payment gateway ID this adapter drives.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Gateway ID.
@@ -70,7 +70,7 @@ abstract class Stripe_Gateway_Adapter {
     /**
      * Whether the underlying gateway plugin is active and enabled.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when available.
@@ -80,7 +80,7 @@ abstract class Stripe_Gateway_Adapter {
     /**
      * The Stripe publishable key for the active mode.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Publishable key, empty string when unavailable.
@@ -90,7 +90,7 @@ abstract class Stripe_Gateway_Adapter {
     /**
      * Complete payment for an order with an agent-supplied credential.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WC_Order $order            Pending order.
@@ -111,7 +111,7 @@ abstract class Stripe_Gateway_Adapter {
      * yet) must return false so the store never advertises a payment handler
      * it cannot honor, and pre-flight reports the gateway as not ready.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when complete_payment() is implemented.
@@ -124,7 +124,7 @@ abstract class Stripe_Gateway_Adapter {
     /**
      * Resolve the WooCommerce gateway object this adapter drives.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access protected
      *
      * @return \WC_Payment_Gateway|null Gateway, or null.
@@ -143,7 +143,7 @@ abstract class Stripe_Gateway_Adapter {
     /**
      * Interpret the order state after a process_payment() call.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access protected
      *
      * @param WC_Order $order    Order (will be re-read).

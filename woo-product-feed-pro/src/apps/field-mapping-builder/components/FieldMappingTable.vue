@@ -11,6 +11,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue';
 import { __, sprintf } from '@wordpress/i18n';
+import { adtDialog } from '@/helpers/dialog';
 import { useFieldMappingStore } from '../stores/fieldMappingStore';
 import FieldMappingRow from './rows/FieldMappingRow.vue';
 
@@ -89,11 +90,14 @@ const toggleAll = (event: Event) => {
   selectedKeys.value = (event.target as HTMLInputElement).checked ? new Set(selectableKeys.value) : new Set();
 };
 
-const deleteSelected = () => {
+const deleteSelected = async () => {
   if (selectedKeys.value.size === 0) return;
 
-  // eslint-disable-next-line no-alert -- legacy parity: the old tab confirms bulk deletes.
-  if (!window.confirm(__('Are you sure you want to delete the selected field mappings?', 'woo-product-feed-pro'))) {
+  const confirmed = await adtDialog.confirm({
+    message: __('Are you sure you want to delete the selected field mappings?', 'woo-product-feed-pro'),
+    variant: 'danger',
+  });
+  if (!confirmed) {
     return;
   }
 

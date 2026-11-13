@@ -60,11 +60,11 @@ class Repeatable_Attributes {
      * clamps to it, so without the same clamp here a channel declaring a larger
      * limit would expand more stored repeats than the UI can ever show or delete.
      * It is not a specification limit — a channel declares its own real one, and
-     * none currently exceeds 10.
+     * none currently exceeds 100 (Google's `product_highlight`).
      *
      * @since 13.5.8
      */
-    const MAX_REPEATS = 50;
+    const MAX_REPEATS = 100;
 
     /**
      * The `repeatable` limits of a channel, keyed by channel key then output tag.
@@ -128,8 +128,9 @@ class Repeatable_Attributes {
      * keeps the `_N` keys it has always had, so no existing feed's shape changes
      * unless its channel opted the tag in.
      *
-     * A single value stays a scalar. Repetition is what makes an array, so a feed
-     * that maps one additional image is unchanged.
+     * A single value under an unsuffixed key stays a scalar. The legacy chain can
+     * give a single value an `_N` suffix (it always does for `g:product_highlight`),
+     * and that value becomes a one-element array under the base tag.
      *
      * Order is the payload's own, which is the order the mapping rows were expanded
      * in, so value one stays first.

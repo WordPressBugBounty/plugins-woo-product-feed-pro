@@ -108,6 +108,14 @@ class Sub_Attribute_Registry {
          * `array( 'tag' => string, 'label' => string, 'default_source' => string, 'zone_key' => string )`.
          * `zone_key` is only present when `default_source` is `zone`, and it holds
          * the literal `Shipping_Data` row key. Never derive it from the tag name.
+         * An optional `choices` list (since 13.5.9) holds the values the channel
+         * accepts for the tag. The field mapping UI offers them as suggestions for
+         * a static value.
+         *
+         * An optional `'required' => true` (since 13.5.9) marks a sub-attribute that the
+         * group cannot do without. When that row resolves empty, or the group does not
+         * configure it, the whole group is omitted for that product. The built-in registry marks `g:attribute_value`
+         * of `g:product_detail` as required.
          *
          * `default_source` takes one of four values:
          * - `zone`   Resolved from the `Shipping_Data` row key named by `zone_key`.
@@ -202,6 +210,14 @@ class Sub_Attribute_Registry {
      * `loyalty_points` describe the product, so they default to `field`. The tag
      * list and the nesting come from the Google loyalty program specification:
      * https://support.google.com/merchants/answer/12922446
+     *
+     * `g:variant_option`, `g:question_and_answer` and `g:related_product` are
+     * repeatable groups: one group per variant dimension, per question or per
+     * related product. A variant dimension name, a relationship and an identifier
+     * type describe the group, so they default to `static`. The value, the
+     * question and answer, and the related product identifier describe the
+     * product, so they default to `field`. The `choices` lists are the values
+     * Google accepts.
      *
      * @since 13.5.8
      *
@@ -369,6 +385,7 @@ class Sub_Attribute_Registry {
                         'tag'            => 'g:attribute_value',
                         'label'          => __( 'Attribute Value', 'woo-product-feed-pro' ),
                         'default_source' => 'field',
+                        'required'       => true,
                     ),
                 ),
                 'g:certification'         => array(
@@ -385,6 +402,11 @@ class Sub_Attribute_Registry {
                     array(
                         'tag'            => 'g:certification_code',
                         'label'          => __( 'Code', 'woo-product-feed-pro' ),
+                        'default_source' => 'static',
+                    ),
+                    array(
+                        'tag'            => 'g:certification_value',
+                        'label'          => __( 'Value', 'woo-product-feed-pro' ),
                         'default_source' => 'static',
                     ),
                 ),
@@ -409,6 +431,49 @@ class Sub_Attribute_Registry {
                     array(
                         'tag'            => 'g:notice_message',
                         'label'          => __( 'Notice Message', 'woo-product-feed-pro' ),
+                        'default_source' => 'field',
+                    ),
+                ),
+                'g:variant_option'        => array(
+                    array(
+                        'tag'            => 'g:name',
+                        'label'          => __( 'Name', 'woo-product-feed-pro' ),
+                        'default_source' => 'static',
+                    ),
+                    array(
+                        'tag'            => 'g:value',
+                        'label'          => __( 'Value', 'woo-product-feed-pro' ),
+                        'default_source' => 'field',
+                    ),
+                ),
+                'g:question_and_answer'   => array(
+                    array(
+                        'tag'            => 'g:question',
+                        'label'          => __( 'Question', 'woo-product-feed-pro' ),
+                        'default_source' => 'field',
+                    ),
+                    array(
+                        'tag'            => 'g:answer',
+                        'label'          => __( 'Answer', 'woo-product-feed-pro' ),
+                        'default_source' => 'field',
+                    ),
+                ),
+                'g:related_product'       => array(
+                    array(
+                        'tag'            => 'g:relationship_type',
+                        'label'          => __( 'Relationship Type', 'woo-product-feed-pro' ),
+                        'default_source' => 'static',
+                        'choices'        => array( 'part_of_set', 'required_part', 'often_bought_with', 'substitute', 'different_brand', 'accessory' ),
+                    ),
+                    array(
+                        'tag'            => 'g:identifier_type',
+                        'label'          => __( 'Identifier Type', 'woo-product-feed-pro' ),
+                        'default_source' => 'static',
+                        'choices'        => array( 'id', 'gtin' ),
+                    ),
+                    array(
+                        'tag'            => 'g:identifier',
+                        'label'          => __( 'Identifier', 'woo-product-feed-pro' ),
                         'default_source' => 'field',
                     ),
                 ),

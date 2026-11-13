@@ -196,8 +196,31 @@ class Rules extends Abstract_Filters_Rules {
                 continue;
             }
 
+            /**
+             * Filter to process one rule in place of the core evaluation.
+             *
+             * Lets add-ons evaluate a rule more than once for one product, e.g. once
+             * per field-mapping row of a feed output field. Return the processed data
+             * array to use it and skip the core evaluation for this rule. Return the
+             * passed-through `null` to let the core evaluate the rule.
+             *
+             * Does not fire for Google Product Review feeds or for legacy rules.
+             *
+             * @since 13.5.9
+             *
+             * @param array|null   $processed Null to use the core evaluation.
+             * @param array        $rule      The rule, with its `if` and `then` parts.
+             * @param array        $data      The product data.
+             * @param Product_Feed $feed      The feed object.
+             */
+            $processed = apply_filters( 'adt_pfp_pre_process_rule', null, $rule, $data, $feed );
+            if ( is_array( $processed ) ) {
+                $data = $processed;
+                continue;
+            }
+
             // Evaluate the rule conditions.
-            if ( $this->evaluate_rule_conditions( $rule['if'], $data ) ) {
+            if ( $this->evaluate_rule_conditions( $rule['if'], $data, $feed ) ) {
                 // Apply the rule actions.
                 $data = $this->apply_rule_actions( $rule['then'], $data, $feed );
             }
@@ -210,13 +233,15 @@ class Rules extends Abstract_Filters_Rules {
      * Evaluate rule conditions (IF part).
      *
      * @since 13.4.6
+     * @since 13.5.9 Added $feed parameter.
      * @access public
      *
-     * @param array $conditions The rule conditions.
-     * @param array $data The product data.
+     * @param array       $conditions The rule conditions.
+     * @param array       $data The product data.
+     * @param object|null $feed The feed object.
      * @return bool
      */
-    public function evaluate_rule_conditions( $conditions, &$data ) {
+    public function evaluate_rule_conditions( $conditions, &$data, $feed = null ) {
         // If there are no conditions, means that the rule will apply to all products.
         if ( empty( $conditions ) ) {
             return true;
@@ -231,7 +256,7 @@ class Rules extends Abstract_Filters_Rules {
 
             switch ( $type ) {
                 case 'group':
-                    $group_results[] = $this->process_group( $condition, $data );
+                    $group_results[] = $this->process_group( $condition, $data, $feed );
                     break;
                 case 'group_logic':
                     $group_logic_operators[] = $condition['value'] ?? 'and';
@@ -247,13 +272,15 @@ class Rules extends Abstract_Filters_Rules {
      * Process a condition group.
      *
      * @since 13.4.6
+     * @since 13.5.9 Added $feed parameter.
      * @access public
      *
-     * @param array $group The group data.
-     * @param array $data The product data.
+     * @param array       $group The group data.
+     * @param array       $data The product data.
+     * @param object|null $feed The feed object.
      * @return bool
      */
-    public function process_group( $group, &$data ) {
+    public function process_group( $group, &$data, $feed = null ) {
         if ( 'group' !== $group['type'] || ! isset( $group['fields'] ) ) {
             return false;
         }
@@ -268,7 +295,7 @@ class Rules extends Abstract_Filters_Rules {
 
             switch ( $field_type ) {
                 case 'field':
-                    $field_results[] = $this->evaluate_field_condition( $field, $data );
+                    $field_results[] = $this->evaluate_field_condition( $field, $data, $feed );
                     break;
                 case 'logic':
                     $logic_operators[] = $field['data'] ?? 'and';
@@ -284,13 +311,15 @@ class Rules extends Abstract_Filters_Rules {
      * Evaluate individual field condition.
      *
      * @since 13.4.6
+     * @since 13.5.9 Added $feed parameter.
      * @access private
      *
-     * @param array $field The field data.
-     * @param array $data The product data.
+     * @param array       $field The field data.
+     * @param array       $data The product data.
+     * @param object|null $feed The feed object.
      * @return bool
      */
-    private function evaluate_field_condition( $field, &$data ) {
+    private function evaluate_field_condition( $field, &$data, $feed = null ) {
         if ( ! isset( $field['data'] ) ) {
             return false;
         }
@@ -309,6 +338,22 @@ class Rules extends Abstract_Filters_Rules {
 
         // Handle category hierarchy if needed.
         $data_value = $this->maybe_get_category_hierarchy( $data_value, $attribute, $data );
+
+        /**
+         * Filter the product value a rule condition is checked against.
+         *
+         * A feed output field from Field Mapping (e.g. `g:product_detail`) has no key of
+         * its own in the product data at rule time, so the core reads an empty string.
+         * Lets add-ons resolve such an attribute to the value its field mapping reads.
+         *
+         * @since 13.5.9
+         *
+         * @param mixed       $data_value The product value for the condition attribute.
+         * @param string      $attribute  The condition attribute.
+         * @param array       $data       The product data.
+         * @param object|null $feed       The feed object, or null when not available.
+         */
+        $data_value = apply_filters( 'adt_pfp_rules_condition_data_value', $data_value, $attribute, $data, $feed );
 
         // Use the condition checking logic (reuse from legacy).
         return $this->check_condition( $data_value, $condition, $value, $case_sensitive );
@@ -468,14 +513,17 @@ class Rules extends Abstract_Filters_Rules {
      * Apply rule actions (THEN part).
      *
      * @since 13.4.6
-     * @access private
+     * @since 13.5.9 Changed to public so add-ons that process a rule through the
+     *               `adt_pfp_pre_process_rule` filter can apply its actions. Add-ons
+     *               detect the 13.5.9 rule filters by this visibility; keep it public.
+     * @access public
      *
      * @param array        $actions The rule actions.
      * @param array        $data The product data.
      * @param Product_Feed $feed The feed object.
      * @return array
      */
-    private function apply_rule_actions( $actions, $data, $feed ) {
+    public function apply_rule_actions( $actions, $data, $feed ) {
         if ( empty( $actions ) ) {
             return $data;
         }

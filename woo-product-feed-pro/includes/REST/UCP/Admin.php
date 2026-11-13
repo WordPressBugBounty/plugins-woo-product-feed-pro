@@ -31,7 +31,7 @@ defined( 'ABSPATH' ) || exit;
  * auth and the `manage_adtribes_product_feeds` capability — entirely
  * separate from the Google-facing `adtribes-ucp/v1` surface.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Admin extends Abstract_REST {
 
@@ -40,7 +40,7 @@ class Admin extends Abstract_REST {
     /**
      * Settings keys the admin UI may write, with their sanitizers.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var array
      */
     const WRITABLE_SETTINGS = array(
@@ -55,7 +55,7 @@ class Admin extends Abstract_REST {
     /**
      * Transient caching the dashboard eligibility stats.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const STATS_TRANSIENT = 'adt_ucp_eligibility_stats';
@@ -63,7 +63,7 @@ class Admin extends Abstract_REST {
     /**
      * Register plugin routes.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @return void
      */
     public function register_plugin_routes() {
@@ -76,7 +76,7 @@ class Admin extends Abstract_REST {
     /**
      * Register the admin routes.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @return void
      */
     public function register_routes() {
@@ -123,7 +123,7 @@ class Admin extends Abstract_REST {
     /**
      * Permission check: the plugin's feed-management capability.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @return true|WP_Error True when authorized.
      */
@@ -138,7 +138,7 @@ class Admin extends Abstract_REST {
          * — enabling agentic checkout is an administrator-level action, not a
          * shop_manager (`manage_woocommerce`) one.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param string $capability Required capability.
          */
@@ -158,7 +158,7 @@ class Admin extends Abstract_REST {
     /**
      * GET ucp/status — everything the admin app needs to render.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response Response.
@@ -220,7 +220,7 @@ class Admin extends Abstract_REST {
      * gateway (so the Payments panel can say what IS active when it
      * isn't a supported one).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $preferred_id Gateway ID to prefer.
@@ -250,7 +250,7 @@ class Admin extends Abstract_REST {
     /**
      * POST ucp/preflight — run the checks.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response Response.
@@ -263,7 +263,7 @@ class Admin extends Abstract_REST {
     /**
      * POST ucp/settings — update whitelisted settings.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response Response.
@@ -296,7 +296,7 @@ class Admin extends Abstract_REST {
     /**
      * POST ucp/api-keys — (re)generate an API key; plaintext returned once.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response|WP_Error Response.
@@ -328,7 +328,7 @@ class Admin extends Abstract_REST {
      * slow or unreachable account server cannot delay the admin page.
      * Each section degrades independently to null with an error message.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response Response.
@@ -370,7 +370,7 @@ class Admin extends Abstract_REST {
      * the add-to-cart link carrying a signed account token. No card data
      * touches the plugin or the account server.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response|WP_Error Response.
@@ -390,7 +390,7 @@ class Admin extends Abstract_REST {
     /**
      * POST ucp/account/auto-topup — store the auto-topup configuration.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response|WP_Error Response.
@@ -417,7 +417,7 @@ class Admin extends Abstract_REST {
      * POST ucp/account/disconnect — revoke the store link and delete
      * local credentials.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response Response.
@@ -437,7 +437,7 @@ class Admin extends Abstract_REST {
      * thousands of products, so the overrides UI is search-and-add (see
      * search_products()) rather than a browse-everything table.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response Response.
@@ -518,7 +518,7 @@ class Admin extends Abstract_REST {
     /**
      * POST ucp/eligibility/rules — save the merchant eligibility rules.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response Response.
@@ -548,7 +548,7 @@ class Admin extends Abstract_REST {
      * purchasability is not evaluated per product, so treat the numbers
      * as dashboard-grade, not billing-grade.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array {total, eligible, excluded, hard_excluded}.
@@ -651,6 +651,11 @@ class Admin extends Abstract_REST {
                 }
 
                 if ( 'stock_status' === $condition['field'] ) {
+                    // Approximate for Product Bundles: Eligibility matches on
+                    // Product_Feed_Helper::get_product_stock_status(), which also
+                    // reads the bundled items, while this count only sees the
+                    // bundle's own _stock_status. A bundle with an out-of-stock or
+                    // backordered required item can be counted under the wrong status.
                     $meta_query[] = array(
                         'key'     => '_stock_status',
                         'value'   => $condition['value'],
@@ -705,7 +710,7 @@ class Admin extends Abstract_REST {
     /**
      * Invalidate the cached eligibility stats.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      */
     private function flush_eligibility_stats() {
@@ -716,7 +721,7 @@ class Admin extends Abstract_REST {
     /**
      * POST ucp/eligibility — bulk set per-product overrides.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response|WP_Error Response.
@@ -759,7 +764,7 @@ class Admin extends Abstract_REST {
      * overrides UI scales to stores with hundreds of thousands of
      * products instead of paging through all of them.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return \WP_REST_Response Response.

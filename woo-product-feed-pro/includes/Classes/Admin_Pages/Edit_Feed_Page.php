@@ -21,6 +21,7 @@ use AdTribes\PFP\Classes\Feed_Attributes_Migrator;
 use AdTribes\PFP\Classes\Repeatable_Attributes;
 use AdTribes\PFP\Classes\Upsell;
 use AdTribes\PFP\Factories\Admin_Notice;
+use AdTribes\PFP\Factories\Product_Feed;
 
 /**
  * Edit_Feed_Page class.
@@ -190,10 +191,11 @@ class Edit_Feed_Page extends Admin_Page {
 
         $l10n = Helper::vite_app_common_l10n(
             array(
-                'adtNonce'   => wp_create_nonce( 'adt_nonce' ),
-                'upsellL10n' => Upsell::instance()->upsell_l10n(),
-                'feed_id'    => $feed_id,
-                'feed_data'  => array(),
+                'adtNonce'            => wp_create_nonce( 'adt_nonce' ),
+                'upsellL10n'          => Upsell::instance()->upsell_l10n(),
+                'feed_id'             => $feed_id,
+                'feed_data'           => array(),
+                'feedPollingInterval' => max( 1000, absint( apply_filters( 'adt_pfp_feed_polling_interval', 5000 ) ) ),
             )
         );
 
@@ -1325,7 +1327,6 @@ class Edit_Feed_Page extends Admin_Page {
             'only_include_default_product_variation' => isset( $_POST['default_variations'] ) ? 'yes' : 'no',
             'only_include_lowest_product_variation'  => isset( $_POST['lowest_price_variations'] ) ? 'yes' : 'no',
             'include_all_shipping_countries'         => isset( $_POST['include_all_shipping_countries'] ) ? 'yes' : 'no',
-            'create_preview'                         => isset( $_POST['preview_feed'] ) ? 'yes' : 'no',
             'refresh_only_when_product_changed'      => isset( $_POST['products_changed'] ) ? 'yes' : 'no',
             'utm_total_product_orders_lookback'      => $total_product_orders_lookback,
         );
@@ -1347,6 +1348,11 @@ class Edit_Feed_Page extends Admin_Page {
          * @param object $feed The product feed object.
          */
         $props_to_update = apply_filters( 'adt_edit_feed_general_tab_props', $props_to_update, $feed );
+
+        // Keep the stored format when the POST or a filter gives one the feed path checks refuse.
+        if ( ! Product_Feed::is_supported_file_format( $props_to_update['file_format'] ?? '' ) ) {
+            $props_to_update['file_format'] = $feed->file_format;
+        }
 
         // Update feed properties.
         $feed->set_props( $props_to_update );
@@ -1738,6 +1744,16 @@ class Edit_Feed_Page extends Admin_Page {
             wp_send_json_error( __( 'You do not have permission to manage product feed.', 'woo-product-feed-pro' ) );
         }
 
+        // A changed POST can hold a file name or format that the feed path checks refuse.
+        // The feed then fails on each refresh, so give it a new name or stop here.
+        if ( ! Product_Feed::is_valid_file_name( $feed_data['project_hash'] ?? '' ) ) {
+            $feed_data['project_hash'] = Product_Feed_Helper::generate_legacy_project_hash();
+        }
+
+        if ( ! Product_Feed::is_supported_file_format( $feed_data['fileformat'] ?? '' ) ) {
+            wp_die( esc_html__( 'Unsupported file format.', 'woo-product-feed-pro' ), '', array( 'back_link' => true ) );
+        }
+
         // Get the total amount of products in the feed.
         if ( isset( $feed_data['product_variations'] ) && 'on' === $feed_data['product_variations'] ) {
             $feed_data['nr_products'] = Product_Feed_Helper::get_total_published_products( true );
@@ -1772,7 +1788,6 @@ class Edit_Feed_Page extends Admin_Page {
                     'only_include_default_product_variation' => isset( $feed_data['default_variations'] ) && 'on' === $feed_data['default_variations'] ? 'yes' : 'no',
                     'only_include_lowest_product_variation' => isset( $feed_data['lowest_price_variations'] ) && 'on' === $feed_data['lowest_price_variations'] ? 'yes' : 'no',
                     'include_all_shipping_countries'    => isset( $feed_data['include_all_shipping_countries'] ) && 'on' === $feed_data['include_all_shipping_countries'] ? 'yes' : 'no',
-                    'create_preview'                    => isset( $feed_data['preview_feed'] ) && 'on' === $feed_data['preview_feed'] ? 'yes' : 'no',
                     'refresh_only_when_product_changed' => isset( $feed_data['products_changed'] ) && 'on' === $feed_data['products_changed'] ? 'yes' : 'no',
                     'attributes'                        => $feed_data['attributes'] ?? array(),
                     'feed_attributes'                   => $feed_data['feed_attributes'] ?? array(),

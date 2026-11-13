@@ -3,6 +3,8 @@
 use AdTribes\PFP\Factories\Product_Feed;
 use AdTribes\PFP\Factories\Admin_Notice;
 use AdTribes\PFP\Helpers\Product_Feed_Helper;
+use AdTribes\PFP\Helpers\Formatting;
+use AdTribes\PFP\Classes\Feed_Attribution;
 
 /**
  * Update or get project configuration
@@ -55,6 +57,22 @@ do_action( 'adt_before_product_feed_manage_page', 5, $project_hash, $feed );
 ?>
 <div class="woo-product-feed-pro-form-style-2">
     <tbody class="woo-product-feed-pro-body">
+        <?php if ( $edit_feed && ! $utm_enabled ) : ?>
+            <?php // Orders cannot be attributed to a feed without UTMs (issue #1185). ?>
+            <div class="notice notice-warning inline adt-utm-tracking-off-notice">
+                <?php if ( Feed_Attribution::is_order_attribution_enabled() ) : ?>
+                    <p><?php esc_html_e( 'UTM tracking is off. Orders from this feed cannot be attributed and the Conversions column stays empty. Turn it on to see sales per feed.', 'woo-product-feed-pro' ); ?></p>
+                <?php else : ?>
+                    <?php // Without Order Attribution, UTMs only help Google Analytics. Do not promise sales per feed. ?>
+                    <p><?php esc_html_e( 'UTM tracking is off. Turn it on to see the traffic from this feed in Google Analytics.', 'woo-product-feed-pro' ); ?></p>
+                <?php endif; ?>
+                <p>
+                    <button type="button" class="adt-button adt-button-sm adt-button-primary adt-enable-utm-tracking" data-feed-id="<?php echo esc_attr( $feed->id ); ?>">
+                        <?php esc_html_e( 'Turn on UTM tracking', 'woo-product-feed-pro' ); ?>
+                    </button>
+                </p>
+            </div>
+        <?php endif; ?>
         <?php
         // Display info message notice.
         $admin_notice = new Admin_Notice(
@@ -66,6 +84,72 @@ do_action( 'adt_before_product_feed_manage_page', 5, $project_hash, $feed );
         $admin_notice->run();
         ?>
 
+        <?php if ( $edit_feed ) : ?>
+            <?php
+            // Orders attributed to this feed through its UTMs (issue #1184). No query
+            // runs while WooCommerce Order Attribution is off.
+            $attribution_enabled = Feed_Attribution::is_order_attribution_enabled();
+            $attribution_summary = Feed_Attribution::get_summary( $feed );
+            $attribution_longest = max( Feed_Attribution::PERIODS );
+            $attribution_periods = array_intersect_key(
+                array(
+                    7  => __( 'Last 7 days', 'woo-product-feed-pro' ),
+                    30 => __( 'Last 30 days', 'woo-product-feed-pro' ),
+                    90 => __( 'Last 90 days', 'woo-product-feed-pro' ),
+                ),
+                $attribution_summary['periods']
+            );
+            ?>
+            <div class="adt-feed-attribution-summary adt-tw-mb-4">
+                <h3 class="adt-tw-font-semibold"><?php esc_html_e( 'Attributed orders', 'woo-product-feed-pro' ); ?></h3>
+                <table class="woo-product-feed-pro-table">
+                    <tr>
+                        <td style="width: 350px;"><strong><?php esc_html_e( 'Period', 'woo-product-feed-pro' ); ?></strong></td>
+                        <td><strong><?php esc_html_e( 'Orders', 'woo-product-feed-pro' ); ?></strong></td>
+                        <td><strong><?php esc_html_e( 'Revenue', 'woo-product-feed-pro' ); ?></strong></td>
+                        <td><strong><?php esc_html_e( 'Items sold', 'woo-product-feed-pro' ); ?></strong></td>
+                    </tr>
+                    <?php foreach ( $attribution_periods as $days => $label ) : ?>
+                        <?php $totals = $attribution_summary['periods'][ $days ]; ?>
+                        <tr>
+                            <td><?php echo esc_html( $label ); ?></td>
+                            <td><?php echo esc_html( number_format_i18n( $totals['orders'] ) ); ?></td>
+                            <td><?php echo wp_kses_post( wc_price( $totals['revenue'] ) ); ?></td>
+                            <td><?php echo esc_html( number_format_i18n( $totals['items'] ) ); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </table>
+                <?php if ( '' !== $attribution_summary['last_order_date'] ) : ?>
+                    <p class="adt-tw-text-sm">
+                        <?php
+                        printf(
+                            /* translators: %s: date and time of the last order attributed to the feed. */
+                            esc_html__( 'Last attributed order: %s', 'woo-product-feed-pro' ),
+                            esc_html( Formatting::format_date( $attribution_summary['last_order_date'] ) )
+                        );
+                        ?>
+                    </p>
+                <?php endif; ?>
+                <?php if ( ! $attribution_enabled ) : ?>
+                    <p class="adt-tw-text-sm adt-feed-attribution-reason" data-reason="order-attribution-disabled">
+                        <?php esc_html_e( 'WooCommerce Order Attribution is turned off, so orders cannot be attributed to this feed.', 'woo-product-feed-pro' ); ?>
+                        <a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-settings&tab=advanced&section=features' ) ); ?>"><?php esc_html_e( 'Turn it on in the WooCommerce features settings.', 'woo-product-feed-pro' ); ?></a>
+                    </p>
+                <?php elseif ( ! $utm_enabled && 0 === $attribution_summary['periods'][ $attribution_longest ]['orders'] ) : ?>
+                    <p class="adt-tw-text-sm adt-feed-attribution-reason" data-reason="utm-disabled">
+                        <?php esc_html_e( 'UTM tracking is turned off for this feed, so its product links carry no UTM parameters and orders cannot be attributed to it.', 'woo-product-feed-pro' ); ?>
+                    </p>
+                <?php elseif ( 0 === $attribution_summary['periods'][ $attribution_longest ]['orders'] ) : ?>
+                    <p class="adt-tw-text-sm adt-feed-attribution-reason" data-reason="no-orders">
+                        <?php esc_html_e( 'No orders have been attributed to this feed in the last 90 days.', 'woo-product-feed-pro' ); ?>
+                    </p>
+                <?php endif; ?>
+                <p class="adt-tw-text-xs adt-tw-text-gray-500">
+                    <?php esc_html_e( 'Orders are matched on the utm_source and utm_campaign below, using WooCommerce Order Attribution. Attribution is last-click and session-based, and consent blockers reduce what is captured, so these numbers undercount. Use them as a trend, not as an accounting figure.', 'woo-product-feed-pro' ); ?>
+                </p>
+            </div>
+        <?php endif; ?>
+
         <form class="adt-edit-feed-form" id="googleanalytics" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
             <?php wp_nonce_field( 'woosea_ajax_nonce' ); ?>
             <input type="hidden" id="feed_id" name="feed_id" value="<?php echo esc_attr( $feed->id ?? 0 ); ?>">
@@ -74,7 +158,7 @@ do_action( 'adt_before_product_feed_manage_page', 5, $project_hash, $feed );
             
             <table class="woo-product-feed-pro-table">
                 <tr>
-                    <td style="width: 350px;"><span><?php esc_html_e( 'Enable Google Analytics tracking', 'woo-product-feed-pro' ); ?>: </span></td>
+                    <td style="width: 350px;"><span><?php esc_html_e( 'Enable UTM tracking (Google Analytics and feed conversions)', 'woo-product-feed-pro' ); ?>: </span></td>
                     <td>
                         <label class="woo-product-feed-pro-switch">
                             <input type="checkbox" name="utm_on" class="checkbox-field" <?php echo $utm_enabled ? 'checked' : ''; ?>>

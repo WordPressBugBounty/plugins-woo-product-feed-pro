@@ -48,7 +48,7 @@ class WP_Rocket extends Abstract_Class {
      * checkout endpoints are dynamic — a cached copy would serve stale
      * signatures and totals to Google's agents.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param array $uris URIs excluded from caching.
      * @return array

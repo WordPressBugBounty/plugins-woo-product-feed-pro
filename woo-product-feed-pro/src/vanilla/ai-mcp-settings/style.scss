@@ -1,0 +1,502 @@
+/**
+ * AI / MCP settings tab.
+ *
+ * Colours and spacing come from the AdTribes AI / MCP settings tab design.
+ */
+
+// The tab needs the full settings width, not the 74% left column.
+.woo-product-feed-pro-table-left:has(.adt-ai-mcp) {
+  float: none;
+  width: auto;
+  padding-right: 0;
+}
+
+.adt-ai-mcp {
+  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  font-family: Lato, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  color: #333;
+
+  * {
+    box-sizing: border-box;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  [class*='adt-tw-icon-'] {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    flex: none;
+  }
+
+  &__hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 36px;
+    padding: 36px;
+    background: #441670;
+    border-radius: 24px;
+  }
+
+  &__hero-main {
+    flex: 1 1 420px;
+    min-width: 0;
+  }
+
+  &__eyebrow {
+    margin-bottom: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffc7e9;
+  }
+
+  &__heading {
+    margin: 0 0 14px;
+    padding: 0;
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1.2;
+    color: #fff;
+  }
+
+  &__intro {
+    max-width: 62ch;
+    margin: 0 0 26px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: #e7d9f6;
+
+    a,
+    a:hover {
+      font-weight: 700;
+      color: #fff;
+      text-decoration: underline;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 28px;
+  }
+
+  &__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 24px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    background: #e63d78;
+    border: 0;
+    border-radius: 9999px;
+    cursor: pointer;
+
+    text-decoration: none;
+
+    &:hover,
+    &:focus {
+      color: #fff;
+      background: #c42c61;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+  }
+
+  &__toggle {
+    position: relative;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+
+    // The tab sits inside `.woo-product-feed-pro-form-style-2`, whose legacy `label` (display: block) and
+    // `label > span` (100px width, float, padding) rules would otherwise win on specificity.
+    .adt-ai-mcp & {
+      display: flex;
+    }
+
+    .adt-ai-mcp & > span {
+      float: none;
+      width: auto;
+      padding: 0;
+    }
+
+    .adt-ai-mcp & > .adt-ai-mcp__toggle-track {
+      width: 44px;
+      padding: 3px;
+    }
+
+    // Beat the core `input[type=checkbox]` rules so the native box stays hidden.
+    .adt-ai-mcp & input.adt-ai-mcp__toggle-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      min-width: 0;
+      margin: 0;
+      opacity: 0;
+      appearance: none;
+    }
+  }
+
+  &__toggle-track {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex: 0 0 44px;
+    height: 24px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 9999px;
+    transition: background 0.2s ease;
+  }
+
+  &__toggle-thumb {
+    display: block;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  }
+
+  &__toggle-input:checked + &__toggle-track {
+    justify-content: flex-end;
+    background: #e63d78;
+  }
+
+  &__toggle-input:focus-visible + &__toggle-track {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  &__toggle-input:disabled ~ * {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &__toggle-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  &__toggle-count {
+    font-size: 12px;
+    color: #cdb2ec;
+  }
+
+  &__footnote {
+    margin: 18px 0 0;
+    font-size: 14px;
+    color: #cdb2ec;
+  }
+
+  &__clients {
+    display: flex;
+    flex: 0 0 200px;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__client {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+  }
+
+  &__client-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    background: #fff;
+    border-radius: 8px;
+
+    &--dark {
+      background: #14161a;
+    }
+
+    img {
+      display: block;
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  &__client-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  &__client-more {
+    padding-right: 4px;
+    font-size: 14px;
+    text-align: right;
+    color: #cdb2ec;
+  }
+
+  &__card {
+    padding: 28px;
+    background: #fff;
+    border: 1px solid #dcddeb;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(20, 20, 43, 0.08);
+  }
+
+  &__card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 6px;
+
+    a {
+      font-size: 14px;
+      font-weight: 700;
+      color: #e63d78;
+      text-decoration: none;
+
+      &:hover {
+        color: #c42c61;
+      }
+    }
+  }
+
+  &__card-title {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #333;
+  }
+
+  &__card-desc {
+    margin: 0 0 18px;
+    line-height: 1.5;
+    color: #666;
+  }
+
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  &__filter {
+    padding: 6px 14px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: #4b5563;
+    background: #fff;
+    border: 1px solid #d5d4dc;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background 0.15s;
+
+    &[aria-pressed='true'] {
+      color: #fff;
+      background: #441670;
+      border-color: #441670;
+    }
+  }
+
+  &__recipes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+    gap: 16px;
+  }
+
+  &__recipe {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    background: #fff;
+    border: 1px solid #dcddeb;
+    border-radius: 12px;
+  }
+
+  &__recipe-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__recipe-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #333;
+
+    [class*='adt-tw-icon-'] {
+      width: 18px;
+      height: 18px;
+      color: #e63d78;
+    }
+  }
+
+  &__lock {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: #441670;
+    background: #e7d9f6;
+    border-radius: 9999px;
+  }
+
+  &__prompt {
+    padding: 12px 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #333;
+    background: linear-gradient(135deg, #f4effb 0%, #fdf2f6 100%);
+    border-radius: 8px;
+  }
+
+  &__steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+
+    code {
+      padding: 2px 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #59268c;
+      background: #f9fafb;
+      border: 1px solid #eff0f6;
+      border-radius: 4px;
+    }
+  }
+
+  &__endpoint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 24px;
+
+    .adt-ai-mcp__card-title {
+      font-size: 18px;
+    }
+
+    .adt-ai-mcp__card-desc {
+      margin-bottom: 14px;
+    }
+  }
+
+  &__endpoint-main {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+
+  &__endpoint-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__endpoint-url {
+    padding: 9px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    color: #333;
+    background: #f9fafb;
+    border: 1px solid #dbdbdb;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+
+    &--muted {
+      color: #a0a3bd;
+    }
+  }
+
+  &__copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: #4b5563;
+    background: #fff;
+    border: 1px solid #d5d4dc;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__who {
+    display: flex;
+    flex: 0 1 320px;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 16px 18px;
+    background: #f9fafb;
+    border: 1px solid #eff0f6;
+    border-radius: 12px;
+  }
+
+  &__who-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6e7191;
+  }
+
+  &__who-item {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #666;
+
+    [class*='adt-tw-icon-'] {
+      width: 16px;
+      height: 16px;
+      margin-top: 1px;
+      color: #441670;
+    }
+  }
+}

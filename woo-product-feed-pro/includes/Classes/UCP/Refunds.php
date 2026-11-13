@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
  * a server blip during the admin refund action doesn't lose the credit;
  * without Action Scheduler the call runs inline as a best effort.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Refunds extends Abstract_Class {
 
@@ -35,7 +35,7 @@ class Refunds extends Abstract_Class {
     /**
      * Action Scheduler hook for reporting a refund.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const REPORT_HOOK = 'adt_ucp_report_refund';
@@ -43,7 +43,7 @@ class Refunds extends Abstract_Class {
     /**
      * Maximum delivery attempts.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var int
      */
     const MAX_ATTEMPTS = 5;
@@ -51,7 +51,7 @@ class Refunds extends Abstract_Class {
     /**
      * Queue a fee-credit report when a UCP order is refunded.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param int $order_id  Order ID.
      * @param int $refund_id Refund ID.
@@ -87,7 +87,7 @@ class Refunds extends Abstract_Class {
     /**
      * Report a refund to the server, rescheduling with backoff on failure.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param int $order_id  Order ID.
      * @param int $refund_id Refund ID.
@@ -154,7 +154,7 @@ class Refunds extends Abstract_Class {
     /**
      * Run the class.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function run() {

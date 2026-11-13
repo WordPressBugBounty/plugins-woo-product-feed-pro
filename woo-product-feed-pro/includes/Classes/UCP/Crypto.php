@@ -17,14 +17,14 @@ defined( 'ABSPATH' ) || exit;
  * Prefers libsodium (bundled since PHP 7.2), falling back to AES-256-GCM
  * via OpenSSL; the cipher used is recorded in the blob prefix.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Crypto {
 
     /**
      * Encrypt plaintext.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $plaintext Plaintext.
@@ -55,7 +55,7 @@ class Crypto {
     /**
      * Decrypt a blob produced by encrypt().
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $blob    Encrypted blob.
@@ -119,7 +119,7 @@ class Crypto {
      * silently invalidates every stored secret. The plaintext and key are
      * never logged.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $context Purpose context used at encryption time.
@@ -135,7 +135,7 @@ class Crypto {
     /**
      * Derive the 32-byte encryption key for a context.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $context Purpose context.

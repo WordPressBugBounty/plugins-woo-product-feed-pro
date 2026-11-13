@@ -1,0 +1,34 @@
+.adt-feed-migration {
+  .adt-feed-migration-review-feed {
+    margin-bottom: 20px;
+    padding: 12px;
+    border: 1px solid var(--adt-gray-color, #dcdcde);
+    border-radius: 8px;
+  }
+
+  .adt-feed-migration-summary {
+    margin: 0 0 8px;
+  }
+
+  .adt-feed-migration-warnings {
+    margin: 0 0 8px;
+    padding: 8px 8px 8px 28px;
+    list-style: disc;
+    background: #fcf9e8;
+    border-left: 4px solid #dba617;
+  }
+
+  .adt-feed-migration-attributes {
+    max-width: 640px;
+  }
+
+  .adt-feed-migration-unmapped td {
+    color: #b32d2e;
+  }
+
+  .adt-feed-migration-imported-list {
+    margin: 0;
+    padding-left: 20px;
+    list-style: disc;
+  }
+}

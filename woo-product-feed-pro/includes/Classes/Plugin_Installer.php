@@ -32,8 +32,9 @@ class Plugin_Installer extends Abstract_Class {
             'token_value' => 'pfp',
             'basename'    => 'advanced-coupons-for-woocommerce-free/advanced-coupons-for-woocommerce-free.php',
         ),
+        // @see \AdTribes\PFP\Classes\AI_MCP::STOREAGENT_BASENAME, which must match this basename.
         'storeagent-ai-for-woocommerce'         => array(
-            'token'       => 'saai_installed_by',
+            'token'       => 'storeagentai_installed_by',
             'token_value' => 'pfp',
             'basename'    => 'storeagent-ai-for-woocommerce/storeagent-ai-for-woocommerce.php',
         ),
@@ -111,12 +112,6 @@ class Plugin_Installer extends Abstract_Class {
         require_once ABSPATH . 'wp-admin/includes/file.php';
         require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
 
-        // Get the plugin info from WordPress.org's plugin repository.
-        $api = plugins_api( 'plugin_information', array( 'slug' => $plugin_slug ) );
-        if ( is_wp_error( $api ) ) {
-            return $api;
-        }
-
         $plugin_basename = $this->get_plugin_basename_by_slug( $plugin_slug );
 
         // Check if the plugin is already active.
@@ -125,8 +120,15 @@ class Plugin_Installer extends Abstract_Class {
         }
 
         // Check if the plugin is already installed but inactive, just activate it and return true.
+        // This runs before the WordPress.org lookup, so activation works without outbound HTTP.
         if ( Helper::is_plugin_installed( $plugin_basename ) ) {
             return $this->_activate_plugin( $plugin_basename, $plugin_slug );
+        }
+
+        // Get the plugin info from WordPress.org's plugin repository.
+        $api = plugins_api( 'plugin_information', array( 'slug' => $plugin_slug ) );
+        if ( is_wp_error( $api ) ) {
+            return $api;
         }
 
         // Download the plugin.

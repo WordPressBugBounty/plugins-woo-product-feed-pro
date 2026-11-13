@@ -9,11 +9,15 @@ if ( ! defined( 'ABSPATH' ) ) {
     die( 'You are not allowed to call this page directly.' );
 }
 
+use AdTribes\PFP\Factories\Product_Feed;
 use AdTribes\PFP\Factories\Product_Feed_Query;
 use AdTribes\PFP\Helpers\Helper;
 use AdTribes\PFP\Helpers\Product_Feed_Helper;
 use AdTribes\PFP\Helpers\Formatting;
+use AdTribes\PFP\Helpers\Image_Size_Validator;
 use AdTribes\PFP\Classes\Admin_Pages\Manage_Feeds_Page;
+use AdTribes\PFP\Classes\Admin_Pages\Edit_Feed_Page;
+use AdTribes\PFP\Classes\Feed_Attribution;
 
 // Get pagination parameters from request.
 // phpcs:disable WordPress.Security.NonceVerification.Recommended
@@ -27,6 +31,9 @@ $subpage        = filter_input( INPUT_GET, 'subpage', FILTER_SANITIZE_FULL_SPECI
 // Get the total count of feeds using the simplified helper function with caching.
 $total_items = Product_Feed_Helper::get_total_feeds_count();
 $total_pages = ceil( $total_items / $items_per_page );
+
+// Checked once for the whole list; with Order Attribution off no totals query runs.
+$attribution_enabled = Feed_Attribution::is_order_attribution_enabled();
 
 // Now get the paginated results.
 $feeds_query = new Product_Feed_Query(
@@ -51,7 +58,7 @@ $feeds_query = new Product_Feed_Query(
             /**
              * Fires inside the Manage Feeds wrapper, above the page title.
              *
-             * @since 13.6.0
+             * @since 13.5.7
              */
             do_action( 'adt_pfp_manage_feeds_before_title' );
         ?>
@@ -63,7 +70,7 @@ $feeds_query = new Product_Feed_Query(
                 /**
                  * Fires next to the Manage Feeds page title.
                  *
-                 * @since 13.6.0
+                 * @since 13.5.7
                  */
                 do_action( 'adt_pfp_manage_feeds_after_title' );
             ?>
@@ -101,11 +108,13 @@ $feeds_query = new Product_Feed_Query(
                     <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Status', 'woo-product-feed-pro' ); ?></div></div>
                     <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Last Updated', 'woo-product-feed-pro' ); ?></div></div>
                     <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Refresh Interval', 'woo-product-feed-pro' ); ?></div></div>
+                    <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Conversions (30d)', 'woo-product-feed-pro' ); ?></div></div>
                     <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Feed URL', 'woo-product-feed-pro' ); ?></div></div>
                     <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Actions', 'woo-product-feed-pro' ); ?></div></div>
                 </div>
                 
                 <!-- Data Row -->
+                <?php $exclusion_labels = Product_Feed::get_exclusion_labels(); ?>
                 <?php foreach ( $feeds_query->get_posts() as $feed ) : ?>
                     <?php
                     // The feed's meta is already loaded with the row, so the counts below cost no extra query.
@@ -117,6 +126,12 @@ $feeds_query = new Product_Feed_Query(
                     // feed can have a null count and a date, so gate the "not generated yet" line on both
                     // the same way Abilities::get_feed_stats() gates its products_in_feed.
                     $feed_has_generated = '' !== (string) $feed->last_updated;
+
+                    // Null until a full run has completed and its file has been counted.
+                    $expected_vs_actual = $feed->get_expected_vs_actual();
+
+                    // Null when adaptive batch sizing is off, e.g. a fixed batch size is set in the settings.
+                    $adaptive_state = $feed->get_adaptive_batch_state();
                     ?>
                     <div class="adt-manage-feeds-table-row" data-feed-id="<?php echo esc_attr( $feed->id ); ?>" data-post-status="<?php echo esc_attr( $feed->post_status ); ?>">
                         <div class="adt-manage-feeds-table-row-item adt-manage-feeds-table-row-checkbox">
@@ -162,6 +177,79 @@ $feeds_query = new Product_Feed_Query(
                                                     ?>
                                                 </div>
                                             <?php endif; ?>
+                                            <?php if ( null !== $expected_vs_actual ) : ?>
+                                                <?php
+                                                // Rows driven by a feed setting show even at 0, so "off" and
+                                                // "dropped nothing" do not look the same.
+                                                $always_shown_reasons = array( 'default_variation', 'lowest_variation', 'manual', 'filters_rules', 'image_size' );
+                                                $reasons_off          = array(
+                                                    'default_variation' => ! $feed->only_include_default_product_variation,
+                                                    'lowest_variation'  => ! $feed->only_include_lowest_product_variation,
+                                                    'image_size'        => ! Image_Size_Validator::applies_to_channel( $feed->get_channel() ),
+                                                );
+                                                $products_gap         = $expected_vs_actual['actual'] - $expected_vs_actual['expected'];
+                                                ?>
+                                                <div class="adt-tw-mt-2">
+                                                    <?php
+                                                    printf(
+                                                        /* translators: %s: number of products the last run started from. */
+                                                        esc_html__( 'Products read at last run: %s', 'woo-product-feed-pro' ),
+                                                        esc_html( number_format_i18n( $expected_vs_actual['baseline'] ) )
+                                                    );
+                                                    ?>
+                                                </div>
+                                                <?php foreach ( $expected_vs_actual['counts'] as $exclusion_reason => $exclusion_count ) : ?>
+                                                    <?php if ( $exclusion_count > 0 || in_array( $exclusion_reason, $always_shown_reasons, true ) ) : ?>
+                                                        <div>
+                                                            <?php
+                                                            printf(
+                                                                /* translators: 1: reason the products were left out of the feed, 2: number of products. */
+                                                                esc_html__( '- %1$s: %2$s', 'woo-product-feed-pro' ),
+                                                                esc_html( $exclusion_labels[ $exclusion_reason ] ?? $exclusion_reason ),
+                                                                esc_html( number_format_i18n( $exclusion_count ) )
+                                                            );
+                                                            if ( 0 === $exclusion_count && ! empty( $reasons_off[ $exclusion_reason ] ) ) {
+                                                                echo ' ' . esc_html__( '(off on this feed)', 'woo-product-feed-pro' );
+                                                            }
+                                                            ?>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                <?php endforeach; ?>
+                                                <div>
+                                                    <?php
+                                                    printf(
+                                                        /* translators: %s: number of products the feed should contain. */
+                                                        esc_html__( 'Expected products in feed: %s', 'woo-product-feed-pro' ),
+                                                        esc_html( number_format_i18n( $expected_vs_actual['expected'] ) )
+                                                    );
+                                                    ?>
+                                                </div>
+                                                <div class="adt-expected-vs-actual" data-match="<?php echo 0 === $products_gap ? 'yes' : 'no'; ?>">
+                                                    <?php
+                                                    if ( 0 === $products_gap ) {
+                                                        printf(
+                                                            /* translators: %s: number of products written to the feed file. */
+                                                            esc_html__( 'Actual products in feed: %s ✓ matches', 'woo-product-feed-pro' ),
+                                                            esc_html( number_format_i18n( $expected_vs_actual['actual'] ) )
+                                                        );
+                                                    } elseif ( $products_gap < 0 ) {
+                                                        printf(
+                                                            /* translators: 1: number of products written to the feed file, 2: number of products missing without a known reason. */
+                                                            esc_html__( 'Actual products in feed: %1$s ✗ %2$s missing', 'woo-product-feed-pro' ),
+                                                            esc_html( number_format_i18n( $expected_vs_actual['actual'] ) ),
+                                                            esc_html( number_format_i18n( abs( $products_gap ) ) )
+                                                        );
+                                                    } else {
+                                                        printf(
+                                                            /* translators: 1: number of products written to the feed file, 2: number of products more than expected. */
+                                                            esc_html__( 'Actual products in feed: %1$s ✗ %2$s more than expected', 'woo-product-feed-pro' ),
+                                                            esc_html( number_format_i18n( $expected_vs_actual['actual'] ) ),
+                                                            esc_html( number_format_i18n( $products_gap ) )
+                                                        );
+                                                    }
+                                                    ?>
+                                                </div>
+                                            <?php endif; ?>
                                             <?php if ( '' !== $latest_products['date'] ) : ?>
                                                 <div>
                                                     <?php
@@ -173,6 +261,42 @@ $feeds_query = new Product_Feed_Query(
                                                     ?>
                                                 </div>
                                             <?php endif; ?>
+                                        <?php endif; ?>
+                                        <?php if ( $adaptive_state && $adaptive_state['batch_size'] > 0 ) : ?>
+                                            <div>
+                                                <?php
+                                                if ( $adaptive_state['in_progress'] ) {
+                                                    /* translators: %s: number of products in each batch of the run in progress. */
+                                                    $batch_size_label = __( 'Batch size (current run): %s', 'woo-product-feed-pro' );
+                                                } else {
+                                                    /* translators: %s: number of products in the first batch of the next run. */
+                                                    $batch_size_label = __( 'Batch size (next run starts at): %s', 'woo-product-feed-pro' );
+                                                }
+                                                printf( esc_html( $batch_size_label ), esc_html( number_format_i18n( $adaptive_state['batch_size'] ) ) );
+                                                ?>
+                                            </div>
+                                        <?php endif; ?>
+                                        <?php if ( $adaptive_state && $adaptive_state['ceiling'] > 0 ) : ?>
+                                            <div>
+                                                <?php
+                                                printf(
+                                                    /* translators: %s: highest batch size allowed after a crashed run. */
+                                                    esc_html__( 'Batch size limit: %s (set by a previous crash)', 'woo-product-feed-pro' ),
+                                                    esc_html( number_format_i18n( $adaptive_state['ceiling'] ) )
+                                                );
+                                                ?>
+                                            </div>
+                                        <?php endif; ?>
+                                        <?php if ( $adaptive_state && $adaptive_state['crash_count'] > 0 ) : ?>
+                                            <div>
+                                                <?php
+                                                printf(
+                                                    /* translators: %s: number of crashed runs in a row. */
+                                                    esc_html__( 'Crashed runs in a row: %s', 'woo-product-feed-pro' ),
+                                                    esc_html( number_format_i18n( $adaptive_state['crash_count'] ) )
+                                                );
+                                                ?>
+                                            </div>
                                         <?php endif; ?>
                                     </div>
                                 </span>
@@ -196,16 +320,76 @@ $feeds_query = new Product_Feed_Query(
                                         <?php endif; ?>
                                     </div>
                                 </span>
+                                <?php if ( $adaptive_state && $adaptive_state['ceiling'] > 0 && ! $adaptive_state['in_progress'] ) : ?>
+                                    <?php
+                                    $ceiling_message = sprintf(
+                                        /* translators: %s: highest batch size allowed after a crashed run. */
+                                        __( 'Batch size is currently limited to %s due to a previous crash. This will recover gradually as refreshes complete successfully, or you can reset it.', 'woo-product-feed-pro' ),
+                                        number_format_i18n( $adaptive_state['ceiling'] )
+                                    );
+                                    ?>
+                                    <button type="button" class="adt-manage-feeds-reset-adaptive-batch adt-tooltip adt-tw-ml-1 adt-tw-inline-flex adt-tw-items-center adt-tw-border-0 adt-tw-bg-transparent adt-tw-p-0 adt-tw-cursor-pointer adt-tw-text-amber-600" aria-label="<?php echo esc_attr( $ceiling_message . ' ' . __( 'Activate to reset the limit.', 'woo-product-feed-pro' ) ); ?>">
+                                        <span class="adt-tw-icon-[lucide--triangle-alert] adt-tw-w-4 adt-tw-h-4" aria-hidden="true"></span>
+                                        <span class="adt-tooltip-content adt-tw-text-xs adt-tw-text-gray adt-tw-normal-case" aria-hidden="true">
+                                            <?php echo esc_html( $ceiling_message ); ?>
+                                            <?php esc_html_e( 'Click to reset the limit.', 'woo-product-feed-pro' ); ?>
+                                        </span>
+                                    </button>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <div class="adt-manage-feeds-table-row-item adt-manage-feeds-table-row-last-updated adt-manage-feeds-table-row-labeled" data-label="<?php esc_html_e( 'Last Updated', 'woo-product-feed-pro' ); ?>">
                             <div>
-                                <?php echo esc_html( Formatting::format_date( $feed->last_updated ) ); ?>
+                                <?php echo esc_html( empty( $feed->last_updated ) ? '' : Formatting::format_date( $feed->last_updated ) ); ?>
                             </div>
                         </div>
                         <div class="adt-manage-feeds-table-row-item adt-manage-feeds-table-row-refresh-interval adt-manage-feeds-table-row-labeled" data-label="<?php esc_html_e( 'Refresh Interval', 'woo-product-feed-pro' ); ?>">
                             <div>
                                 <?php echo wp_kses_post( Formatting::format_refresh_interval( $feed->refresh_interval, $feed ) ); ?>
+                            </div>
+                        </div>
+                        <div class="adt-manage-feeds-table-row-item adt-manage-feeds-table-row-conversions adt-manage-feeds-table-row-labeled" data-label="<?php esc_attr_e( 'Conversions (30d)', 'woo-product-feed-pro' ); ?>">
+                            <div class="adt-tw-whitespace-nowrap adt-tw-text-xs">
+                                <?php if ( $attribution_enabled ) : ?>
+                                    <?php $attributed = Feed_Attribution::get_totals( $feed, 30 ); ?>
+                                    <?php if ( ! $feed->utm_enabled && 0 === $attributed['orders'] ) : ?>
+                                        <?php
+                                        $utm_tab_url = add_query_arg(
+                                            array(
+                                                'page' => Edit_Feed_Page::MENU_SLUG,
+                                                'id'   => $feed->id,
+                                                'tab'  => 'conversion_analytics',
+                                            ),
+                                            admin_url( 'admin.php' )
+                                        );
+                                        ?>
+                                        <a
+                                            href="<?php echo esc_url( $utm_tab_url ); ?>"
+                                            class="adt-manage-feeds-utm-off adt-tw-inline-block adt-tw-rounded-full adt-tw-bg-amber-100 adt-tw-px-2 adt-tw-py-0.5 adt-tw-font-semibold adt-tw-text-amber-800 adt-tw-no-underline"
+                                            title="<?php esc_attr_e( 'UTM tracking is off, so orders cannot be attributed to this feed. Click to turn it on.', 'woo-product-feed-pro' ); ?>"
+                                        >
+                                            <?php esc_html_e( 'UTM off', 'woo-product-feed-pro' ); ?>
+                                            <span class="screen-reader-text">
+                                                <?php
+                                                /* translators: %s: feed name. */
+                                                echo esc_html( sprintf( __( 'Turn on UTM tracking for %s', 'woo-product-feed-pro' ), $feed->title ) );
+                                                ?>
+                                            </span>
+                                        </a>
+                                    <?php else : ?>
+                                        <?php
+                                        printf(
+                                            /* translators: 1: number of attributed orders, 2: attributed revenue. */
+                                            esc_html( _n( '%1$s order, %2$s', '%1$s orders, %2$s', $attributed['orders'], 'woo-product-feed-pro' ) ),
+                                            esc_html( number_format_i18n( $attributed['orders'] ) ),
+                                            wp_kses_post( wc_price( $attributed['revenue'] ) )
+                                        );
+                                        ?>
+                                    <?php endif; ?>
+                                <?php else : ?>
+                                    <span aria-hidden="true" title="<?php esc_attr_e( 'WooCommerce Order Attribution is turned off.', 'woo-product-feed-pro' ); ?>">&mdash;</span>
+                                    <span class="screen-reader-text"><?php esc_html_e( 'WooCommerce Order Attribution is turned off.', 'woo-product-feed-pro' ); ?></span>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <div class="adt-manage-feeds-table-row-item adt-manage-feeds-table-row-url adt-manage-feeds-table-row-labeled" data-label="<?php esc_html_e( 'Feed URL', 'woo-product-feed-pro' ); ?>">

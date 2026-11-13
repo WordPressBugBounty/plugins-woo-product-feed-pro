@@ -30,7 +30,7 @@ defined( 'ABSPATH' ) || exit;
  * UCP-originated orders are retrievable. Payload members to be ratified
  * against the pinned order schema during onboarding — filterable.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Orders extends Abstract_REST {
 
@@ -39,7 +39,7 @@ class Orders extends Abstract_REST {
     /**
      * Register plugin routes with the UCP namespace.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @return void
      */
     public function register_plugin_routes() {
@@ -53,7 +53,7 @@ class Orders extends Abstract_REST {
     /**
      * Register the order routes.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @return void
      */
     public function register_routes() {
@@ -74,7 +74,7 @@ class Orders extends Abstract_REST {
     /**
      * Permission check: serving gate + API-key auth.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param \WP_REST_Request $request Request.
      * @return true|WP_Error True when authorized.
@@ -91,7 +91,7 @@ class Orders extends Abstract_REST {
     /**
      * GET /orders/{id} — fetch a UCP order.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param \WP_REST_Request $request Request.
      * @return WP_REST_Response Response.
@@ -174,7 +174,7 @@ class Orders extends Abstract_REST {
         /**
          * Filter the UCP order payload.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array     $body  Payload.
          * @param \WC_Order $order Order.

@@ -8,6 +8,7 @@
 namespace AdTribes\PFP\Classes;
 
 use AdTribes\PFP\Factories\Product_Feed;
+use AdTribes\PFP\Helpers\Product_Feed_Helper;
 use WC_Product;
 
 defined( 'ABSPATH' ) || exit;
@@ -126,7 +127,7 @@ class Field_Mapping_Preview_Data {
             'price'             => (string) wc_get_price_to_display( $product ),
             'regular_price'     => (string) $product->get_regular_price(),
             'sale_price'        => (string) $product->get_sale_price(),
-            'stock_status'      => (string) $product->get_stock_status(),
+            'stock_status'      => (string) Product_Feed_Helper::get_product_stock_status( $product ),
             'availability'      => $product->is_in_stock() ? 'in stock' : 'out of stock',
             'quantity'          => (string) $product->get_stock_quantity(),
             'weight'            => (string) $product->get_weight(),

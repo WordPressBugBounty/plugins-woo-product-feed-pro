@@ -35,7 +35,7 @@ defined( 'ABSPATH' ) || exit;
  * `{code, content}`. Checkout responses are AP2-signed
  * (`ap2.merchant_authorization`, detached JWS over the body).
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Checkout_Sessions extends Abstract_REST {
 
@@ -44,7 +44,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * Register plugin routes with the UCP namespace.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @return void
      */
     public function register_plugin_routes() {
@@ -58,7 +58,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * Register the checkout-session routes.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @return void
      */
     public function register_routes() {
@@ -122,7 +122,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * Permission check for every UCP route: serving gate + API-key auth.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return true|WP_Error True when authorized.
@@ -143,7 +143,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * POST /checkout-sessions — create a checkout session.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return WP_REST_Response Response.
@@ -201,7 +201,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * GET /checkout-sessions/{id} — retrieve a checkout session.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return WP_REST_Response Response.
@@ -227,7 +227,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * PUT /checkout-sessions/{id} — update a checkout session (full state).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return WP_REST_Response Response.
@@ -268,7 +268,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * POST /checkout-sessions/{id}/complete — place the order.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return WP_REST_Response Response.
@@ -301,7 +301,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * POST /checkout-sessions/{id}/cancel — cancel a checkout session.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param WP_REST_Request $request Request.
      * @return WP_REST_Response Response.
@@ -339,7 +339,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * Shared request pipeline: version negotiation and idempotency wrap.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param WP_REST_Request $request  Request.
@@ -435,7 +435,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * Load the session referenced by the request, as a protocol concern.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param WP_REST_Request $request Request.
@@ -472,7 +472,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * Return a business-error response when the session is in a terminal state.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param Cart_Bridge     $bridge  Loaded bridge.
@@ -502,7 +502,7 @@ class Checkout_Sessions extends Abstract_REST {
      *
      * Shared by create (initial state) and update (full-state PUT).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param Cart_Bridge $bridge Loaded bridge.
@@ -556,7 +556,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * Assemble the final response body: envelope + checkout + AP2 signature.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array           $checkout Checkout snapshot.
@@ -590,7 +590,7 @@ class Checkout_Sessions extends Abstract_REST {
     /**
      * Map a WP_Error to a protocol error response ({code, content}).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param WP_Error $error Error with a `status` data member.

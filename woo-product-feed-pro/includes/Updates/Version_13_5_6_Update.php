@@ -9,6 +9,7 @@ namespace AdTribes\PFP\Updates;
 
 use AdTribes\PFP\Abstracts\Abstract_Class;
 use AdTribes\PFP\Factories\Product_Feed;
+use AdTribes\PFP\Helpers\Helper;
 use AdTribes\PFP\Helpers\Product_Feed_Helper;
 
 /**
@@ -130,7 +131,7 @@ class Version_13_5_6_Update extends Abstract_Class {
         }
 
         foreach ( $feed_ids as $feed_id ) {
-            $channel_hash = get_post_meta( $feed_id, Product_Feed::META_PREFIX . 'channel_hash', true );
+            $channel_hash = Helper::get_post_meta_safely( $feed_id, Product_Feed::META_PREFIX . 'channel_hash' );
             if ( empty( $channel_hash ) ) {
                 continue;
             }
@@ -140,7 +141,7 @@ class Version_13_5_6_Update extends Abstract_Class {
                 continue;
             }
 
-            $attributes = get_post_meta( $feed_id, Product_Feed::META_PREFIX . 'attributes', true );
+            $attributes = Helper::get_post_meta_safely( $feed_id, Product_Feed::META_PREFIX . 'attributes' );
             if ( ! is_array( $attributes ) ) {
                 continue;
             }

@@ -76,6 +76,12 @@ class Sub_Attribute_Resolver {
      * the only spec-valid rule for a new parent is the raw one. Do not extend this list
      * to a parent that HAS a legacy arm without first checking that arm's affix rule.
      *
+     * `g:installment` has a legacy arm, but that arm builds its value from the
+     * installment meta, not from sub-attribute affixes, and a migrated `g:installment`
+     * row gets no `sub_attributes`. Its sub-attributes are therefore always configured
+     * by the user, so no migrated value can change. Google requires `g:amount` as
+     * `99.99 AUD`, so a `" AUD"` suffix must keep its space.
+     *
      * This list covers the XML arms only. The legacy CSV row builder concatenates the
      * affixes raw on EVERY arm, so `Feed_Writer_CSV` passes `$raw_affixes` to
      * `resolve()` instead of being listed here - the affix rule belongs to the output
@@ -83,7 +89,25 @@ class Sub_Attribute_Resolver {
      *
      * @since 13.5.8
      */
-    const RAW_AFFIX_PARENTS = array( 'free_shipping_threshold', 'g:loyalty_program' );
+    const RAW_AFFIX_PARENTS = array( 'free_shipping_threshold', 'g:loyalty_program', 'g:installment' );
+
+    /**
+     * Sub-attribute tags that Google requires as an amount with a currency, per parent.
+     *
+     * The legacy `g:installment` arm adds the installment currency to the amount
+     * (`woosea_get_installment()`), so `99.99` emits as `99.99 AUD`. A plain number
+     * resolved for one of these tags gets the same currency. A value that already
+     * holds a currency (a `" AUD"` suffix, or a value that a filter already completed)
+     * is left as it is.
+     *
+     * Pro's registry has no `g:downpayment` row. Product Feed Elite adds it to the
+     * `g:installment` template through the registry filter.
+     *
+     * @since 13.5.9
+     */
+    const CURRENCY_TAGS = array(
+        'g:installment' => array( 'g:amount', 'g:downpayment' ),
+    );
 
     /**
      * Resolve an attribute's sub-attribute template groups into concrete groups.
@@ -101,11 +125,12 @@ class Sub_Attribute_Resolver {
      *                                   sanitizes each affix on the `g:shipping` price arm. `Feed_Writer_CSV`
      *                                   therefore passes true, so a ` AUD` suffix keeps its space and a
      *                                   migrated CSV price still reads `5.99 AUD`. The default is false,
-     *                                   which keeps the XML and JSONL output byte for byte as it was.
+     *                                   which keeps the XML and JSONL affixes as they were. A plain-number
+     *                                   value for a CURRENCY_TAGS tag still gets the currency.
      *                                   See #1039.
      * @return array Resolved groups; each group is a list of `array( 'tag' => string, 'value' => string )` rows.
      */
-    public static function resolve( array $attribute, array $product_data, Product_Feed $feed, bool $raw_affixes = false ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+    public static function resolve( array $attribute, array $product_data, Product_Feed $feed, bool $raw_affixes = false ): array {
         $template_groups = isset( $attribute['sub_attributes'] ) && is_array( $attribute['sub_attributes'] )
             ? $attribute['sub_attributes']
             : array();
@@ -116,6 +141,8 @@ class Sub_Attribute_Resolver {
 
         $resolved_groups = array();
         $parent_name     = isset( $attribute['feed_name'] ) ? (string) $attribute['feed_name'] : '';
+        $required_tags   = self::get_required_tags( (string) $feed->channel_hash, $parent_name );
+        $currency        = self::get_currency( $parent_name, $product_data, $feed );
 
         if ( ! empty( $attribute['zones_auto'] ) ) {
             // One resolved group per zone/rate row from Shipping_Data. The single
@@ -131,7 +158,10 @@ class Sub_Attribute_Resolver {
                 if ( ! is_array( $zone_row ) ) {
                     continue;
                 }
-                $resolved_groups[] = self::resolve_group( $template, $product_data, $zone_row, $parent_name, $raw_affixes );
+                $group = self::resolve_group( $template, $product_data, $zone_row, $parent_name, $raw_affixes, $currency );
+                if ( ! self::is_missing_required_value( $group, $required_tags ) ) {
+                    $resolved_groups[] = $group;
+                }
             }
 
             return $resolved_groups;
@@ -141,10 +171,112 @@ class Sub_Attribute_Resolver {
             if ( ! is_array( $template ) ) {
                 continue;
             }
-            $resolved_groups[] = self::resolve_group( $template, $product_data, array(), $parent_name, $raw_affixes );
+            $group = self::resolve_group( $template, $product_data, array(), $parent_name, $raw_affixes, $currency );
+            if ( ! self::is_missing_required_value( $group, $required_tags ) ) {
+                $resolved_groups[] = $group;
+            }
         }
 
         return $resolved_groups;
+    }
+
+    /**
+     * Get the currency that a parent's amount sub-attributes take.
+     *
+     * Uses the same currency as the legacy installment arm, so a currency integration
+     * that changes the legacy amount changes the sub-attribute amount too.
+     *
+     * @since 13.5.9
+     *
+     * @param string       $parent_name  The parent attribute's `feed_name`.
+     * @param array        $product_data The raw product data, keyed by internal attribute key.
+     * @param Product_Feed $feed         The product feed instance.
+     * @return string The currency code, or an empty string when the parent has no amount tags.
+     */
+    private static function get_currency( string $parent_name, array $product_data, Product_Feed $feed ): string {
+        if ( ! isset( self::CURRENCY_TAGS[ $parent_name ] ) ) {
+            return '';
+        }
+
+        $product_id = isset( $product_data['id'] ) ? (int) $product_data['id'] : 0;
+
+        return self::get_installment_currency( $feed, $product_id );
+    }
+
+    /**
+     * Get the currency of a product's installment amounts.
+     *
+     * The legacy installment arm (`woosea_get_installment()`) and the sub-attribute
+     * resolver both use this, so the two paths always get the same currency.
+     *
+     * @since 13.5.9
+     *
+     * @param Product_Feed $feed       The product feed instance.
+     * @param int          $product_id The product ID.
+     * @return string The currency code.
+     */
+    public static function get_installment_currency( Product_Feed $feed, int $product_id ): string {
+        /**
+         * Filter the currency of a product's installment amounts.
+         *
+         * A currency integration can return the feed currency instead of the store currency.
+         *
+         * @since 13.3.5
+         *
+         * @param string       $currency   The currency code. Default is the store currency.
+         * @param Product_Feed $feed       The product feed instance.
+         * @param int          $product_id The product ID.
+         */
+        return (string) apply_filters( 'adt_product_feed_installment_currency', get_woocommerce_currency(), $feed, $product_id );
+    }
+
+    /**
+     * Get the sub-attribute tags the registry marks as required for a parent.
+     *
+     * A group without a value for one of these tags is incomplete, and the channel
+     * rejects it, so `resolve()` drops it. For example, a `g:product_detail` group
+     * without a `g:attribute_value` is dropped, as the legacy writer already does.
+     *
+     * @since 13.5.9
+     *
+     * @param string $channel_hash The feed's channel hash.
+     * @param string $parent_name  The parent attribute's `feed_name`.
+     * @return array The required sub-attribute tags.
+     */
+    private static function get_required_tags( string $channel_hash, string $parent_name ): array {
+        $required_tags = array();
+
+        foreach ( Sub_Attribute_Registry::get_defaults( $channel_hash, $parent_name ) as $definition ) {
+            if ( is_array( $definition ) && ! empty( $definition['required'] ) && ! empty( $definition['tag'] ) ) {
+                $required_tags[] = (string) $definition['tag'];
+            }
+        }
+
+        return $required_tags;
+    }
+
+    /**
+     * Whether a resolved group has no value for a required tag.
+     *
+     * A required row that resolved empty and a required row that the group does
+     * not configure at all both leave the group incomplete.
+     *
+     * @since 13.5.9
+     *
+     * @param array $group         A resolved group of `array( 'tag' => string, 'value' => string )` rows.
+     * @param array $required_tags The required sub-attribute tags.
+     * @return bool True when a required tag has no value.
+     */
+    private static function is_missing_required_value( array $group, array $required_tags ): bool {
+        $values = array_column( $group, 'value', 'tag' );
+
+        foreach ( $required_tags as $tag ) {
+            if ( ! isset( $values[ $tag ] ) || '' === $values[ $tag ] ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -385,9 +517,10 @@ class Sub_Attribute_Resolver {
      * @param array  $zone_row     A single `Shipping_Data` row, or an empty array when the parent has no zones.
      * @param string $parent_name  The parent attribute's `feed_name`, which selects the affix rule.
      * @param bool   $raw_affixes  Whether the caller forces the raw affix rule for every parent.
+     * @param string $currency     The currency for the parent's CURRENCY_TAGS, or an empty string.
      * @return array A list of `array( 'tag' => string, 'value' => string )` rows.
      */
-    private static function resolve_group( array $template, array $product_data, array $zone_row, string $parent_name = '', bool $raw_affixes = false ): array {
+    private static function resolve_group( array $template, array $product_data, array $zone_row, string $parent_name = '', bool $raw_affixes = false, string $currency = '' ): array {
         $resolved  = array();
         $raw_affix = $raw_affixes || in_array( $parent_name, self::RAW_AFFIX_PARENTS, true );
 
@@ -401,22 +534,32 @@ class Sub_Attribute_Resolver {
             $prefix = isset( $sub['prefix'] ) ? (string) $sub['prefix'] : '';
             $suffix = isset( $sub['suffix'] ) ? (string) $sub['suffix'] : '';
 
+            // Prefix and suffix only apply to a value that exists, so an absent
+            // zone key cannot produce a child holding just the prefix.
+            //
+            // The affix rule follows the parent's own legacy arm - see
+            // RAW_AFFIX_PARENTS. A sanitized affix loses its inner whitespace,
+            // because sanitize_text_field() trims, so " USD" emits as "USD" on the
+            // `g:shipping` price arm and as " USD" on the free-shipping-threshold
+            // arm. Each arm therefore keeps the bytes it had before migration.
+            //
+            // The base value is sanitized upstream only when the source is 'zone'
+            // (resolve_zone_value()). 'field' and 'static' pass their value through
+            // as configured, matching legacy, and every value is escaped at write
+            // time (ENT_XML1 in Feed_Writer_XML::add_escaped_child()).
+            $value = self::apply_affixes( $raw_value, $prefix, $suffix, $raw_affix );
+
+            // A plain number for an amount tag gets the currency, as the legacy arm adds
+            // it. Digits and separators only, so a value with a currency is not changed.
+            // Normalize with wc_format_decimal(), so "1,500.00" emits as "1500.00 AUD" on a
+            // store that uses "," for thousands. A value with only a "," can read as a decimal.
+            if ( '' !== $currency && in_array( (string) $sub['tag'], self::CURRENCY_TAGS[ $parent_name ], true ) && preg_match( '/^\d[\d.,]*$/', $value ) ) {
+                $value = wc_format_decimal( $value ) . ' ' . $currency;
+            }
+
             $resolved[] = array(
                 'tag'   => (string) $sub['tag'],
-                // Prefix and suffix only apply to a value that exists, so an absent
-                // zone key cannot produce a child holding just the prefix.
-                //
-                // The affix rule follows the parent's own legacy arm - see
-                // RAW_AFFIX_PARENTS. A sanitized affix loses its inner whitespace,
-                // because sanitize_text_field() trims, so " USD" emits as "USD" on the
-                // `g:shipping` price arm and as " USD" on the free-shipping-threshold
-                // arm. Each arm therefore keeps the bytes it had before migration.
-                //
-                // The base value is sanitized upstream only when the source is 'zone'
-                // (resolve_zone_value()). 'field' and 'static' pass their value through
-                // as configured, matching legacy, and every value is escaped at write
-                // time (ENT_XML1 in Feed_Writer_XML::add_escaped_child()).
-                'value' => self::apply_affixes( $raw_value, $prefix, $suffix, $raw_affix ),
+                'value' => $value,
             );
         }
 

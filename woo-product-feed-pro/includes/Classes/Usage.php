@@ -62,7 +62,7 @@ class Usage extends Abstract_Class {
      * feed from a paused one instead of the plugin deciding which of the two
      * counts - see _prepare_product_feed_data().
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @var array
@@ -123,12 +123,49 @@ class Usage extends Abstract_Class {
             )
         );
 
-        // PFE data.
+        // PFE data. Elite saves its licence with update_site_option(), so read it the same way for multisite.
         if ( 1 === $data['pfe'] ) {
             $data['pfe_version']       = defined( 'WOOCOMMERCESEA_ELITE_PLUGIN_VERSION' ) ? WOOCOMMERCESEA_ELITE_PLUGIN_VERSION : '';
-            $data['pfe_license_email'] = get_option( ADT_PFE_LICENSE_KEY );
-            $data['pfe_license_key']   = get_option( ADT_PFE_ACTIVATION_EMAIL );
+            $data['pfe_license_email'] = get_site_option( ADT_PFE_ACTIVATION_EMAIL );
+            $data['pfe_license_key']   = $this->_get_license_key_status( get_site_option( ADT_PFE_LICENSE_KEY ) );
         }
+    }
+
+    /**
+     * Get the status of a stored licence key, without sending the key itself.
+     *
+     * A browser can autofill a saved wp-admin password into the licence key field,
+     * so the stored value must never leave the site. Only the shape of the key is
+     * checked. There is no network call.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @param mixed $key The stored licence key.
+     * @return string One of `empty`, `valid_format`, `crack` or `invalid`.
+     */
+    private function _get_license_key_status( $key ) {
+        $key = is_string( $key ) ? preg_replace( '/\s+/', '', $key ) : '';
+
+        if ( '' === $key ) {
+            return 'empty';
+        }
+
+        // Our keys are UUIDs. Not anchored, so extra characters around the UUID still pass.
+        if ( preg_match( '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i', $key ) ) {
+            return 'valid_format';
+        }
+
+        if (
+            preg_match( '/^[*\-]+$/', $key )
+            || preg_match( '/^X{4}(-X{4})+$/', $key )
+            || preg_match( '/bypass|nullified|weadown/i', $key )
+            || preg_match( '/^[0-9A-Z]{32}$/', $key )
+        ) {
+            return 'crack';
+        }
+
+        return 'invalid';
     }
 
     /**
@@ -254,7 +291,7 @@ class Usage extends Abstract_Class {
      * warehouse decides.
      *
      * @since 13.3.9
-     * @since 13.6.0 Counts only feeds that have a channel, and drops trashed feeds.
+     * @since 13.5.8 Counts only feeds that have a channel, and drops trashed feeds.
      * @access private
      */
     private function _prepare_product_feed_data() {
@@ -292,7 +329,7 @@ class Usage extends Abstract_Class {
 
                     if ( ! empty( $post_meta ) ) {
                         foreach ( $post_meta as $key => $value ) {
-                            $meta_data[ $key ] = maybe_unserialize( $value );
+                            $meta_data[ $key ] = Helper::maybe_safely_unserialize( $value );
                         }
                     }
 
@@ -318,7 +355,7 @@ class Usage extends Abstract_Class {
 
             if ( ! empty( $results ) ) {
                 foreach ( $results as $row ) {
-                    $product_feeds[ $row->ID ][ $row->meta_key ] = maybe_unserialize( $row->meta_value );
+                    $product_feeds[ $row->ID ][ $row->meta_key ] = Helper::maybe_safely_unserialize( $row->meta_value );
                     $feed_statuses[ $row->ID ]                   = (string) $row->post_status;
                 }
             }
@@ -372,7 +409,42 @@ class Usage extends Abstract_Class {
             'total_variation_product' => $total_products_query_results->total_variation_product ?? 0,
             'date'                    => gmdate( 'Y-m-d H:i:s', strtotime( 'midnight', strtotime( 'sunday last week' ) ) + WEEK_IN_SECONDS - 1 ),
         );
+
+        $data['effectiveness']['total_attributed_orders_30d'] = $this->_get_total_attributed_orders( $data['product_feeds'] ?? array() );
+
+        // The per-feed attributed_revenue_30d is in this currency. Without it the
+        // worker would add up EUR, USD and JPY across sites.
+        $data['effectiveness']['currency'] = get_woocommerce_currency();
+
         return $data;
+    }
+
+    /**
+     * Sum the orders attributed to every feed on this site over 30 days.
+     *
+     * Like _get_total_products_in_feeds(), this is the sum of the per-feed rows in
+     * the same payload. Orders stamped with a channel only belong to no feed and
+     * are not counted. Null when WooCommerce Order Attribution is off, the same as
+     * the per-feed rows.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @param array $product_feeds The per-feed rows this check-in is sending.
+     * @return int|null Total attributed orders, or null when attribution is off.
+     */
+    private function _get_total_attributed_orders( $product_feeds ) {
+        if ( ! Feed_Attribution::is_order_attribution_enabled() ) {
+            return null;
+        }
+
+        $total = 0;
+
+        foreach ( $product_feeds as $feed_data ) {
+            $total += (int) ( $feed_data['attributed_orders_30d'] ?? 0 );
+        }
+
+        return $total;
     }
 
     /**
@@ -387,7 +459,7 @@ class Usage extends Abstract_Class {
      * A total of zero therefore means either that every feed wrote nothing or that no
      * feed has a recorded count; read it against the per-feed rows, not on its own.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $product_feeds The per-feed rows this check-in is sending.
@@ -468,6 +540,17 @@ class Usage extends Abstract_Class {
                 // A post column rather than feed meta, so it is not in $default_data.
                 $feed_data['post_status'] = $this->_product_feed_status[ $id ] ?? '';
 
+                // Orders and revenue attributed to the feed over 30 days (issue #1184).
+                // Null when WooCommerce Order Attribution is off: zero would claim
+                // the feed made no sales when the site records no attribution at all.
+                $feed_data['attributed_orders_30d']  = null;
+                $feed_data['attributed_revenue_30d'] = null;
+                if ( Feed_Attribution::is_order_attribution_enabled() ) {
+                    $attributed                          = Feed_Attribution::get_totals( $id, 30 );
+                    $feed_data['attributed_orders_30d']  = $attributed['orders'];
+                    $feed_data['attributed_revenue_30d'] = $attributed['revenue'];
+                }
+
                 $data['product_feeds'][ $id ] = $feed_data;
             }
         }
@@ -501,9 +584,13 @@ class Usage extends Abstract_Class {
                     $channel_key  = ! empty( $channel_data['name'] ) ? sanitize_key( $channel_data['name'] ) : '';
                 }
 
-                $attributes = isset( $meta_data['adt_attributes'] ) ? maybe_unserialize( $meta_data['adt_attributes'] ) : array();
-                if ( ! empty( $attributes ) && ! empty( $channel_key ) ) {
+                $attributes = isset( $meta_data['adt_attributes'] ) ? Helper::maybe_safely_unserialize( $meta_data['adt_attributes'] ) : array();
+                if ( is_array( $attributes ) && ! empty( $attributes ) && ! empty( $channel_key ) ) {
                     foreach ( $attributes as $attribute ) {
+                        if ( ! is_array( $attribute ) || ! isset( $attribute['attribute'] ) || ! is_string( $attribute['attribute'] ) ) {
+                            continue;
+                        }
+
                         // Strip g: prefix from attribute name.
                         $attribute['attribute'] = str_replace( 'g:', '', $attribute['attribute'] );
 
@@ -559,7 +646,7 @@ class Usage extends Abstract_Class {
 
                     if ( ! empty( $post_meta ) ) {
                         foreach ( $post_meta as $key => $value ) {
-                            $meta_data[ $key ] = maybe_unserialize( $value );
+                            $meta_data[ $key ] = Helper::maybe_safely_unserialize( $value );
                         }
                     }
 
@@ -583,7 +670,7 @@ class Usage extends Abstract_Class {
 
             if ( ! empty( $results ) ) {
                 foreach ( $results as $row ) {
-                    $product_feeds[ $row->ID ][ $row->meta_key ] = maybe_unserialize( $row->meta_value );
+                    $product_feeds[ $row->ID ][ $row->meta_key ] = Helper::maybe_safely_unserialize( $row->meta_value );
                 }
             }
         }

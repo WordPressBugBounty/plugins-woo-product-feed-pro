@@ -77,7 +77,7 @@ class Manage_Feeds_Page extends Admin_Page {
                  * The browser stops the request and reports the failure after this time,
                  * so a batch that never answers cannot leave the feed on "Processing".
                  *
-                 * @since 13.6.0
+                 * @since 13.5.8
                  *
                  * @param int $timeout The timeout in milliseconds. Default 120000.
                  * @return int

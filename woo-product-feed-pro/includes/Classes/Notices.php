@@ -12,6 +12,10 @@ use AdTribes\PFP\Helpers\Helper;
 use AdTribes\PFP\Traits\Singleton_Trait;
 use AdTribes\PFP\Factories\Vite_App;
 use AdTribes\PFP\Factories\Admin_Notice;
+use AdTribes\PFP\Classes\Admin_Pages\Manage_Feeds_Page;
+use AdTribes\PFP\Classes\Admin_Pages\Edit_Feed_Page;
+use AdTribes\PFP\Factories\Product_Feed;
+use AdTribes\PFP\Updates\Version_13_5_9_Feed_File_Name_Update;
 
 /**
  * Notices class.
@@ -30,6 +34,30 @@ class Notices extends Abstract_Class {
      * @var array
      */
     private $_notices = array();
+
+    /**
+     * Key of the Manage Feeds notice about feeds with UTM tracking off.
+     *
+     * @since 13.5.9
+     * @var string
+     */
+    const UTM_TRACKING_NOTICE_KEY = 'utm_tracking_off';
+
+    /**
+     * User meta that holds the time the UTM tracking notice was dismissed.
+     *
+     * @since 13.5.9
+     * @var string
+     */
+    const UTM_TRACKING_NOTICE_DISMISSED_META = 'adt_pfp_utm_tracking_notice_dismissed';
+
+    /**
+     * Key of the notice about feeds that the 13.5.9 update gave a new file name.
+     *
+     * @since 13.5.9
+     * @var string
+     */
+    const RENAMED_FEED_FILES_NOTICE_KEY = 'renamed_feed_files';
 
     /**
      * Schedule all notice crons.
@@ -345,6 +373,185 @@ class Notices extends Abstract_Class {
         foreach ( $visible_notices as $notice_key => $notice_data ) {
             $this->print_admin_notice_content( $notice_key, $notice_data['option'], false, $show_navigation );
         }
+    }
+
+    /**
+     * Display the Manage Feeds notice about feeds with UTM tracking off.
+     *
+     * Orders from these feeds cannot be attributed (issue #1185). The notice shows
+     * only while WooCommerce Order Attribution is on, and a dismiss hides it for
+     * 30 days for the current user.
+     *
+     * @since 13.5.9
+     * @access public
+     */
+    public function display_utm_tracking_notice() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+
+        if ( Manage_Feeds_Page::MENU_SLUG !== $page
+            || ! current_user_can( 'manage_options' )
+            || ! Feed_Attribution::is_order_attribution_enabled()
+        ) {
+            return;
+        }
+
+        $dismissed_at = (int) get_user_meta( get_current_user_id(), self::UTM_TRACKING_NOTICE_DISMISSED_META, true );
+        if ( $dismissed_at && time() - $dismissed_at < 30 * DAY_IN_SECONDS ) {
+            return;
+        }
+
+        $disabled = Feed_Attribution::get_utm_disabled_feeds();
+        if ( 0 === $disabled['count'] ) {
+            return;
+        }
+
+        $message = '<p>' . sprintf(
+            /* translators: %d: number of feeds with UTM tracking off. */
+            _n(
+                '%d feed has UTM tracking off. Turn it on to see which feeds bring sales.',
+                '%d feeds have UTM tracking off. Turn it on to see which feeds bring sales.',
+                $disabled['count'],
+                'woo-product-feed-pro'
+            ),
+            $disabled['count']
+        ) . '</p>';
+
+        // List the feeds by name when there are only a few. Otherwise point to the
+        // "UTM off" badges in the Conversions column.
+        if ( $disabled['count'] <= 3 ) {
+            $links = array();
+            foreach ( $disabled['feeds'] as $feed ) {
+                $url     = add_query_arg(
+                    array(
+                        'page' => Edit_Feed_Page::MENU_SLUG,
+                        'id'   => $feed->ID,
+                        'tab'  => 'conversion_analytics',
+                    ),
+                    admin_url( 'admin.php' )
+                );
+                $links[] = '<a href="' . esc_url( $url ) . '">' . esc_html( get_the_title( $feed ) ) . '</a>';
+            }
+            $message .= '<p>' . implode( ', ', $links ) . '</p>';
+        } else {
+            $message .= '<p>' . esc_html__( 'Open each feed and turn UTM tracking on in the Conversion & Google Analytics tab. Feeds with no orders in the last 30 days show a "UTM off" badge in the Conversions column. Some can be on other pages of the list.', 'woo-product-feed-pro' ) . '</p>';
+        }
+
+        $admin_notice = new Admin_Notice(
+            $message,
+            'warning',
+            true,
+            true,
+            array(
+                'notice_id' => self::UTM_TRACKING_NOTICE_KEY,
+                'class'     => 'adt-pfp-utm-tracking-off-notice',
+                'nonce'     => wp_create_nonce( 'adt_pfp_dismiss_notice_' . self::UTM_TRACKING_NOTICE_KEY ),
+            )
+        );
+        $admin_notice->add_notice();
+    }
+
+    /**
+     * Store the dismiss time of the UTM tracking notice for the current user.
+     *
+     * Runs after the dismiss AJAX request has passed its nonce and capability checks.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param string $notice_key Notice key.
+     */
+    public function dismiss_utm_tracking_notice( $notice_key ) {
+        if ( self::UTM_TRACKING_NOTICE_KEY !== $notice_key ) {
+            return;
+        }
+
+        update_user_meta( get_current_user_id(), self::UTM_TRACKING_NOTICE_DISMISSED_META, time() );
+    }
+
+    /**
+     * Display the notice about feeds that the 13.5.9 update gave a new file name.
+     *
+     * The feed URL of each such feed changed, so the merchant must give the new URL
+     * to the channel. The notice shows on the plugin pages until an admin dismisses it.
+     *
+     * @since 13.5.9
+     * @access public
+     */
+    public function display_renamed_feed_files_notice() {
+        if ( ! Helper::is_plugin_page() || ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+
+        $renamed = get_option( Version_13_5_9_Feed_File_Name_Update::RENAMED_FEEDS_OPTION, array() );
+        if ( empty( $renamed ) || ! is_array( $renamed ) ) {
+            return;
+        }
+
+        $items = array();
+        foreach ( array_keys( $renamed ) as $feed_id ) {
+            $feed_id = (int) $feed_id;
+            if ( Product_Feed::POST_TYPE !== get_post_type( $feed_id ) ) {
+                continue;
+            }
+
+            // Read only the meta the notice needs. A full feed load on each page load costs more.
+            // Read it without `maybe_unserialize()`, so a serialized object in the meta stays a string.
+            $file_url = Product_Feed::get_file_url_from_name(
+                Helper::get_post_meta_safely( $feed_id, Product_Feed::META_PREFIX . 'file_name' ),
+                Helper::get_post_meta_safely( $feed_id, Product_Feed::META_PREFIX . 'file_format' )
+            );
+
+            $edit_url = add_query_arg(
+                array(
+                    'page' => Edit_Feed_Page::MENU_SLUG,
+                    'id'   => $feed_id,
+                ),
+                admin_url( 'admin.php' )
+            );
+
+            $items[] = '<li><a href="' . esc_url( $edit_url ) . '">' . esc_html( get_post_field( 'post_title', $feed_id ) ) . '</a>: <code>' . esc_html( $file_url ) . '</code></li>';
+        }
+
+        // All renamed feeds were deleted, so there is nothing to tell.
+        if ( empty( $items ) ) {
+            delete_option( Version_13_5_9_Feed_File_Name_Update::RENAMED_FEEDS_OPTION );
+            return;
+        }
+
+        $message  = '<p>' . esc_html__( 'Some feed file names had characters that are not allowed. The update changed these file names, so the feed URLs changed. Refresh each feed, then give the new feed URL to your channel:', 'woo-product-feed-pro' ) . '</p>';
+        $message .= '<ul>' . implode( '', $items ) . '</ul>';
+
+        $admin_notice = new Admin_Notice(
+            $message,
+            'warning',
+            true,
+            true,
+            array(
+                'notice_id' => self::RENAMED_FEED_FILES_NOTICE_KEY,
+                'class'     => 'adt-pfp-renamed-feed-files-notice',
+                'nonce'     => wp_create_nonce( 'adt_pfp_dismiss_notice_' . self::RENAMED_FEED_FILES_NOTICE_KEY ),
+            )
+        );
+        $admin_notice->add_notice();
+    }
+
+    /**
+     * Delete the list of renamed feeds when an admin dismisses its notice.
+     *
+     * Runs after the dismiss AJAX request has passed its nonce and capability checks.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param string $notice_key Notice key.
+     */
+    public function dismiss_renamed_feed_files_notice( $notice_key ) {
+        if ( self::RENAMED_FEED_FILES_NOTICE_KEY !== $notice_key ) {
+            return;
+        }
+
+        delete_option( Version_13_5_9_Feed_File_Name_Update::RENAMED_FEEDS_OPTION );
     }
 
     /**
@@ -852,6 +1059,11 @@ class Notices extends Abstract_Class {
         add_action( 'adt_pfp_cron_notices', array( $this, 'trigger_cron_notices' ) );
 
         add_action( 'admin_notices', array( $this, 'display_notices' ) );
+        add_action( 'admin_notices', array( $this, 'display_utm_tracking_notice' ) );
+        add_action( 'adt_pfp_before_dismiss_admin_notice', array( $this, 'dismiss_utm_tracking_notice' ) );
+        // Priority 5 puts it first. The notices script adds arrows to reach the other notices.
+        add_action( 'admin_notices', array( $this, 'display_renamed_feed_files_notice' ), 5 );
+        add_action( 'adt_pfp_before_dismiss_admin_notice', array( $this, 'dismiss_renamed_feed_files_notice' ) );
         add_action( 'admin_footer', array( $this, 'render_notification_drawer' ) );
 
         add_action( 'wp_ajax_adt_pfp_dismiss_admin_notice', array( $this, 'ajax_dismiss_admin_notice' ) );

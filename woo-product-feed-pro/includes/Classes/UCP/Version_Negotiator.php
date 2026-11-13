@@ -25,14 +25,14 @@ defined( 'ABSPATH' ) || exit;
  * (tracked in the Step 8 protocol tests) — the behaviors here are kept
  * deliberately small and filterable for that reason.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Version_Negotiator {
 
     /**
      * Get the UCP versions this connector supports.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array Version date strings, newest first.
@@ -42,7 +42,7 @@ class Version_Negotiator {
         /**
          * Filter the supported UCP protocol versions.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array $versions Version date strings.
          */
@@ -52,7 +52,7 @@ class Version_Negotiator {
     /**
      * Whether a version is supported.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $version Version date string.
@@ -66,7 +66,7 @@ class Version_Negotiator {
     /**
      * Validate the protocol headers of a UCP request.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WP_REST_Request $request Request.
@@ -101,7 +101,7 @@ class Version_Negotiator {
     /**
      * Get the negotiated version for a request.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WP_REST_Request $request Request.

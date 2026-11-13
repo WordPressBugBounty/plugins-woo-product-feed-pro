@@ -29,7 +29,7 @@ defined( 'ABSPATH' ) || exit;
  * base URL honors the `ADT_UCP_SERVER_URL` testing constant so local
  * environments can point at a mock.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Account_Client {
 
@@ -38,7 +38,7 @@ class Account_Client {
     /**
      * The option name that holds the (encrypted) OAuth credentials.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const OPTION_NAME = 'adt_ucp_account';
@@ -46,7 +46,7 @@ class Account_Client {
     /**
      * Transient caching the last /v1/account/status payload.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const STATUS_TRANSIENT = 'adt_ucp_account_status';
@@ -58,7 +58,7 @@ class Account_Client {
      * not a subdomain — every other path on that host falls through to
      * the WordPress origin.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const DEFAULT_SERVER_URL = 'https://adtribes.io/ap2';
@@ -66,7 +66,7 @@ class Account_Client {
     /**
      * OAuth scopes requested on connect (contract 1.0.0-rc.2).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const SCOPES = 'ap2:verify account:read billing:manage';
@@ -74,7 +74,7 @@ class Account_Client {
     /**
      * Get the server base URL.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Base URL without trailing slash.
@@ -86,7 +86,7 @@ class Account_Client {
         /**
          * Filter the AdTribes account server base URL.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param string $url Base URL.
          */
@@ -96,7 +96,7 @@ class Account_Client {
     /**
      * Whether the store is connected to an AdTribes account.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when a refresh token is stored.
@@ -111,7 +111,7 @@ class Account_Client {
     /**
      * Whether the store holds a registered OAuth client.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when a client_id and client_secret are stored.
@@ -130,7 +130,7 @@ class Account_Client {
      * client_secret are stored encrypted alongside the tokens. Re-running
      * replaces the stored client (e.g. after a server-side purge).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $redirect_uri The wp-admin connect callback URL.
@@ -174,7 +174,7 @@ class Account_Client {
      * PKCE S256 verifier per call and stores it for the token exchange —
      * each connect click supersedes the previous pending attempt.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $redirect_uri Admin callback URL.
@@ -216,7 +216,7 @@ class Account_Client {
     /**
      * Exchange an authorization code for tokens and store them.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $code         Authorization code.
@@ -273,7 +273,7 @@ class Account_Client {
      * trying to sever. The client registration is deleted too; the next
      * connect re-registers.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function disconnect() {
@@ -301,7 +301,7 @@ class Account_Client {
      * receipt the caller should persist on the order. The store identity
      * is token-bound — the body carries no store URL.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $mandate       The ap2.checkout_mandate credential (SD-JWT+kb).
@@ -349,7 +349,7 @@ class Account_Client {
      * component. Idempotent per (session_id, refund_id), so retries are
      * safe.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $session_id          UCP checkout-session ID of the order.
@@ -384,7 +384,7 @@ class Account_Client {
      * The live payload also feeds the low-balance admin notice, so every
      * successful fetch refreshes the cached copy (see get_cached_status()).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array|WP_Error Status payload.
@@ -411,7 +411,7 @@ class Account_Client {
      * request and must never block on a remote call. The cache refreshes
      * whenever get_account_status() succeeds (admin page loads).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array Status payload, empty array when nothing is cached.
@@ -426,7 +426,7 @@ class Account_Client {
     /**
      * Get the current-period usage summary for the admin panel.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array|WP_Error Summary payload (orders, fees, balance, plan).
@@ -448,7 +448,7 @@ class Account_Client {
      * the browser is sent there and the balance updates asynchronously once
      * the order completes.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array|WP_Error Storefront link ({url, account_token}).
@@ -468,7 +468,7 @@ class Account_Client {
      * Retired by contract 1.0.0-rc.4 (a store-mode server responds 409
      * `use_topup_link`) — kept for older servers only.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $mode         Session mode: 'topup' or 'setup_auto_topup'.
@@ -499,7 +499,7 @@ class Account_Client {
     /**
      * Configure auto-topup (rc.2).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param bool $enabled         Whether auto-topup is enabled.
@@ -532,7 +532,7 @@ class Account_Client {
     /**
      * Perform an authenticated JSON request against the account server.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $method        HTTP method.
@@ -598,7 +598,7 @@ class Account_Client {
      * 6749) and authenticates with client_secret_post — the stored client
      * credentials are merged into every grant.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $fields Grant fields (grant_type, code, …).
@@ -656,7 +656,7 @@ class Account_Client {
     /**
      * Get a valid access token, refreshing when expired.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return string|WP_Error Access token.
@@ -687,7 +687,7 @@ class Account_Client {
      * previously-used one valid until the new one is first used, so
      * retrying with the last-persisted token after a failed write is safe.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $credentials Current credential set.
@@ -727,7 +727,7 @@ class Account_Client {
     /**
      * Store a token response, preserving the client registration.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $response Token endpoint response.
@@ -751,7 +751,7 @@ class Account_Client {
     /**
      * Merge fields into the encrypted credential set and persist it.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param array $updates Credential fields to merge.
@@ -775,7 +775,7 @@ class Account_Client {
     /**
      * Get the decrypted credential set.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return array Credential set, empty array when nothing is stored.
@@ -796,7 +796,7 @@ class Account_Client {
     /**
      * Base64url-encode raw bytes (RFC 4648 §5, unpadded).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $bytes Raw bytes.

@@ -4,8 +4,8 @@ License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl.html
 Tags: Google Shopping Feed, Meta feed, Facebook catalog feed, WooCommerce Product Feed, Product Feed
 Requires at least: 5.4
-Tested up to: 7.1.2
-Stable tag: 13.5.8
+Tested up to: 7.1.4
+Stable tag: 13.5.9
 
 Most popular WooCommerce product feed plugin supporting Google shopping feed, meta/facebook feed, bing product feed & more.
 
@@ -45,8 +45,8 @@ Determine yourself what attributes to in- or exclude in your product feed. This 
 = Field / attribute mapping =
 Map your field attributes to those of the channels of your choice. For many channels using the right field names is obliged.
 
-= Preview feature =
-Quickly tweak and tune the content of your product feed by creating a preview version of your feed
+= Live output preview =
+See the feed output for a real product while you map fields, in the Output preview on the Field Mapping tab.
 
 = Fix for WooCommerce structured data bug (Elite version) =
 Because of a bug in WooCommerce variable products will get disapproved in Google's Merchant Center. WooCommerce adds the price of the cheapest variable product in the structured data for all variations of a product. Because of this there will be a mismatch between the product price you provide to Google in your Google Shopping product feed and the structured data price on the product landingpage. Google will therefor disapprove the product in its merchant center. You won't be able to advertise on that product in your Google Shopping campaign. Our plugin has a feature that will fix the structured data on variable product pages by adding the correct variable product price in the JSON-LD structured data so Google will approve the variable products you submitted. 
@@ -379,7 +379,7 @@ Questions left or unanswered? Please do not hesitate to contact us at support@ad
 == Screenshots ==
 
 1. Manage Feeds – See all feeds at a glance: format, status, last updated, refresh plan, and feed URL. Use quick actions to edit, regenerate, duplicate, copy the URL, or delete.
-2. General settings – Name the feed, choose country and channel, pick the file format, set the refresh interval, enable preview, and optionally prune products with no recent sales. Decide how to handle variations.
+2. General settings – Name the feed, choose country and channel, pick the file format, set the refresh interval, and optionally prune products with no recent sales. Decide how to handle variations.
 3. Field Mapping – Map channel attributes (g:id, g:title, g:description, g:link, g:image_link, g:price, etc.) to your product data. Add prefixes/suffixes, static values, or custom fields where needed.
 4. Category Mapping – Match your store’s categories to the channel taxonomy (e.g., Google Shopping) with type-ahead search so products are classified correctly.
 5. Filters – Include or exclude products using AND/OR conditions on fields like price, category, and WooCommerce stock status.
@@ -388,6 +388,36 @@ Questions left or unanswered? Please do not hesitate to contact us at support@ad
 8. Feed actions & scheduling – From the feed list you can copy/open the feed URL, trigger a manual refresh, and control refresh frequency for each feed.
 
 === Changelog ===
+
+= 13.5.9 (2026-11-06) =
+* Feature: Add Google Merchant Center AI-shopping attributes to Google Shopping feed channel
+* Feature: Attribute WooCommerce orders to feeds via UTM and show conversions per feed
+* Feature: Migrate feed configurations from CTX Feed by WebAppick
+* Feature: Migrate feed configurations from RexFeed
+* Improvement: Add the g:certification_value sub-attribute to the Google certification group
+* Improvement: Docblocks use @since 13.6.0, but the code shipped in 13.5.8
+* Improvement: Omit a nested Google Shopping group (e.g. Product detail) when its required value row resolves empty
+* Improvement: Remind merchants to turn on UTM tracking for feeds that have it off
+* Improvement: Remove (or hide) the "Create a preview of the feed" checkbox from General settings
+* Improvement: Security: usage tracking sends the raw Elite licence key and swaps the key and email fields
+* Improvement: Support multiple g:video_link values in Google Shopping feed - repeatable up to 10 
+* Improvement: Surface adaptive batch size and crash-learned ceiling in the admin UI instead of requiring debug logging
+* Improvement: System Check and per-feed reports show a raw total instead of the actual feed-eligible product count
+* Integration: AI / MCP settings tab that promotes StoreAgent and controls MCP write access
+* Bug Fix: "Product highlight" can't be mapped more than once — should be repeatable up to 100
+* Bug Fix: Category mapping values are never HTML-entity-decoded, so encoded values double-escape on every feed regeneration
+* Bug Fix: Duplicate Feed does not reset adaptive batch-sizing state, silently carrying over a crash-learned ceiling
+* Bug Fix: Feed category filter returns empty results when Product Filter for WooCommerce by WBW is active
+* Bug Fix: Feed reverts to Inactive when activated while its generation batch is running (stale post_status overwrite)
+* Bug Fix: Feeds on the same refresh interval schedule to the same timestamp, allowing concurrent generation bursts that can spike CPU
+* Bug Fix: Idealo feed: "fulfillmentType" field mapping row heading shows a typo'd label
+* Bug Fix: Post Types Order's "autosort" breaks Product Feed Pro's batch pagination cursor, causing non-deterministic missing/duplicate rows
+* Bug Fix: Security: Contributor PHP Object Injection via adt_attributes meta in usage tracking (Patchstack, CVSS 8.8)
+* Bug Fix: Security: Contributor arbitrary file deletion via path traversal in feed file name and format (Patchstack, CVSS 7.7)
+* Bug Fix: Security: Subscriber shortcode execution via product review text in Google Product Review feed (Patchstack, CVSS 5.3)
+* Bug Fix: System check reports "False" for feed directories when tesfile.txt is missing, even if the folders are writable
+* Bug Fix: g:installment sub-attributes drop the currency from g:amount, and the default installment row cannot write g:downpayment
+* Bug Fix: g:product_detail mapping silently dropped/overwritten when source attribute has multiple values
 
 = 13.5.8 (2026-09-28) =
 * Bug Fix: "Disable HTTP feed generation requests" checkbox reverts to unchecked after page refresh

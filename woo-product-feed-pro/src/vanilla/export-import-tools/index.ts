@@ -2,6 +2,7 @@ declare var jQuery: any;
 declare var toastr: any;
 
 import './style.scss';
+import { adtDialog } from '@/helpers/dialog';
 
 (function (w, d, $) {
   const { __ } = w.wp.i18n;
@@ -25,7 +26,10 @@ import './style.scss';
       }
 
       if (isProcessing) {
-        alert(__('Please wait for the current operation to complete.', 'woo-product-feed-pro'));
+        adtDialog.alert({
+          message: __('Please wait for the current operation to complete.', 'woo-product-feed-pro'),
+          variant: 'info',
+        });
         return;
       }
 
@@ -33,7 +37,7 @@ import './style.scss';
       if (action === 'export_selected_feeds') {
         const selectedFeedIds = $('#export_file').val() as string[];
         if (!selectedFeedIds || selectedFeedIds.length === 0) {
-          alert(__('Please select at least one feed to export.', 'woo-product-feed-pro'));
+          adtDialog.alert(__('Please select at least one feed to export.', 'woo-product-feed-pro'));
           return;
         }
       }
@@ -44,20 +48,20 @@ import './style.scss';
         const file = fileInput?.files?.[0];
 
         if (!file) {
-          alert(__('Please select a file to import.', 'woo-product-feed-pro'));
+          adtDialog.alert(__('Please select a file to import.', 'woo-product-feed-pro'));
           return;
         }
 
         // Validate file type
         if (!file.name.toLowerCase().endsWith('.json')) {
-          alert(__('Please select a valid JSON file.', 'woo-product-feed-pro'));
+          adtDialog.alert(__('Please select a valid JSON file.', 'woo-product-feed-pro'));
           return;
         }
 
         // Validate file size (10MB limit)
         const maxSize = 10 * 1024 * 1024; // 10MB
         if (file.size > maxSize) {
-          alert(__('File too large. Maximum file size is 10MB.', 'woo-product-feed-pro'));
+          adtDialog.alert(__('File too large. Maximum file size is 10MB.', 'woo-product-feed-pro'));
           return;
         }
       }

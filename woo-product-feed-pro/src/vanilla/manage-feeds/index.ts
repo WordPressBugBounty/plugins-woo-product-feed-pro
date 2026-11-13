@@ -2,6 +2,7 @@ declare var jQuery: any;
 declare var $: any;
 
 import './style.scss';
+import { adtDialog } from '@/helpers/dialog';
 
 (function (w, d, $) {
   const { __ } = w.wp.i18n;
@@ -56,7 +57,7 @@ import './style.scss';
     }
 
     // Handle status text click to toggle active/inactive state
-    $('.adt-manage-feeds-status-toggle').on('click', function () {
+    $('.adt-manage-feeds-status-toggle').on('click', async function () {
       // @ts-ignore
       const $statusText = $(this);
       const $row = $statusText.closest('.adt-manage-feeds-table-row');
@@ -74,7 +75,7 @@ import './style.scss';
           ? __('Are you sure you want to activate this feed?', 'woo-product-feed-pro')
           : __('Are you sure you want to deactivate this feed?', 'woo-product-feed-pro');
 
-        if (confirm(confirmMessage)) {
+        if (await adtDialog.confirm(confirmMessage)) {
           // Call AJAX to update the feed status
           $.ajax({
             url: w.ajaxurl,
@@ -111,7 +112,7 @@ import './style.scss';
                 }
               } else {
                 // Show error message
-                alert(
+                adtDialog.alert(
                   __('Error: ', 'woo-product-feed-pro') +
                     (response.data?.message || __('An unknown error occurred.', 'woo-product-feed-pro'))
                 );
@@ -119,7 +120,7 @@ import './style.scss';
             },
             error: function () {
               // Show network error message
-              alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
+              adtDialog.alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
             },
           });
         }
@@ -188,7 +189,7 @@ import './style.scss';
     });
 
     // Handle feed duplicate button
-    $('.adt-manage-feeds-action-duplicate').on('click', function (e: JQuery.ClickEvent) {
+    $('.adt-manage-feeds-action-duplicate').on('click', async function (e: JQuery.ClickEvent) {
       e.preventDefault();
 
       // @ts-ignore
@@ -197,7 +198,7 @@ import './style.scss';
 
       if (feedId) {
         // Confirm before duplicating
-        if (confirm(__('Are you sure you want to duplicate this feed?', 'woo-product-feed-pro'))) {
+        if (await adtDialog.confirm(__('Are you sure you want to duplicate this feed?', 'woo-product-feed-pro'))) {
           // Call AJAX to duplicate the feed
           $.ajax({
             url: w.ajaxurl,
@@ -212,7 +213,7 @@ import './style.scss';
                 window.location.reload();
               } else {
                 // Show error message
-                alert(
+                adtDialog.alert(
                   __('Error: ', 'woo-product-feed-pro') +
                     (response.data.message || __('An unknown error occurred.', 'woo-product-feed-pro'))
                 );
@@ -220,15 +221,54 @@ import './style.scss';
             },
             error: function () {
               // Show network error message
-              alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
+              adtDialog.alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
             },
           });
         }
       }
     });
 
+    // Handle the reset of a crash-learned batch size limit
+    $('.adt-manage-feeds-reset-adaptive-batch').on('click', async function (e: JQuery.ClickEvent) {
+      e.preventDefault();
+
+      // @ts-ignore
+      const $button = $(this);
+      const feedId = $button.closest('.adt-manage-feeds-table-row').data('feed-id');
+
+      if (
+        feedId &&
+        (await adtDialog.confirm(
+          __('Are you sure you want to reset the batch size limit for this feed?', 'woo-product-feed-pro')
+        ))
+      ) {
+        $.ajax({
+          url: w.ajaxurl,
+          type: 'POST',
+          data: {
+            action: 'adt_feed_action_reset_adaptive_batch',
+            id: feedId,
+            nonce: w.adtObj.adtNonce,
+          },
+          success: function (response: any) {
+            if (response.success) {
+              window.location.reload();
+            } else {
+              adtDialog.alert(
+                __('Error: ', 'woo-product-feed-pro') +
+                  (response.data?.message || __('An unknown error occurred.', 'woo-product-feed-pro'))
+              );
+            }
+          },
+          error: function () {
+            adtDialog.alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
+          },
+        });
+      }
+    });
+
     // Handle feed refresh/cancel buttons
-    $('.adt-manage-feeds-action-refresh, .adt-manage-feeds-action-cancel').on('click', function (e: JQuery.ClickEvent) {
+    $('.adt-manage-feeds-action-refresh, .adt-manage-feeds-action-cancel').on('click', async function (e: JQuery.ClickEvent) {
       e.preventDefault();
 
       // @ts-ignore
@@ -245,7 +285,12 @@ import './style.scss';
       if (feedId) {
         if (isCancel) {
           // Handle cancel action
-          if (confirm(__('Are you sure you want to cancel processing the feed?', 'woo-product-feed-pro'))) {
+          if (
+            await adtDialog.confirm({
+              message: __('Are you sure you want to cancel processing the feed?', 'woo-product-feed-pro'),
+              variant: 'danger',
+            })
+          ) {
             // Call AJAX to cancel the feed processing
             $.ajax({
               url: w.ajaxurl,
@@ -267,7 +312,7 @@ import './style.scss';
                   $cancelButton.addClass('hidden');
                 } else {
                   // Show error message
-                  alert(
+                  adtDialog.alert(
                     __('Error: ', 'woo-product-feed-pro') +
                       (response.data?.message || __('An unknown error occurred.', 'woo-product-feed-pro'))
                   );
@@ -275,13 +320,13 @@ import './style.scss';
               },
               error: function () {
                 // Show network error message
-                alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
+                adtDialog.alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
               },
             });
           }
         } else {
           // Handle refresh action
-          if (confirm(__('Are you sure you want to refresh this feed now?', 'woo-product-feed-pro'))) {
+          if (await adtDialog.confirm(__('Are you sure you want to refresh this feed now?', 'woo-product-feed-pro'))) {
             // Visual feedback - update status
             $row.addClass('processing');
             $statusElement.text(__('Processing', 'woo-product-feed-pro') + ' (0%)');
@@ -317,7 +362,7 @@ import './style.scss';
                   }
                 } else {
                   // Show error message and reset status
-                  alert(
+                  adtDialog.alert(
                     __('Error: ', 'woo-product-feed-pro') +
                       (response.data?.message || __('An unknown error occurred.', 'woo-product-feed-pro'))
                   );
@@ -332,7 +377,7 @@ import './style.scss';
               },
               error: function () {
                 // Show network error message and reset status
-                alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
+                adtDialog.alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
                 $row.removeClass('processing');
                 $statusElement.text(__('Ready', 'woo-product-feed-pro'));
                 $statusDot.attr('data-status', 'ready');
@@ -462,7 +507,7 @@ import './style.scss';
         $row.find('.adt-manage-feeds-action-cancel').addClass('hidden');
       }
 
-      alert(__('Error: ', 'woo-product-feed-pro') + message);
+      adtDialog.alert(__('Error: ', 'woo-product-feed-pro') + message);
 
       return true;
     }
@@ -777,7 +822,7 @@ import './style.scss';
     checkForProcessingFeedsOnLoad();
 
     // Handle feed delete button
-    $('.adt-manage-feeds-action-delete').on('click', function (e: JQuery.ClickEvent) {
+    $('.adt-manage-feeds-action-delete').on('click', async function (e: JQuery.ClickEvent) {
       e.preventDefault();
 
       // @ts-ignore
@@ -787,9 +832,13 @@ import './style.scss';
       if (feedId) {
         // Confirm before deleting
         if (
-          confirm(
-            __('Are you sure you want to delete this feed? This action cannot be undone.', 'woo-product-feed-pro')
-          )
+          await adtDialog.confirm({
+            message: __(
+              'Are you sure you want to delete this feed? This action cannot be undone.',
+              'woo-product-feed-pro'
+            ),
+            variant: 'danger',
+          })
         ) {
           // Call AJAX to delete the feed
           $.ajax({
@@ -805,7 +854,7 @@ import './style.scss';
                 window.location.reload();
               } else {
                 // Show error message
-                alert(
+                adtDialog.alert(
                   __('Error: ', 'woo-product-feed-pro') +
                     (response.data.message || __('An unknown error occurred.', 'woo-product-feed-pro'))
                 );
@@ -813,7 +862,7 @@ import './style.scss';
             },
             error: function () {
               // Show network error message
-              alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
+              adtDialog.alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
             },
           });
         }
@@ -904,8 +953,8 @@ import './style.scss';
       }
     });
 
-    // Function to display confirmation dialog for bulk actions using native JavaScript
-    function confirmBulkAction(action: string, count: number) {
+    // Function to display confirmation dialog for bulk actions
+    async function confirmBulkAction(action: string, count: number) {
       // Configure message based on action type
       let message;
 
@@ -931,7 +980,7 @@ import './style.scss';
 
         // If no processing feeds are selected, show a message and return
         if (count === 0) {
-          alert(
+          adtDialog.alert(
             __(
               'No processing feeds selected. The cancel action only applies to feeds that are currently processing.',
               'woo-product-feed-pro'
@@ -962,7 +1011,7 @@ import './style.scss';
 
         // If no active feeds are selected, show a message and return
         if (count === 0) {
-          alert(
+          adtDialog.alert(
             __(
               'No active feeds selected. The refresh action only applies to feeds that are currently active.',
               'woo-product-feed-pro'
@@ -994,8 +1043,8 @@ import './style.scss';
         }
       }
 
-      // Use native JavaScript confirm dialog
-      if (confirm(message)) {
+      const variant = action === 'delete' || action === 'cancel' ? 'danger' : 'primary';
+      if (await adtDialog.confirm({ message, variant })) {
         // Process the bulk action
         processBulkAction(action);
       }
@@ -1026,7 +1075,7 @@ import './style.scss';
 
         // If no processing feeds are selected, show a message and return
         if (selectedFeedIds.length === 0) {
-          alert(
+          adtDialog.alert(
             __(
               'No processing feeds selected. The cancel action only applies to feeds that are currently processing.',
               'woo-product-feed-pro'
@@ -1045,7 +1094,7 @@ import './style.scss';
 
         // If no active feeds are selected, show a message and return
         if (selectedFeedIds.length === 0) {
-          alert(
+          adtDialog.alert(
             __(
               'No active feeds selected. The refresh action only applies to feeds that are currently active.',
               'woo-product-feed-pro'
@@ -1187,7 +1236,7 @@ import './style.scss';
               }
             } else {
               // Show error message
-              alert(
+              adtDialog.alert(
                 __('Error: ', 'woo-product-feed-pro') +
                   (response.data?.message || __('An unknown error occurred.', 'woo-product-feed-pro'))
               );
@@ -1215,7 +1264,7 @@ import './style.scss';
           },
           error: function () {
             // Show network error message
-            alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
+            adtDialog.alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
 
             // Reset UI for refresh/cancel actions if they failed
             if (action === 'refresh' || action === 'cancel') {

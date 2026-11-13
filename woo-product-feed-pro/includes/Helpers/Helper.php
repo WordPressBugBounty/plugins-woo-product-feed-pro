@@ -685,6 +685,7 @@ class Helper {
      * matches what a bare `unserialize()` returned before.
      *
      * @since 13.5.9
+     * @since 13.5.9 Trims the value and hides the notice of a corrupt value, as `maybe_unserialize()` does.
      * @access public
      *
      * @param string $maybe_serialized The stored value to unserialize.
@@ -695,6 +696,69 @@ class Helper {
             return false;
         }
 
-        return unserialize( $maybe_serialized, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- allowed_classes => false is the point, maybe_unserialize() does not take it.
+        return self::unserialize_without_objects( $maybe_serialized );
+    }
+
+    /**
+     * Unserialize a value only if it is serialized, with objects refused.
+     *
+     * A drop-in for `maybe_unserialize()` on raw meta values: a value that is not
+     * serialized comes back unchanged, and a serialized object comes back as an
+     * inert `__PHP_Incomplete_Class` instead of a live object.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param mixed $value The stored value.
+     * @return mixed The unserialized value, or the value unchanged.
+     */
+    public static function maybe_safely_unserialize( $value ) {
+        if ( ! is_serialized( $value ) ) {
+            return $value;
+        }
+
+        return self::unserialize_without_objects( $value );
+    }
+
+    /**
+     * Unserialize a serialized value with objects refused.
+     *
+     * The one `unserialize()` call of `safely_unserialize()` and
+     * `maybe_safely_unserialize()`. The caller checks `is_serialized()` first.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @param string $value The serialized value.
+     * @return mixed The unserialized value, or false when it cannot be parsed.
+     */
+    private static function unserialize_without_objects( $value ) {
+        // Same as maybe_unserialize(): trim the value and hide the notice of a corrupt value.
+        return @unserialize( trim( $value ), array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize,WordPress.PHP.NoSilencedErrors.Discouraged -- allowed_classes => false is the point, maybe_unserialize() does not take it.
+    }
+
+    /**
+     * Get one post meta value, with objects refused.
+     *
+     * A drop-in for `get_post_meta( $post_id, $meta_key, true )`. That call runs
+     * `maybe_unserialize()`, which creates a live object from a serialized object.
+     * `get_post_meta()` with no key returns the raw stored values, so this reads
+     * the raw value and unserializes it with `maybe_safely_unserialize()`.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param int    $post_id  The post ID.
+     * @param string $meta_key The meta key.
+     * @return mixed The meta value, or an empty string when there is none.
+     */
+    public static function get_post_meta_safely( $post_id, $meta_key ) {
+        $meta = get_post_meta( $post_id );
+
+        if ( ! is_array( $meta ) || ! isset( $meta[ $meta_key ][0] ) ) {
+            return '';
+        }
+
+        return self::maybe_safely_unserialize( $meta[ $meta_key ][0] );
     }
 }

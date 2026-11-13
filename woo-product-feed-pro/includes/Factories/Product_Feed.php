@@ -7,6 +7,7 @@
 
 namespace AdTribes\PFP\Factories;
 
+use AdTribes\PFP\Helpers\Helper;
 use AdTribes\PFP\Helpers\Product_Feed_Helper;
 use AdTribes\PFP\Classes\Cron;
 use AdTribes\PFP\Classes\Feed_Attributes_Migrator;
@@ -33,6 +34,21 @@ class Product_Feed {
      * Meta prefix.
      */
     const META_PREFIX = 'adt_';
+
+    /**
+     * Every file format a feed can be written in.
+     *
+     * The file path checks use this list, and `get_supported_file_formats()`
+     * builds on it. It does not change with the host, so a Parquet feed keeps its
+     * path on a server that cannot write Parquet.
+     *
+     * Security: never add an executable or HTML extension (php, phtml, phar, html,
+     * svg). The feed file is public in the uploads directory.
+     *
+     * @since 13.5.9
+     * @var string[]
+     */
+    const FILE_FORMATS = array( 'xml', 'csv', 'txt', 'tsv', 'jsonl', 'jsonl.gz', 'csv.gz', 'parquet' );
 
     /**
      * Data keys whose property reads resolve through a getter instead of the raw value.
@@ -104,6 +120,38 @@ class Product_Feed {
     const ADAPTIVE_BLOCKED_OPTION = 'adt_pfp_adaptive_blocked_feeds';
 
     /**
+     * Reasons a generation run drops a product before it reaches the feed file.
+     *
+     * Each one is counted where class-get-products.php drops the product. When you add
+     * an exclusion there, add its reason here and count it, or the Expected vs Actual
+     * report reads the new drop as a mismatch. Give it a label in get_exclusion_labels()
+     * too. 'not_queried' is the exception: it is products_count minus the rows the run's
+     * queries returned, worked out in get_expected_vs_actual().
+     *
+     * @since 13.5.9
+     */
+    const EXCLUSION_REASONS = array(
+        'not_queried',
+        'invalid_product',
+        'not_sold',
+        'catalog_visibility',
+        'image_size',
+        'manual',
+        'variable_parent',
+        'default_variation',
+        'lowest_variation',
+        'channel_variation',
+        'nested_variation',
+        'extension',
+        'filters_rules',
+    );
+
+    /**
+     * The crash-learned adaptive batch-sizing fields. A reset clears all of them.
+     */
+    const ADAPTIVE_STATE_KEYS = array( 'adaptive_last_batch_size', 'adaptive_batch_ceiling', 'adaptive_batch_attempt', 'adaptive_crash_count' );
+
+    /**
      * ID for this object.
      *
      * @var int
@@ -123,6 +171,29 @@ class Product_Feed {
      * @var string
      */
     protected $post_status = 'publish';
+
+    /**
+     * Whether `post_status` was assigned on this instance since it was loaded or last saved.
+     *
+     * When set, save() writes the status. An instance that never touched it holds
+     * whatever status it was loaded with, which a long-running batch worker can
+     * find stale by the time it saves.
+     *
+     * @since 13.5.9
+     * @var bool
+     */
+    protected $post_status_changed = false;
+
+    /**
+     * Whether `title` was assigned on this instance since it was loaded or last saved.
+     *
+     * Same reasoning as `post_status_changed`: a batch worker must not write back a
+     * title it loaded before a rename made while the batch was running.
+     *
+     * @since 13.5.9
+     * @var bool
+     */
+    protected $title_changed = false;
 
     /**
      * ID for this object.
@@ -245,6 +316,11 @@ class Product_Feed {
         'feed_filters'                           => array(),
         'feed_rules'                             => array(),
         'history_products'                       => array(),
+        // Products dropped per reason by the run in progress, summed across its batches.
+        'run_exclusions'                         => array(),
+        // The drop counts of the last completed run, with the products_count it started
+        // from. Kept after the run ends, unlike run_exclusions.
+        'last_run_exclusions'                    => array(),
         'ship_suffix'                            => false,
         'last_updated'                           => '',
         'legacy_project_hash'                    => '', // Backward compatibility.
@@ -316,6 +392,7 @@ class Product_Feed {
      *
      * @since 13.3.5
      * @since 13.5.8 Clears the resolved-attributes memo when the key is one of its inputs.
+     * @since 13.5.9 Marks `post_status` as changed, so the next save() writes it.
      * @access public
      *
      * @param string $key Property name.
@@ -327,6 +404,11 @@ class Product_Feed {
             $this->data[ $key ] = $value;
             $this->maybe_clear_resolved_attributes( $key );
         } elseif ( in_array( $key, array( 'id', 'title', 'post_status' ), true ) ) {
+            if ( 'post_status' === $key ) {
+                $this->post_status_changed = true;
+            } elseif ( 'title' === $key ) {
+                $this->title_changed = true;
+            }
             $this->$key = $value;
         } else {
             // Handle the case where the property does not exist.
@@ -359,6 +441,7 @@ class Product_Feed {
      *
      * @since 13.3.5
      * @since 13.5.8 Clears the resolved-attributes memo when the prop is one of its inputs.
+     * @since 13.5.9 Marks `post_status` as changed, so the next save() writes it.
      * @access public
      *
      * @param string $prop Name of prop to set.
@@ -379,6 +462,11 @@ class Product_Feed {
             $this->data[ $prop ] = $value;
             $this->maybe_clear_resolved_attributes( $prop );
         } elseif ( in_array( $prop, array( 'id', 'title', 'post_status' ), true ) ) {
+            if ( 'post_status' === $prop ) {
+                $this->post_status_changed = true;
+            } elseif ( 'title' === $prop ) {
+                $this->title_changed = true;
+            }
             $this->$prop = $value;
         } else {
             throw new \Exception( 'Trying to set unknown property ' . esc_html( $prop ) . ' on Product_Feed instance.' );
@@ -426,7 +514,7 @@ class Product_Feed {
      * less; widen the cleanup past this guard and it deletes a feed this guard
      * admitted.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return bool True when the instance names a real feed.
@@ -441,7 +529,10 @@ class Product_Feed {
      * Save product feed.
      *
      * @since 13.3.5
-     * @since 13.6.0 Refuses to insert a feed that carries no identity - see has_feed_identity().
+     * @since 13.5.8 Refuses to insert a feed that carries no identity - see has_feed_identity().
+     * @since 13.5.9 Writes `post_status` and `post_title` only when they were assigned on this
+     *               instance, and re-reads both afterwards, so a run-state save cannot undo an
+     *               activation, deactivation or rename, nor copy a stale title to the legacy options.
      * @access public
      *
      * @throws \Exception If error saving product feed.
@@ -451,13 +542,24 @@ class Product_Feed {
         $post_id = 0;
 
         if ( $this->id > 0 ) {
-            $post_id = wp_update_post(
-                array(
-                    'ID'          => $this->id,
-                    'post_title'  => $this->title,
-                    'post_status' => $this->post_status,
-                )
-            );
+            // Only the code that changes a field writes it. A batch worker saves run
+            // state from the snapshot it loaded when its batch began, and writing that
+            // title or status back would undo a rename, activate or deactivate made
+            // while the batch was running.
+            $postarr = array( 'ID' => $this->id );
+            if ( $this->title_changed ) {
+                $postarr['post_title'] = $this->title;
+            }
+            if ( $this->post_status_changed ) {
+                $postarr['post_status'] = $this->post_status;
+            }
+
+            if ( count( $postarr ) > 1 ) {
+                clean_post_cache( $this->id );
+                $post_id = wp_update_post( $postarr );
+            } else {
+                $post_id = $this->id;
+            }
         } else {
             if ( ! $this->has_feed_identity() ) {
                 // Logged rather than thrown: the callers that reach this point do so
@@ -493,6 +595,25 @@ class Product_Feed {
 
         $this->id = absint( $post_id );
 
+        // Keep the instance, and the legacy `active` flag and project name derived from
+        // it, on the status and title the database holds rather than the ones this
+        // instance was loaded with. A run-state save skips wp_update_post(), so the
+        // post cache is flushed first: a batch worker runs in its own process and its
+        // cache still holds the post it loaded when the batch began.
+        if ( $this->id > 0 ) {
+            clean_post_cache( $this->id );
+            $saved_status = get_post_status( $this->id );
+            if ( $saved_status ) {
+                $this->post_status = $saved_status;
+            }
+            $saved_title = get_post_field( 'post_title', $this->id );
+            if ( '' !== $saved_title ) {
+                $this->title = $saved_title;
+            }
+        }
+        $this->post_status_changed = false;
+        $this->title_changed       = false;
+
         // Update meta data.
         $this->save_meta_data();
 
@@ -518,9 +639,11 @@ class Product_Feed {
          * loaded when its batch began: were they included, a worker whose run has
          * since been replaced would hand ownership of the feed back to its own
          * dead run on save. They are written directly by the code that owns the
-         * run instead - see start_run() and touch_run_activity().
+         * run instead - see start_run() and touch_run_activity(). run_exclusions is
+         * kept out for the same reason: a superseded worker would write its dead
+         * run's drop counts over the new run's - see run_batch_event().
          */
-        $meta_keys = array_diff( array_keys( $this->data ), array( 'channel', 'file_url', 'batch_run_id', 'batch_last_active' ) );
+        $meta_keys = array_diff( array_keys( $this->data ), array( 'channel', 'file_url', 'batch_run_id', 'batch_last_active', 'run_exclusions' ) );
 
         foreach ( $meta_keys as $key ) {
             if ( isset( $this->data[ $key ] ) ) {
@@ -589,13 +712,15 @@ class Product_Feed {
      */
     public function load() {
         $post = get_post( $this->id );
-        if ( ! $post instanceof \WP_Post ) {
+        if ( ! $post instanceof \WP_Post || self::POST_TYPE !== $post->post_type ) {
             $this->id = 0;
             return false;
         }
 
-        $this->title       = $post->post_title;
-        $this->post_status = $post->post_status;
+        $this->title               = $post->post_title;
+        $this->post_status         = $post->post_status;
+        $this->post_status_changed = false;
+        $this->title_changed       = false;
 
         // Load meta data.
         $this->load_meta_data();
@@ -645,7 +770,7 @@ class Product_Feed {
         foreach ( $meta_keys as $key ) {
             $meta_key = self::META_PREFIX . $key;
             if ( isset( $post_meta_values[ $meta_key ] ) ) {
-                $meta_value = $post_meta_values[ $meta_key ][0] ? maybe_unserialize( $post_meta_values[ $meta_key ][0] ) : null;
+                $meta_value = $post_meta_values[ $meta_key ][0] ? Helper::maybe_safely_unserialize( $post_meta_values[ $meta_key ][0] ) : null;
                 $this->set_prop( $key, $meta_value );
             }
         }
@@ -666,17 +791,39 @@ class Product_Feed {
     }
 
     /**
-     * Generate file.
+     * Delete the feed file when it is inside the feed upload directory.
      *
      * @since 13.3.5
+     * @since 13.5.9 Deletes only a file whose real path is inside the feed upload directory.
      * @access public
      */
     public function remove_file() {
         $file_path = $this->get_file_path();
 
-        if ( file_exists( $file_path ) ) {
-            wp_delete_file( $file_path );
+        if ( '' === $file_path || ! file_exists( $file_path ) ) {
+            return;
         }
+
+        // Delete only a file that resolves to a path inside the feed upload directory,
+        // or directly inside the format directory. A host can link the format
+        // directory to other storage, and its files are still feed files.
+        $upload_dir = wp_upload_dir();
+        $feed_dir   = realpath( $upload_dir['basedir'] . '/' . self::UPLOAD_SUB_DIR );
+        $format_dir = realpath( $this->get_file_dir_path() );
+        $real_path  = realpath( $file_path );
+
+        if ( false === $real_path ) {
+            return;
+        }
+
+        $is_in_feed_dir   = false !== $feed_dir && 0 === strpos( $real_path, $feed_dir . DIRECTORY_SEPARATOR );
+        $is_in_format_dir = false !== $format_dir && dirname( $real_path ) === $format_dir;
+
+        if ( ! $is_in_feed_dir && ! $is_in_format_dir ) {
+            return;
+        }
+
+        wp_delete_file( $real_path );
     }
 
     /**
@@ -787,6 +934,86 @@ class Product_Feed {
     }
 
     /**
+     * Check that the feed file name and file format are safe to use in a file path.
+     *
+     * Feed meta can come from outside the admin UI (import, migration, legacy data).
+     * A name or format with `../` or an unknown extension would point the feed file
+     * outside the feed upload directory, so the path getters refuse them.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @return bool
+     */
+    private function has_valid_file_path() {
+        return self::is_valid_file_format( $this->file_format ) && self::is_valid_file_name( $this->file_name );
+    }
+
+    /**
+     * Check that a feed file name is safe to use in a file path.
+     *
+     * Only A-Z, a-z, 0-9, `_` and `-` are allowed. Code that stores a file name from
+     * outside the admin UI (WP-CLI, import) uses this to refuse a bad name before it
+     * saves the feed.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param mixed $file_name The file name, without the extension.
+     * @return bool
+     */
+    public static function is_valid_file_name( $file_name ) {
+        return is_string( $file_name ) && 1 === preg_match( '/^[A-Za-z0-9_-]+\z/', $file_name );
+    }
+
+    /**
+     * Get the file formats a feed can be written in on this host.
+     *
+     * This is self::FILE_FORMATS, without `parquet` when the host cannot write it.
+     * The format select of the Edit feed page and the WP-CLI commands use it.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @return string[]
+     */
+    public static function get_supported_file_formats() {
+        $formats = self::FILE_FORMATS;
+
+        if ( ! Feed_Writer_Parquet::is_supported() ) {
+            $formats = array_values( array_diff( $formats, array( 'parquet' ) ) );
+        }
+
+        return $formats;
+    }
+
+    /**
+     * Check that a feed can be written in a file format on this host.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param mixed $file_format The file format.
+     * @return bool
+     */
+    public static function is_supported_file_format( $file_format ) {
+        return in_array( $file_format, self::get_supported_file_formats(), true );
+    }
+
+    /**
+     * Check that a file format is in the allowlist.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param mixed $file_format The file format.
+     * @return bool
+     */
+    public static function is_valid_file_format( $file_format ) {
+        return in_array( $file_format, self::FILE_FORMATS, true );
+    }
+
+    /**
      * Get the base file format, stripping any .gz suffix.
      *
      * For compressed formats like 'jsonl.gz' or 'csv.gz', returns the underlying
@@ -816,10 +1043,31 @@ class Product_Feed {
      * @return string
      */
     public function get_file_url() {
+        return self::get_file_url_from_name( $this->file_name, $this->file_format );
+    }
+
+    /**
+     * Get the feed file URL for a file name and a file format.
+     *
+     * Returns an empty string when the feed path checks refuse the name or the format.
+     * Code that has only the stored meta uses this, so it does not load the full feed.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param mixed $file_name   The file name, without the extension.
+     * @param mixed $file_format The file format.
+     * @return string
+     */
+    public static function get_file_url_from_name( $file_name, $file_format ) {
+        if ( ! self::is_valid_file_name( $file_name ) || ! self::is_valid_file_format( $file_format ) ) {
+            return '';
+        }
+
         $upload_dir  = wp_upload_dir();
         $base_url    = set_url_scheme( $upload_dir['baseurl'], is_ssl() ? 'https' : 'http' );
-        $base_format = self::get_base_file_format( $this->file_format );
-        return $base_url . '/' . self::UPLOAD_SUB_DIR . '/' . $base_format . '/' . $this->file_name . '.' . $this->file_format;
+        $base_format = self::get_base_file_format( $file_format );
+        return $base_url . '/' . self::UPLOAD_SUB_DIR . '/' . $base_format . '/' . $file_name . '.' . $file_format;
     }
 
     /**
@@ -831,6 +1079,10 @@ class Product_Feed {
      * @return string
      */
     public function get_file_path() {
+        if ( ! $this->has_valid_file_path() ) {
+            return '';
+        }
+
         $upload_dir  = wp_upload_dir();
         $base_format = self::get_base_file_format( $this->file_format );
         return $upload_dir['basedir'] . '/' . self::UPLOAD_SUB_DIR . '/' . $base_format . '/' . $this->file_name . '.' . $this->file_format;
@@ -853,6 +1105,10 @@ class Product_Feed {
      * @return string
      */
     public function get_temp_file_path() {
+        if ( ! $this->has_valid_file_path() ) {
+            return '';
+        }
+
         $upload_dir  = wp_upload_dir();
         $base_format = self::get_base_file_format( $this->file_format );
         return $upload_dir['basedir'] . '/' . self::UPLOAD_SUB_DIR . '/' . $base_format . '/' . $this->file_name . '_tmp.' . $base_format;
@@ -867,6 +1123,10 @@ class Product_Feed {
      * @return string
      */
     public function get_file_dir_path() {
+        if ( ! self::is_valid_file_format( $this->file_format ) ) {
+            return '';
+        }
+
         $upload_dir  = wp_upload_dir();
         $base_format = self::get_base_file_format( $this->file_format );
         return $upload_dir['basedir'] . '/' . self::UPLOAD_SUB_DIR . '/' . $base_format;
@@ -996,7 +1256,7 @@ class Product_Feed {
      * The date is a GMT 'd M Y H:i:s' string, empty for a history entry written before
      * the timestamp key existed.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array {
@@ -1009,6 +1269,110 @@ class Product_Feed {
     }
 
     /**
+     * Get the label shown for each reason in EXCLUSION_REASONS.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @return array Labels keyed by EXCLUSION_REASONS.
+     */
+    public static function get_exclusion_labels() {
+        return array(
+            'not_queried'        => __( 'Not returned by the product query', 'woo-product-feed-pro' ),
+            'invalid_product'    => __( 'Not a valid product', 'woo-product-feed-pro' ),
+            'not_sold'           => __( 'Not sold in the order lookback', 'woo-product-feed-pro' ),
+            'catalog_visibility' => __( 'Hidden by catalog visibility', 'woo-product-feed-pro' ),
+            'image_size'         => __( 'Image size validation', 'woo-product-feed-pro' ),
+            'manual'             => __( 'Manually excluded products', 'woo-product-feed-pro' ),
+            'variable_parent'    => __( 'Variable products (parent)', 'woo-product-feed-pro' ),
+            'default_variation'  => __( '"Only include default variation"', 'woo-product-feed-pro' ),
+            'lowest_variation'   => __( '"Only include lowest priced variation"', 'woo-product-feed-pro' ),
+            'channel_variation'  => __( 'Channel variation rules', 'woo-product-feed-pro' ),
+            'nested_variation'   => __( 'Variations nested in their parent', 'woo-product-feed-pro' ),
+            'extension'          => __( 'Excluded by an integration', 'woo-product-feed-pro' ),
+            'filters_rules'      => __( 'Filters & Rules', 'woo-product-feed-pro' ),
+        );
+    }
+
+    /**
+     * Add the drop counts of one batch to the run in progress.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param array $counts Products dropped per reason, keyed by EXCLUSION_REASONS.
+     */
+    public function add_run_exclusions( $counts ) {
+        $totals = (array) $this->run_exclusions;
+        foreach ( $counts as $reason => $count ) {
+            $totals[ $reason ] = (int) ( $totals[ $reason ] ?? 0 ) + (int) $count;
+        }
+        $this->run_exclusions = $totals;
+    }
+
+    /**
+     * Compare the products the last run should have written with the products it wrote.
+     *
+     * Expected is the products_count the run started from, minus every product the run
+     * dropped for a known reason. Actual is the count taken off the finished file. A gap
+     * between the two means products went missing without a recorded reason.
+     *
+     * Only a feed whose last run completed has a report: a cancelled run also writes a
+     * file count, but of a partial file. The file is counted just after the run ends, so
+     * the report also waits until the newest count is not older than the run. A Google
+     * Product Review feed has no report.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @return array|null {
+     *     @type int   $baseline The products_count the last run started from.
+     *     @type array $counts   Products dropped per reason, keyed by EXCLUSION_REASONS.
+     *     @type int   $expected $baseline minus every dropped product.
+     *     @type int   $actual   Products written to the feed file.
+     * } Null until a full run has completed and its file has been counted.
+     */
+    public function get_expected_vs_actual() {
+        $last_run = (array) $this->last_run_exclusions;
+        $latest   = $this->get_latest_products_in_feed();
+        if ( 'ready' !== $this->status || ! isset( $last_run['products_count'] ) || null === $latest['count'] ) {
+            return null;
+        }
+
+        // A review feed writes review rows, not product rows, so its file count is not comparable.
+        $channel = $this->get_channel();
+        if ( isset( $channel['name'] ) && 'Google Product Review' === $channel['name'] ) {
+            return null;
+        }
+
+        if ( ! empty( $last_run['date'] ) && strtotime( $latest['date'] . ' UTC' ) < strtotime( $last_run['date'] . ' UTC' ) ) {
+            return null;
+        }
+
+        $counts = array();
+        foreach ( self::EXCLUSION_REASONS as $reason ) {
+            $counts[ $reason ] = (int) ( $last_run['counts'][ $reason ] ?? 0 );
+        }
+
+        $baseline = (int) $last_run['products_count'];
+
+        // products_count counts the whole catalogue, but the query can return fewer rows:
+        // a language filter from a translation add-on, password-protected products, or
+        // products deleted during the run. Those rows were never read, so they are shown
+        // as their own line instead of as missing products.
+        if ( isset( $last_run['counts']['walked'] ) ) {
+            $counts['not_queried'] = max( 0, $baseline - (int) $last_run['counts']['walked'] );
+        }
+
+        return array(
+            'baseline' => $baseline,
+            'counts'   => $counts,
+            'expected' => max( 0, $baseline - array_sum( $counts ) ),
+            'actual'   => (int) $latest['count'],
+        );
+    }
+
+    /**
      * Read the newest entry out of a raw products history.
      *
      * Same contract as get_latest_products_in_feed(), but it takes the history array
@@ -1016,7 +1380,7 @@ class Product_Feed {
      * the weekly usage check-in reads every feed in one query - does not have to load
      * a feed object to get the count.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param mixed $history The products history, as stored in adt_history_products.
@@ -1057,6 +1421,23 @@ class Product_Feed {
     }
 
     /**
+     * End a run that cannot go on: set the feed to `error`, reset the run state and save.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @return bool Always false, so a caller can return it.
+     */
+    private function stop_run_with_error() {
+        $this->status       = 'error';
+        $this->last_updated = gmdate( 'd M Y H:i:s' );
+        $this->set_run_state();
+        $this->save();
+
+        return false;
+    }
+
+    /**
      * Set the run-scoped fields that every start and end of a generation run touches.
      *
      * These four move as a set - how far the run got, the size it is working in, its
@@ -1083,7 +1464,13 @@ class Product_Feed {
         $this->batch_size               = (int) $batch_size;
         $this->batch_cursor             = array(); // A run never inherits another run's resume point.
         $this->batch_pending_variations = array(); // Nor another run's half-collected variations.
+        $this->run_exclusions           = array(); // Nor another run's drop counts.
         $this->executed_from            = $context;
+
+        // save() skips run_exclusions, so its reset is written here.
+        if ( $this->id ) {
+            update_post_meta( $this->id, self::META_PREFIX . 'run_exclusions', array() );
+        }
     }
 
     /**
@@ -1137,6 +1524,24 @@ class Product_Feed {
             return false;
         }
 
+        // Stop a feed whose file name or format is not safe to use in a file path. The
+        // path getters return an empty string for it, so the writers have no file to use.
+        if ( ! $this->has_valid_file_path() ) {
+            if ( function_exists( 'wc_get_logger' ) ) {
+                wc_get_logger()->error(
+                    'Skipping feed generation: the feed file name or file format is not valid',
+                    array(
+                        'source'     => 'woo-product-feed-pro',
+                        'feed_id'    => $this->id,
+                        'feed_title' => $this->title,
+                        'context'    => $context,
+                    )
+                );
+            }
+
+            return $this->stop_run_with_error();
+        }
+
         // Stop an XML feed before it starts when the server cannot write XML at all.
         // Without this the run dies deep inside the writer on `new XMLWriter()` and the
         // only trace is a caught exception, leaving the feed on `error` with nothing to
@@ -1148,12 +1553,7 @@ class Product_Feed {
         if ( ! empty( $missing_extensions ) ) {
             $this->log_missing_xml_php_extensions( $missing_extensions, $context );
 
-            $this->status       = 'error';
-            $this->last_updated = gmdate( 'd M Y H:i:s' );
-            $this->set_run_state();
-            $this->save();
-
-            return false;
+            return $this->stop_run_with_error();
         }
 
         // Same reasoning as the XML gate above, for Parquet. Without this the run walks
@@ -1174,12 +1574,7 @@ class Product_Feed {
                 );
             }
 
-            $this->status       = 'error';
-            $this->last_updated = gmdate( 'd M Y H:i:s' );
-            $this->set_run_state();
-            $this->save();
-
-            return false;
+            return $this->stop_run_with_error();
         }
 
         if ( $this->is_adaptive_batch_enabled() ) {
@@ -1240,24 +1635,7 @@ class Product_Feed {
         $batch_size         = Product_Feed_Helper::get_batch_size( $this, $published_products );
 
         if ( $this->is_adaptive_batch_enabled() ) {
-            if ( $this->adaptive_last_batch_size > 0 ) {
-                // Warm-start from the size the previous run sustained, so a
-                // repeat run doesn't re-learn the host's capacity each time.
-                $batch_size = (int) $this->adaptive_last_batch_size;
-            } else {
-                // Cold start: probe with a conservative size. The controller
-                // ramps up within a few batches, while a too-large first guess
-                // on a weak host would fatal before it ever gets a sample.
-                $batch_size = min( $batch_size, self::ADAPTIVE_COLD_START_MAX );
-            }
-
-            // Never start above a ceiling learned from a previous fatal (OOM /
-            // execution timeout).
-            if ( $this->adaptive_batch_ceiling > 0 ) {
-                $batch_size = min( $batch_size, (int) $this->adaptive_batch_ceiling );
-            }
-
-            $batch_size = max( $this->get_adaptive_min_batch(), min( self::ADAPTIVE_MAX_BATCH, $batch_size ) );
+            $batch_size = $this->get_adaptive_start_batch_size( $batch_size );
         }
 
         // Set feed status to processing.
@@ -1302,6 +1680,39 @@ class Product_Feed {
         // lands while this one is working.
         if ( $this->is_run_superseded( $run_id ) ) {
             $this->log_superseded_batch( $offset, $run_id );
+            return;
+        }
+
+        // Stop a run whose feed file name or format is not safe to use in a file path,
+        // for example a run that was queued before an upgrade to the path checks. The
+        // path getters return an empty string for it, and the writers fail on it.
+        if ( ! $this->has_valid_file_path() ) {
+            if ( function_exists( 'wc_get_logger' ) ) {
+                wc_get_logger()->error(
+                    'Stopping feed batch: the feed file name or file format is not valid',
+                    array(
+                        'source'     => 'woo-product-feed-pro',
+                        'feed_id'    => $this->id,
+                        'feed_title' => $this->title,
+                        'context'    => $context,
+                        'offset'     => $offset,
+                    )
+                );
+            }
+
+            $this->stop_run_with_error();
+
+            // Tell an AJAX batch now, as the catch path below does.
+            if ( 'ajax' === $context && wp_doing_ajax() ) {
+                wp_send_json_error(
+                    array(
+                        'feed_id' => $this->id,
+                        'message' => __( 'The feed file name or file format is not valid.', 'woo-product-feed-pro' ),
+                        'status'  => $this->status,
+                    )
+                );
+            }
+
             return;
         }
 
@@ -1367,7 +1778,7 @@ class Product_Feed {
             $batch_started_at = microtime( true );
 
             // This is where errors might occur.
-            $get_product_class->woosea_get_products( $this, $offset, $batch_size );
+            $batch_exclusions = $get_product_class->woosea_get_products( $this, $offset, $batch_size );
 
             $batch_elapsed = microtime( true ) - $batch_started_at;
 
@@ -1391,6 +1802,13 @@ class Product_Feed {
                 }
 
                 return;
+            }
+
+            // Added only now: a superseded batch must not write its counts into the run that
+            // replaced it. Written straight to meta, because save() skips this field.
+            if ( is_array( $batch_exclusions ) ) {
+                $this->add_run_exclusions( $batch_exclusions );
+                update_post_meta( $this->id, self::META_PREFIX . 'run_exclusions', $this->run_exclusions );
             }
 
             // Log memory usage after processing.
@@ -1433,6 +1851,13 @@ class Product_Feed {
             if ( $this->total_products_processed >= $this->products_count || $batch_size >= $this->products_count ) { // End of processing.
                 // Set status to ready.
                 $this->status = 'ready';
+
+                // Keep the drop counts of this run for the Expected vs Actual report.
+                $this->last_run_exclusions = array(
+                    'products_count' => (int) $this->products_count,
+                    'counts'         => (array) $this->run_exclusions,
+                    'date'           => gmdate( 'd M Y H:i:s' ),
+                );
 
                 // Set counters back to 0.
                 $this->set_run_state();
@@ -1494,9 +1919,8 @@ class Product_Feed {
                     // dropped. Feed filters and category restrictions are applied
                     // per-product downstream, so a narrower feed cannot narrow it, and
                     // the key is named for the catalogue to keep it from reading as a
-                    // count of this run. Left out of a preview, whose products_count is
-                    // a fixed 5-product sample that would make the two incomparable.
-                    if ( $this->include_product_variations && ! $this->create_preview ) {
+                    // count of this run.
+                    if ( $this->include_product_variations ) {
                         $end_info['catalogue_variations_with_unpublished_parent'] = Product_Feed_Helper::get_total_variations_with_unpublished_parent();
                     }
 
@@ -1696,7 +2120,7 @@ class Product_Feed {
         }
 
         wp_cache_delete( $this->id, 'post_meta' );
-        $current_run_id = (string) get_post_meta( $this->id, self::META_PREFIX . 'batch_run_id', true );
+        $current_run_id = (string) Helper::get_post_meta_safely( $this->id, self::META_PREFIX . 'batch_run_id' );
 
         return '' !== $current_run_id && $current_run_id !== (string) $run_id;
     }
@@ -1746,7 +2170,7 @@ class Product_Feed {
             return $this->first_write_of_run;
         }
 
-        $owner_run_id             = (string) get_post_meta( $this->id, self::META_PREFIX . 'temp_file_run_id', true );
+        $owner_run_id             = (string) Helper::get_post_meta_safely( $this->id, self::META_PREFIX . 'temp_file_run_id' );
         $this->first_write_of_run = $owner_run_id !== $run_id;
 
         if ( $this->first_write_of_run ) {
@@ -2089,6 +2513,117 @@ class Product_Feed {
     }
 
     /**
+     * Clear the crash-learned adaptive batch-sizing state.
+     *
+     * Used when a feed is duplicated: the copy has no crash history of its own,
+     * so it must not inherit the original's shrunk ceiling, warm-start size,
+     * crash count, or write-ahead marker.
+     *
+     * The caller is responsible for persisting via save().
+     *
+     * @since 13.5.9
+     * @access public
+     */
+    public function reset_adaptive_batch_state() {
+        foreach ( self::ADAPTIVE_STATE_KEYS as $key ) {
+            $this->$key = 0;
+        }
+    }
+
+    /**
+     * Clear a stored feed's adaptive batch-sizing state and un-park it.
+     *
+     * Writes only the adaptive meta fields. A full save() would write back a whole
+     * loaded snapshot, and could undo a run that started in the meantime.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param int $feed_id Feed ID.
+     */
+    public static function clear_adaptive_batch_meta( $feed_id ) {
+        foreach ( self::ADAPTIVE_STATE_KEYS as $key ) {
+            update_post_meta( $feed_id, self::META_PREFIX . $key, 0 );
+        }
+        self::unflag_blocked_feed( $feed_id );
+    }
+
+    /**
+     * Get the batch size a run starts with when adaptive batch sizing is on.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @param int $base_size The tiered or filtered batch size for the feed.
+     * @return int
+     */
+    private function get_adaptive_start_batch_size( $base_size ) {
+        if ( $this->adaptive_last_batch_size > 0 ) {
+            // Warm-start from the size the previous run sustained, so a
+            // repeat run doesn't re-learn the host's capacity each time.
+            $batch_size = (int) $this->adaptive_last_batch_size;
+        } else {
+            // Cold start: probe with a conservative size. The controller
+            // ramps up within a few batches, while a too-large first guess
+            // on a weak host would fatal before it ever gets a sample.
+            $batch_size = min( (int) $base_size, self::ADAPTIVE_COLD_START_MAX );
+        }
+
+        // Never start above a ceiling learned from a previous fatal (OOM /
+        // execution timeout).
+        if ( $this->adaptive_batch_ceiling > 0 ) {
+            $batch_size = min( $batch_size, (int) $this->adaptive_batch_ceiling );
+        }
+
+        return max( $this->get_adaptive_min_batch(), min( self::ADAPTIVE_MAX_BATCH, $batch_size ) );
+    }
+
+    /**
+     * Get the adaptive batch-sizing state to show in the admin.
+     *
+     * While a run is in progress the batch size is the one in flight (the
+     * write-ahead marker), else the size the run started with. Otherwise it is
+     * the size the next run starts from, as generate() works it out, including
+     * a crash that generate() has not learned from yet. The ceiling is the
+     * effective one, so it never reads below the format's lower clamp.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @return array|null The state, or null when adaptive batch sizing is off for this feed.
+     */
+    public function get_adaptive_batch_state() {
+        if ( ! $this->is_adaptive_batch_enabled() ) {
+            return null;
+        }
+
+        $state       = $this;
+        $in_progress = 'processing' === $this->status;
+        if ( $in_progress ) {
+            $batch_size = $this->adaptive_batch_attempt > 0 ? $this->adaptive_batch_attempt : $this->batch_size;
+        } else {
+            // The write-ahead marker is still set: a run crashed and generate() has
+            // not learned from it yet. Learn on a copy, so the numbers match the next run.
+            if ( $this->adaptive_batch_attempt > 0 ) {
+                $state = clone $this;
+                $state->apply_unclean_crash();
+            }
+
+            // Use the stored product count, so no product query runs per row.
+            $batch_size = $state->get_adaptive_start_batch_size( Product_Feed_Helper::get_batch_size( $this, (int) $this->products_count ) );
+        }
+
+        $ceiling = (int) $state->adaptive_batch_ceiling;
+
+        return array(
+            'batch_size'  => (int) $batch_size,
+            'in_progress' => $in_progress,
+            'ceiling'     => $ceiling > 0 ? max( $this->get_adaptive_min_batch(), $ceiling ) : 0,
+            'crash_count' => (int) $state->adaptive_crash_count,
+        );
+    }
+
+    /**
      * Learn from a run that died without a trace.
      *
      * Called when generate() finds the write-ahead marker still set: the batch
@@ -2103,16 +2638,7 @@ class Product_Feed {
      * @access private
      */
     private function learn_from_unclean_crash() {
-        $safe_size = max( self::ADAPTIVE_MIN_BATCH, (int) floor( $this->adaptive_batch_attempt / 2 ) );
-
-        $this->adaptive_last_batch_size = $this->adaptive_last_batch_size > 0
-            ? min( (int) $this->adaptive_last_batch_size, $safe_size )
-            : $safe_size;
-        $this->adaptive_batch_ceiling   = $this->adaptive_batch_ceiling > 0
-            ? min( (int) $this->adaptive_batch_ceiling, $safe_size )
-            : $safe_size;
-        $this->adaptive_crash_count     = (int) $this->adaptive_crash_count + 1;
-        $this->adaptive_batch_attempt   = 0;
+        $safe_size = $this->apply_unclean_crash();
 
         if ( function_exists( 'wc_get_logger' ) ) {
             wc_get_logger()->warning(
@@ -2125,6 +2651,32 @@ class Product_Feed {
                 )
             );
         }
+    }
+
+    /**
+     * Apply the crash-learning for the batch in the write-ahead marker.
+     *
+     * Halves the crashed size into the warm-start size and the ceiling, counts
+     * the crash, and clears the marker. Does not save or log.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @return int The safe batch size learned from the crash.
+     */
+    private function apply_unclean_crash() {
+        $safe_size = max( self::ADAPTIVE_MIN_BATCH, (int) floor( $this->adaptive_batch_attempt / 2 ) );
+
+        $this->adaptive_last_batch_size = $this->adaptive_last_batch_size > 0
+            ? min( (int) $this->adaptive_last_batch_size, $safe_size )
+            : $safe_size;
+        $this->adaptive_batch_ceiling   = $this->adaptive_batch_ceiling > 0
+            ? min( (int) $this->adaptive_batch_ceiling, $safe_size )
+            : $safe_size;
+        $this->adaptive_crash_count     = (int) $this->adaptive_crash_count + 1;
+        $this->adaptive_batch_attempt   = 0;
+
+        return $safe_size;
     }
 
     /**
@@ -2708,6 +3260,9 @@ class Product_Feed {
                 break;
         }
 
+        // Stagger the first run so feeds on the same interval do not all fire at the same time (#1178).
+        $timestamp += $this->get_schedule_offset();
+
         /*
          * Schedule the Action Scheduler event.
          *
@@ -2724,6 +3279,43 @@ class Product_Feed {
             array( 'feed_id' => $this->id ),
             ADT_PFP_AS_GENERATE_PRODUCT_FEED_GROUP
         );
+    }
+
+    /**
+     * Get the offset in seconds to add to this feed's scheduled start time.
+     *
+     * All interval base times are aligned to the top of an hour, so every feed
+     * shares the same 5-minute slots within the hour. Pick the slot used by the
+     * fewest other scheduled feeds, so feeds on the same interval run apart.
+     * With more than 12 feeds, slots are shared evenly.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @return int The offset in seconds.
+     */
+    private function get_schedule_offset() {
+        $slot_length = 5 * MINUTE_IN_SECONDS;
+        $slot_usage  = array_fill( 0, HOUR_IN_SECONDS / $slot_length, 0 );
+
+        $actions = as_get_scheduled_actions(
+            array(
+                'hook'     => ADT_PFP_AS_GENERATE_PRODUCT_FEED,
+                'status'   => \ActionScheduler_Store::STATUS_PENDING,
+                'per_page' => -1,
+            )
+        );
+
+        foreach ( $actions as $action ) {
+            $date = $action->get_schedule()->get_date();
+            if ( $date ) {
+                $slot = intdiv( $date->getTimestamp() % HOUR_IN_SECONDS, $slot_length );
+                ++$slot_usage[ $slot ];
+            }
+        }
+
+        // array_search() returns the first slot with the lowest usage.
+        return (int) array_search( min( $slot_usage ), $slot_usage, true ) * $slot_length;
     }
 
     /**

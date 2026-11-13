@@ -1922,6 +1922,7 @@ class Abilities extends Abstract_Class {
         $new_feed->legacy_project_hash = $hash;
         $new_feed->file_name           = $hash;
         $new_feed->last_updated        = '';
+        $new_feed->reset_adaptive_batch_state();
 
         if ( isset( $data['title'] ) && '' !== trim( (string) $data['title'] ) ) {
             $new_feed->title = sanitize_text_field( (string) $data['title'] );

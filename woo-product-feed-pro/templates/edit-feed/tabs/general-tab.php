@@ -217,14 +217,11 @@ do_action( 'adt_before_product_feed_manage_page', 0, $project_hash, $feed );
                                     <?php endif; ?>
                                 >
                                     <?php
-                                    $format_arr = array( 'xml', 'csv', 'txt', 'tsv', 'jsonl', 'jsonl.gz', 'csv.gz' );
-
-                                    // This is the superset of every format. woosea_channel.js narrows it
-                                    // to what the selected channel accepts, and only the OpenAI channel
-                                    // lists parquet. A host that cannot write parquet never sees it.
-                                    if ( $parquet_supported ) {
-                                        $format_arr[] = 'parquet';
-                                    }
+                                    // This is the superset of every format, from the same list as the
+                                    // feed file path checks. woosea_channel.js narrows it to what the
+                                    // selected channel accepts, and only the OpenAI channel lists parquet.
+                                    // A host that cannot write parquet never sees it.
+                                    $format_arr = Product_Feed::get_supported_file_formats();
 
                                     foreach ( $format_arr as $format ) :
                                         $selected = '';
@@ -306,20 +303,6 @@ do_action( 'adt_before_product_feed_manage_page', 0, $project_hash, $feed );
                          */
                         do_action( 'adt_general_feed_settings_after_refresh_interval', $feed );
                         ?>
-                        <tr>
-                            <td><span><?php esc_html_e( 'Create a preview of the feed', 'woo-product-feed-pro' ); ?>:</span></td>
-                            <td>
-                                <?php if ( $edit_feed ) : ?> 
-                                    <input name="preview_feed" type="checkbox" class="checkbox-field" <?php echo $feed->create_preview ? 'checked' : ''; ?>>
-                                <?php else : ?>
-                                    <input name="preview_feed" type="checkbox" class="checkbox-field" <?php echo isset( $feed['preview_feed'] ) && 'on' === $feed['preview_feed'] ? 'checked' : ''; ?>>
-                                <?php endif; ?>
-                                <a href="<?php echo esc_url( Helper::get_utm_url( 'create-product-feed-preview', 'pfp', 'general-settings', 'create a preview of the feed' ) ); ?>" target="_blank">
-                                    Read our tutorial about this feature
-                                </a>
-                            </td>
-                        </tr>
-
                         <tr>
                             <td>
                                 <span>

@@ -32,14 +32,14 @@ use AdTribes\PFP\Helpers\Helper;
  * min and max charges, free-shipping thresholds, quantity overrides and
  * handling fees all apply without being re-implemented here.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class WC_Vendors extends Abstract_Class {
 
     /**
      * Cache key for the memoized vendor rows, `<product id>:<feed id>`.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @var string
@@ -53,7 +53,7 @@ class WC_Vendors extends Abstract_Class {
      * product, and building them prices the product against every destination
      * country, so the result is kept for the product currently being exported.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @var array
@@ -68,7 +68,7 @@ class WC_Vendors extends Abstract_Class {
      * file rather than by class, because hooks are registered before WC Vendors
      * has loaded its classes.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @return bool
      */
     public function is_active() {
@@ -85,7 +85,7 @@ class WC_Vendors extends Abstract_Class {
      * checkout. If the vendor yields no rates at all the store rate is kept, so
      * a product never ends up with no shipping information.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @uses adt_wc_vendors_drop_store_flat_rate Return false from this filter to
@@ -115,7 +115,7 @@ class WC_Vendors extends Abstract_Class {
          * once the vendor method returns a rate. Return false to advertise both
          * the store rate and the vendor rate.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param bool        $drop    Whether to drop the store flat rate. Default true.
          * @param \WC_Product $product The product object.
@@ -133,7 +133,7 @@ class WC_Vendors extends Abstract_Class {
     /**
      * Add the vendor's own shipping rates to a vendor-owned product.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param array       $shipping_data The shipping data.
@@ -172,7 +172,7 @@ class WC_Vendors extends Abstract_Class {
      * Keying on the parent ID to make siblings share a build would report the
      * wrong rate for every sibling but the first one.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param \WC_Product $product The product object.
@@ -196,7 +196,7 @@ class WC_Vendors extends Abstract_Class {
     /**
      * Build the vendor shipping rows for a product.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param \WC_Product $product The product object.
@@ -257,7 +257,7 @@ class WC_Vendors extends Abstract_Class {
         /**
          * Filter the vendor shipping rows added to a product.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array       $rows      The vendor shipping rows.
          * @param \WC_Product $product   The product object.
@@ -275,7 +275,7 @@ class WC_Vendors extends Abstract_Class {
      * because that is what loads the WC Vendors method class and applies its
      * saved settings.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return \WC_Shipping_Method|null The method, or null when it is unavailable or disabled.
@@ -294,7 +294,7 @@ class WC_Vendors extends Abstract_Class {
      * parent and returns the post author, which is the marketplace admin for
      * products the store owns, so the result is confirmed to be a vendor.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param \WC_Product $product The product object.
@@ -323,7 +323,7 @@ class WC_Vendors extends Abstract_Class {
      * same `include_all_shipping_countries` flag and `adt_add_all_shipping`
      * option to decide the zone countries it walks.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param object $feed The feed object.
@@ -350,7 +350,7 @@ class WC_Vendors extends Abstract_Class {
      * Run WC Vendors integration hooks.
      *
      * @codeCoverageIgnore
-     * @since 13.6.0
+     * @since 13.5.8
      */
     public function run() {
         if ( ! $this->is_active() ) {

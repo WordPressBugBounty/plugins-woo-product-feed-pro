@@ -224,6 +224,10 @@ class Feed_Writer_XML extends Abstract_Class {
                     $installment       = $product_xml->addChild( $k, '', $google_namespace );
                     $this->add_escaped_child( $installment, 'g:months', $installment_split[0], $google_namespace );
                     $this->add_escaped_child( $installment, 'g:amount', $installment_split[1], $google_namespace );
+                    // The marker is "months:amount CUR", plus ":downpayment CUR" when the product has one.
+                    if ( ! empty( $installment_split[2] ) ) {
+                        $this->add_escaped_child( $installment, 'g:downpayment', $installment_split[2], $google_namespace );
+                    }
                 }
             } elseif ( 'g:subscription_cost' === $k ) {
                 if ( ! empty( $v ) ) {

@@ -59,6 +59,11 @@ class Product_Feed_Post_Type extends Abstract_Class {
             'public'              => false,
             'publicly_queryable'  => false,
             'capability_type'     => 'post',
+            'capabilities'        => $this->get_capabilities(),
+            // Must stay false. With true, WordPress registers each capability value below
+            // as an alias of edit_post or delete_post, and every check of that capability
+            // on the site (for example manage_options) then fails.
+            'map_meta_cap'        => false,
             'show_in_rest'        => false, // Disable default REST for Order Form Custom Post Type.
         );
 
@@ -83,6 +88,40 @@ class Product_Feed_Post_Type extends Abstract_Class {
          * @since 13.3.5
          */
         do_action( 'adt_after_register_adt_product_feed_post_type', Product_Feed::POST_TYPE );
+    }
+
+    /**
+     * Map every feed capability to the plugin admin capability.
+     *
+     * With the default `post` capabilities, any user who can `edit_posts` (a
+     * Contributor) can create a feed and write its meta through XML-RPC. With
+     * `map_meta_cap` off, WordPress checks these values as they are, so only users
+     * who can manage feeds in the admin can create, edit, read or delete them.
+     *
+     * @since 13.5.9
+     * @access private
+     *
+     * @return array
+     */
+    private function get_capabilities() {
+        $capability = apply_filters( 'adt_pfp_admin_capability', 'manage_options' );
+
+        return array(
+            'edit_post'              => $capability,
+            'read_post'              => $capability,
+            'delete_post'            => $capability,
+            'edit_posts'             => $capability,
+            'edit_others_posts'      => $capability,
+            'delete_posts'           => $capability,
+            'publish_posts'          => $capability,
+            'read_private_posts'     => $capability,
+            'delete_private_posts'   => $capability,
+            'delete_published_posts' => $capability,
+            'delete_others_posts'    => $capability,
+            'edit_private_posts'     => $capability,
+            'edit_published_posts'   => $capability,
+            'create_posts'           => $capability,
+        );
     }
 
     /**

@@ -1,7 +1,18 @@
 jQuery(function ($) {
   //jQuery(document).ready(function($) {
   const { __ } = window.wp.i18n;
-  
+
+  // Branded confirm dialog. Falls back to the native one if the admin bundle that provides it did not load,
+  // so the buttons below keep working.
+  var adtConfirm = function (options) {
+    if (window.adtDialog) {
+      return window.adtDialog.confirm(options);
+    }
+
+    // eslint-disable-next-line no-alert
+    return Promise.resolve(window.confirm(typeof options === 'string' ? options : options.message));
+  };
+
   var project_hash = null;
   var project_status = null;
   var isRefreshRunning = false;
@@ -76,7 +87,7 @@ jQuery(function ($) {
     });
 
   // Check if user would like to use mother image for variations
-  $('.adt-pfp-general-setting').on('change', function (e) {
+  $('.adt-pfp-general-setting').on('change', async function (e) {
     // Get name of setting.
     var nonce = $('#_wpnonce').val();
     var setting = $(this).attr('name');
@@ -102,10 +113,10 @@ jQuery(function ($) {
     }
 
     if (confirmation && type === 'checkbox' && value === true) {
-      var popup_dialog = confirm(confirmation);
+      var popup_dialog = await adtConfirm({ message: confirmation, variant: 'danger' });
       if (popup_dialog == false) {
         $(this).prop('checked', false);
-        e.preventDefault();
+        $button.prop('disabled', false).removeClass('loading');
         return;
       }
     }
@@ -336,7 +347,7 @@ jQuery(function ($) {
       });
   });
 
-  $('.actions').on('click', 'span', function () {
+  $('.actions').on('click', 'span', async function () {
     var id = $(this).attr('id');
     var idsplit = id.split('_');
     var project_hash = idsplit[1];
@@ -356,7 +367,7 @@ jQuery(function ($) {
     }
 
     if (action == 'copy') {
-      var popup_dialog = confirm(__('Are you sure you want to copy this feed?', 'woo-product-feed-pro'));
+      var popup_dialog = await adtConfirm(__('Are you sure you want to copy this feed?', 'woo-product-feed-pro'));
       if (popup_dialog == true) {
         jQuery
           .ajax({
@@ -380,7 +391,10 @@ jQuery(function ($) {
     }
 
     if (action == 'trash') {
-      var popup_dialog = confirm(__('Are you sure you want to delete this feed?', 'woo-product-feed-pro'));
+      var popup_dialog = await adtConfirm({
+        message: __('Are you sure you want to delete this feed?', 'woo-product-feed-pro'),
+        variant: 'danger',
+      });
       if (popup_dialog == true) {
         jQuery.ajax({
           method: 'POST',
@@ -404,7 +418,10 @@ jQuery(function ($) {
     }
 
     if (action == 'cancel') {
-      var popup_dialog = confirm(__('Are you sure you want to cancel processing the feed?', 'woo-product-feed-pro'));
+      var popup_dialog = await adtConfirm({
+        message: __('Are you sure you want to cancel processing the feed?', 'woo-product-feed-pro'),
+        variant: 'danger',
+      });
       if (popup_dialog == true) {
         // Stop the recurring process
         isRefreshRunning = false;
@@ -447,7 +464,7 @@ jQuery(function ($) {
     }
 
     if (action == 'refresh') {
-      var popup_dialog = confirm(__('Are you sure you want to refresh the product feed?', 'woo-product-feed-pro'));
+      var popup_dialog = await adtConfirm(__('Are you sure you want to refresh the product feed?', 'woo-product-feed-pro'));
       if (popup_dialog == true) {
         $row.addClass('processing');
         $feedStatus.addClass('woo-product-feed-pro-blink_me');
@@ -488,9 +505,9 @@ jQuery(function ($) {
     }
   });
 
-  $('#adt_migrate_to_custom_post_type').on('click', function () {
+  $('#adt_migrate_to_custom_post_type').on('click', async function () {
     var nonce = $('#_wpnonce').val();
-    var popup_dialog = confirm(__('Are you sure you want to migrate your products to a custom post type?', 'woo-product-feed-pro'));
+    var popup_dialog = await adtConfirm(__('Are you sure you want to migrate your products to a custom post type?', 'woo-product-feed-pro'));
     var $button = $(this);
 
     if (popup_dialog == true) {
@@ -523,9 +540,12 @@ jQuery(function ($) {
     }
   });
 
-  $('#adt_clear_custom_attributes_product_meta_keys').on('click', function () {
+  $('#adt_clear_custom_attributes_product_meta_keys').on('click', async function () {
     var nonce = $('#_wpnonce').val();
-    var popup_dialog = confirm(__('Are you sure you want to delete the custom attributes product meta keys cache?', 'woo-product-feed-pro'));
+    var popup_dialog = await adtConfirm({
+      message: __('Are you sure you want to delete the custom attributes product meta keys cache?', 'woo-product-feed-pro'),
+      variant: 'danger',
+    });
     var $button = $(this);
 
     if (popup_dialog == true) {
@@ -558,9 +578,9 @@ jQuery(function ($) {
     }
   });
 
-  $('#adt_update_file_url_to_lower_case').on('click', function () {
+  $('#adt_update_file_url_to_lower_case').on('click', async function () {
     var nonce = $('#_wpnonce').val();
-    var popup_dialog = confirm(__('Are you sure you want to convert all feed file URLs to lowercase?', 'woo-product-feed-pro'));
+    var popup_dialog = await adtConfirm(__('Are you sure you want to convert all feed file URLs to lowercase?', 'woo-product-feed-pro'));
     var $button = $(this);
 
     if (popup_dialog == true) {
@@ -593,9 +613,9 @@ jQuery(function ($) {
     }
   });
 
-  $('#adt_regenerate_action_schedulers').on('click', function () {
+  $('#adt_regenerate_action_schedulers').on('click', async function () {
     var nonce = $('#_wpnonce').val();
-    var popup_dialog = confirm(__('Are you sure you want to regenerate the Action Scheduler feed refresh tasks for all active feeds?', 'woo-product-feed-pro'));
+    var popup_dialog = await adtConfirm(__('Are you sure you want to regenerate the Action Scheduler feed refresh tasks for all active feeds?', 'woo-product-feed-pro'));
     var $button = $(this);
 
     if (popup_dialog == true) {
@@ -628,12 +648,12 @@ jQuery(function ($) {
     }
   });
 
-  $('#adt_use_legacy_filters_and_rules').on('change', function (e) {
+  $('#adt_use_legacy_filters_and_rules').on('change', async function (e) {
     var nonce = $('#_wpnonce').val();
     var value = $(this).is(':checked');
 
     if (value === true) {
-      var popup_dialog = confirm(__('Are you sure you want to use legacy filters and rules?', 'woo-product-feed-pro'));
+      var popup_dialog = await adtConfirm(__('Are you sure you want to use legacy filters and rules?', 'woo-product-feed-pro'));
       if (popup_dialog == false) {
         $(this).prop('checked', false);
         e.preventDefault();
@@ -663,9 +683,9 @@ jQuery(function ($) {
       });
   });
 
-  $('#adt_fix_duplicate_feed').on('click', function () {
+  $('#adt_fix_duplicate_feed').on('click', async function () {
     var nonce = $('#_wpnonce').val();
-    var popup_dialog = confirm(__('Are you sure you want to fix the duplicated feed?', 'woo-product-feed-pro'));
+    var popup_dialog = await adtConfirm(__('Are you sure you want to fix the duplicated feed?', 'woo-product-feed-pro'));
 
     if (popup_dialog == true) {
       jQuery
@@ -690,12 +710,12 @@ jQuery(function ($) {
     }
   });
 
-  $('#adt_pfp_anonymous_data').on('change', function (e) {
+  $('#adt_pfp_anonymous_data').on('change', async function (e) {
     var nonce = $('#_wpnonce').val();
     var value = $(this).is(':checked');
 
     if (value === true) {
-      var popup_dialog = confirm(__('Are you sure you want to allow usage tracking?', 'woo-product-feed-pro'));
+      var popup_dialog = await adtConfirm(__('Are you sure you want to allow usage tracking?', 'woo-product-feed-pro'));
       if (popup_dialog === false) {
         $(this).prop('checked', false);
         e.preventDefault();

@@ -120,6 +120,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { __ } from '@wordpress/i18n';
+import { adtDialog } from '@/helpers/dialog';
 import { createTopupLink, disconnectAccount, getAccount, saveAutoTopup } from '../api';
 import type { AccountData, AutoTopup } from '../types';
 
@@ -284,14 +285,14 @@ const onSaveAutoTopup = async () => {
 };
 
 const onDisconnect = async () => {
-  if (
-    !window.confirm(
-      __(
-        'Disconnect this store from your AdTribes account? Agentic checkout verification stops working until you reconnect.',
-        'woo-product-feed-pro',
-      ),
-    )
-  ) {
+  const confirmed = await adtDialog.confirm({
+    message: __(
+      'Disconnect this store from your AdTribes account? Agentic checkout verification stops working until you reconnect.',
+      'woo-product-feed-pro',
+    ),
+    variant: 'danger',
+  });
+  if (!confirmed) {
     return;
   }
 

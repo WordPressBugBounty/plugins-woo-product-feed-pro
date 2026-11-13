@@ -21,14 +21,14 @@ defined( 'ABSPATH' ) || exit;
  * with only FunnelKit toward completing the spike or activating the
  * WooCommerce Stripe Gateway.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class FunnelKit_Stripe_Adapter extends Stripe_Gateway_Adapter {
 
     /**
      * Adapter slug.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Slug.
@@ -41,7 +41,7 @@ class FunnelKit_Stripe_Adapter extends Stripe_Gateway_Adapter {
     /**
      * WooCommerce gateway ID.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Gateway ID.
@@ -54,7 +54,7 @@ class FunnelKit_Stripe_Adapter extends Stripe_Gateway_Adapter {
     /**
      * Whether FunnelKit Stripe is active and enabled.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when available.
@@ -73,7 +73,7 @@ class FunnelKit_Stripe_Adapter extends Stripe_Gateway_Adapter {
     /**
      * The Stripe publishable key for the active mode.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Publishable key.
@@ -97,7 +97,7 @@ class FunnelKit_Stripe_Adapter extends Stripe_Gateway_Adapter {
      * Completion is pending the FunnelKit deferred-intent spike, so this
      * adapter must not be advertised as a working payment handler.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool Always false until the spike lands.
@@ -110,7 +110,7 @@ class FunnelKit_Stripe_Adapter extends Stripe_Gateway_Adapter {
     /**
      * Complete payment — pending the FunnelKit deferred-intent spike.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param WC_Order $order            Pending order.

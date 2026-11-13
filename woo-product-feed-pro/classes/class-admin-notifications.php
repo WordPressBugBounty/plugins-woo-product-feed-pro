@@ -33,8 +33,11 @@ class WooSEA_Get_Admin_Notifications {
         $debug_info .= gmdate( 'F j, Y, g:i a' ); // e.g. March 10, 2001, 5:16 pm.
         $debug_info .= "\n";
 
-        $debug_info .= print_r( $versions, true ); // phpcs:ignore
-        $debug_info .= print_r( $product_numbers, true ); // phpcs:ignore
+        $debug_info .= "\n";
+        foreach ( array_merge( $versions, $product_numbers ) as $label => $value ) {
+            $debug_info .= $label . ': ' . $value . "\n";
+        }
+        $debug_info .= "\n";
         $debug_info .= print_r( $order_rows, true ); // phpcs:ignore
 
         $product_feeds_query = new Product_Feed_Query(

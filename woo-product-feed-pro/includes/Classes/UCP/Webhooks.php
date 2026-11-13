@@ -40,7 +40,7 @@ defined( 'ABSPATH' ) || exit;
  * raw `{id}.{timestamp}.{body}` bytes to match Standard Webhooks, or keep
  * the detached JWS and stop reusing the `v1a,` marker for it.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Webhooks extends Abstract_Class {
 
@@ -49,7 +49,7 @@ class Webhooks extends Abstract_Class {
     /**
      * Action Scheduler hook for dispatching a webhook.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const DISPATCH_HOOK = 'adt_ucp_dispatch_order_webhook';
@@ -57,7 +57,7 @@ class Webhooks extends Abstract_Class {
     /**
      * Maximum delivery attempts.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var int
      */
     const MAX_ATTEMPTS = 5;
@@ -65,7 +65,7 @@ class Webhooks extends Abstract_Class {
     /**
      * Map WooCommerce order statuses to UCP order statuses.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $wc_status WooCommerce status (without `wc-` prefix).
@@ -86,7 +86,7 @@ class Webhooks extends Abstract_Class {
         /**
          * Filter the WooCommerce → UCP order status map.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array $map Status map.
          */
@@ -98,7 +98,7 @@ class Webhooks extends Abstract_Class {
     /**
      * Get the configured Google webhook endpoint URL.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string URL, empty string when not configured.
@@ -122,7 +122,7 @@ class Webhooks extends Abstract_Class {
         /**
          * Filter the Google order-webhook endpoint URL.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param string $url Endpoint URL.
          */
@@ -132,7 +132,7 @@ class Webhooks extends Abstract_Class {
     /**
      * Queue a webhook when a UCP order changes status.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param int    $order_id Order ID.
      * @param string $from     Previous status.
@@ -166,7 +166,7 @@ class Webhooks extends Abstract_Class {
     /**
      * Dispatch a queued webhook, rescheduling with backoff on failure.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      *
      * @param int    $order_id   Order ID.
      * @param string $status     The WooCommerce status that triggered the event.
@@ -204,7 +204,7 @@ class Webhooks extends Abstract_Class {
         /**
          * Filter the order webhook payload.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param array    $payload Payload.
          * @param WC_Order $order   Order.
@@ -273,7 +273,7 @@ class Webhooks extends Abstract_Class {
     /**
      * Run the class.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function run() {

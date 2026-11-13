@@ -56,6 +56,9 @@ const store = useFieldMappingStore();
 
 const isRegistryTag = computed(() => props.sub.tag !== '' && props.registryTags.has(props.sub.tag));
 const isZoneLocked = computed(() => props.sub.source === 'zone');
+const choices = computed(() =>
+  store.getRegistryChoices(store.feedAttributes[props.parentIndex]?.feed_name ?? '', props.sub.tag)
+);
 
 const errorKey = computed(() => `attribute-${props.parentIndex}-sub-${props.groupIndex}-${props.subIndex}`);
 const errors = computed(() => store.getFieldErrors(errorKey.value));
@@ -133,6 +136,7 @@ const removeLabel = computed(() =>
         v-else
         :source="sub.source"
         :source-value="sub.source_value"
+        :choices="choices"
         allow-empty
         @change="onSourceChange"
       />

@@ -1,3 +1,33 @@
+= 13.5.9 (2026-11-06) =
+* Feature: Add Google Merchant Center AI-shopping attributes to Google Shopping feed channel
+* Feature: Attribute WooCommerce orders to feeds via UTM and show conversions per feed
+* Feature: Migrate feed configurations from CTX Feed by WebAppick
+* Feature: Migrate feed configurations from RexFeed
+* Improvement: Add the g:certification_value sub-attribute to the Google certification group
+* Improvement: Docblocks use @since 13.6.0, but the code shipped in 13.5.8
+* Improvement: Omit a nested Google Shopping group (e.g. Product detail) when its required value row resolves empty
+* Improvement: Remind merchants to turn on UTM tracking for feeds that have it off
+* Improvement: Remove (or hide) the "Create a preview of the feed" checkbox from General settings
+* Improvement: Security: usage tracking sends the raw Elite licence key and swaps the key and email fields
+* Improvement: Support multiple g:video_link values in Google Shopping feed - repeatable up to 10 
+* Improvement: Surface adaptive batch size and crash-learned ceiling in the admin UI instead of requiring debug logging
+* Improvement: System Check and per-feed reports show a raw total instead of the actual feed-eligible product count
+* Integration: AI / MCP settings tab that promotes StoreAgent and controls MCP write access
+* Bug Fix: "Product highlight" can't be mapped more than once — should be repeatable up to 100
+* Bug Fix: Category mapping values are never HTML-entity-decoded, so encoded values double-escape on every feed regeneration
+* Bug Fix: Duplicate Feed does not reset adaptive batch-sizing state, silently carrying over a crash-learned ceiling
+* Bug Fix: Feed category filter returns empty results when Product Filter for WooCommerce by WBW is active
+* Bug Fix: Feed reverts to Inactive when activated while its generation batch is running (stale post_status overwrite)
+* Bug Fix: Feeds on the same refresh interval schedule to the same timestamp, allowing concurrent generation bursts that can spike CPU
+* Bug Fix: Idealo feed: "fulfillmentType" field mapping row heading shows a typo'd label
+* Bug Fix: Post Types Order's "autosort" breaks Product Feed Pro's batch pagination cursor, causing non-deterministic missing/duplicate rows
+* Bug Fix: Security: Contributor PHP Object Injection via adt_attributes meta in usage tracking (Patchstack, CVSS 8.8)
+* Bug Fix: Security: Contributor arbitrary file deletion via path traversal in feed file name and format (Patchstack, CVSS 7.7)
+* Bug Fix: Security: Subscriber shortcode execution via product review text in Google Product Review feed (Patchstack, CVSS 5.3)
+* Bug Fix: System check reports "False" for feed directories when tesfile.txt is missing, even if the folders are writable
+* Bug Fix: g:installment sub-attributes drop the currency from g:amount, and the default installment row cannot write g:downpayment
+* Bug Fix: g:product_detail mapping silently dropped/overwritten when source attribute has multiple values
+
 = 13.5.8 (2026-09-28) =
 * Bug Fix: "Disable HTTP feed generation requests" checkbox reverts to unchecked after page refresh
 * Bug Fix: An empty category mapping tab silently discards an explicit google_product_category mapping

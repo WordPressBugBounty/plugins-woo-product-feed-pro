@@ -126,7 +126,12 @@ class Product_Feed_Helper {
          */
         static $resolved = array();
 
-        $cache_key = (string) $channel_hash;
+        // A stored hash that is not a string, such as an object from bad meta, can not be cast to a key.
+        if ( ! is_string( $channel_hash ) ) {
+            return null;
+        }
+
+        $cache_key = $channel_hash;
 
         if ( array_key_exists( $cache_key, $resolved ) ) {
             return $resolved[ $cache_key ];
@@ -350,6 +355,59 @@ class Product_Feed_Helper {
     }
 
     /**
+     * Break the published catalogue down into the parts that make up the feed-eligible total.
+     *
+     * `wp_count_posts( 'product' )` folds variable parents in with simple products, but a
+     * variable parent gets no row of its own in most channels - only its variations do - and
+     * a published variation behind an unpublished parent reaches no feed at all. Each part is
+     * returned on its own so the System Check can show how the eligible total is reached.
+     *
+     * Keep this in step with the exclusions in class-get-products.php: variable parents are
+     * dropped for every channel outside `$allowed_channel_parents`, and the variation split
+     * comes from the same query that seeds products_count.
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @return array {
+     *     @type int $non_variable        Published products that are not variable parents.
+     *     @type int $variable            Published variable parent products.
+     *     @type int $variations          Every published variation.
+     *     @type int $variations_eligible Published variations with a published parent.
+     *     @type int $variations_orphaned Published variations with an unpublished parent.
+     *     @type int $total_eligible      $non_variable + $variations_eligible.
+     * }
+     */
+    public static function get_product_count_breakdown() {
+        global $wpdb;
+
+        $published = (int) wp_count_posts( 'product' )->publish;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $variable = (int) $wpdb->get_var(
+            "SELECT COUNT( DISTINCT p.ID )
+            FROM {$wpdb->posts} AS p
+            INNER JOIN {$wpdb->term_relationships} AS tr ON p.ID = tr.object_id
+            INNER JOIN {$wpdb->term_taxonomy} AS tt ON tr.term_taxonomy_id = tt.term_taxonomy_id AND tt.taxonomy = 'product_type'
+            INNER JOIN {$wpdb->terms} AS t ON tt.term_id = t.term_id AND t.slug IN ( 'variable', 'variable-subscription' )
+            WHERE p.post_type = 'product'
+            AND p.post_status = 'publish'"
+        );
+
+        $variations   = self::get_published_variation_counts();
+        $non_variable = max( 0, $published - $variable );
+
+        return array(
+            'non_variable'        => $non_variable,
+            'variable'            => $variable,
+            'variations'          => $variations['total'],
+            'variations_eligible' => $variations['eligible'],
+            'variations_orphaned' => $variations['orphaned'],
+            'total_eligible'      => $non_variable + $variations['eligible'],
+        );
+    }
+
+    /**
      * Split the published variations by whether a feed query can reach them.
      *
      * One query answers both halves, so the rule "a variation counts only while its
@@ -445,12 +503,7 @@ class Product_Feed_Helper {
      */
     public static function get_feed_total_published_products( $feed ) {
         // Get total of published products to process.
-        if ( $feed->create_preview ) {
-            // User would like to see a preview of their feed, retrieve only 5 products by default.
-            $published_products = apply_filters( 'adt_product_feed_preview_products', 5, $feed );
-        } else {
-            $published_products = self::get_total_published_products( $feed->include_product_variations );
-        }
+        $published_products = self::get_total_published_products( $feed->include_product_variations );
 
         /**
          * Filter the total number of products to process.
@@ -1247,5 +1300,40 @@ class Product_Feed_Helper {
         }
 
         return $key;
+    }
+
+    /**
+     * Get the stock status a product should be advertised with in feeds.
+     *
+     * Mirrors what the shopper sees on the storefront. For WooCommerce Product Bundles the
+     * bundle's own stock status ignores its bundled items, so a bundle whose required item is
+     * out of stock reads as "instock" while the storefront shows "Insufficient stock" and
+     * blocks the purchase. The bundled items' synced status is used to correct that, and a
+     * required item on backorder (with customer notification) marks the bundle as on backorder,
+     * matching WC_Product_Bundle::get_availability(). Channels then map such a bundle the way
+     * they map any backordered product (for example `backorder` on Google, `OUTOFSTOCK` on Fruugo).
+     *
+     * @since 13.5.9
+     * @access public
+     *
+     * @param \WC_Product $product The product object.
+     * @return string The stock status (instock, outofstock, onbackorder or a custom status).
+     */
+    public static function get_product_stock_status( $product ) {
+        $stock_status = $product->get_stock_status();
+
+        if (
+            'outofstock' !== $stock_status
+            && $product->is_type( 'bundle' )
+            && method_exists( $product, 'get_bundled_items_stock_status' )
+        ) {
+            if ( 'outofstock' === $product->get_bundled_items_stock_status() ) {
+                $stock_status = 'outofstock';
+            } elseif ( 'instock' === $stock_status && $product->contains( 'on_backorder' ) ) {
+                $stock_status = 'onbackorder';
+            }
+        }
+
+        return $stock_status;
     }
 }

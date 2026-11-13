@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  * and the checkout channel only activates after the first credit topup —
  * the connect copy sets that expectation.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Account_Connect extends Abstract_Class {
 
@@ -32,7 +32,7 @@ class Account_Connect extends Abstract_Class {
     /**
      * Query flag that starts the connect flow.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const CONNECT_ARG = 'adt_ucp_connect';
@@ -40,7 +40,7 @@ class Account_Connect extends Abstract_Class {
     /**
      * Query flag carrying the connect outcome back to the page.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const RESULT_ARG = 'adt_ucp_connect_result';
@@ -48,7 +48,7 @@ class Account_Connect extends Abstract_Class {
     /**
      * Transient holding the last connect error detail, per user.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const ERROR_TRANSIENT_PREFIX = 'adt_ucp_connect_error_';
@@ -56,7 +56,7 @@ class Account_Connect extends Abstract_Class {
     /**
      * URL of the admin action that starts the connect flow.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Nonce-protected admin URL.
@@ -81,7 +81,7 @@ class Account_Connect extends Abstract_Class {
      * Must stay byte-identical across register, authorize and the token
      * exchange, so every leg derives it from this single helper.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Admin page URL.
@@ -94,7 +94,7 @@ class Account_Connect extends Abstract_Class {
     /**
      * Whether the current request targets the AI Discovery admin page.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @return bool True on the AI Discovery page.
@@ -107,7 +107,7 @@ class Account_Connect extends Abstract_Class {
     /**
      * Route the connect and callback legs on the AI Discovery page.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function handle_connect_flow() {
@@ -145,7 +145,7 @@ class Account_Connect extends Abstract_Class {
      * Connect leg: register the client when needed, then send the
      * merchant to the server's consent screen.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      */
     private function start_connect() {
@@ -177,7 +177,7 @@ class Account_Connect extends Abstract_Class {
     /**
      * Callback leg: exchange the authorization code for tokens.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $code  Authorization code.
@@ -198,7 +198,7 @@ class Account_Connect extends Abstract_Class {
     /**
      * Redirect back to a clean page URL carrying the outcome flag.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param string $result Outcome: connected | denied | error.
@@ -217,7 +217,7 @@ class Account_Connect extends Abstract_Class {
     /**
      * Show the connect outcome as an admin notice on the page.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function render_connect_notice() {
@@ -264,7 +264,7 @@ class Account_Connect extends Abstract_Class {
     /**
      * Run the class.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function run() {

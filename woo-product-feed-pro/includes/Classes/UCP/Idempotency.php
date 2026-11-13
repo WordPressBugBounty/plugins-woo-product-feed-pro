@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
  * Keys and bodies are stored as SHA-256 hashes, so arbitrarily long
  * client-supplied keys never hit column limits.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Idempotency extends Abstract_Class {
 
@@ -34,7 +34,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Unprefixed table name.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const TABLE = 'adt_ucp_idempotency';
@@ -42,7 +42,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Action Scheduler hook for purging expired keys.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const PURGE_HOOK = 'adt_ucp_purge_idempotency';
@@ -50,7 +50,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Retention period in hours. The spec requires at least 24.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var int
      */
     const RETENTION_HOURS = 48;
@@ -58,7 +58,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Check state: no record for this key.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const STATE_MISS = 'miss';
@@ -66,7 +66,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Check state: record found with an identical body — replay it.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const STATE_REPLAY = 'replay';
@@ -74,7 +74,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Check state: record found with a different body — respond 409.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const STATE_MISMATCH = 'mismatch';
@@ -82,7 +82,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Check state: another request holds the claim and is still running.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const STATE_IN_PROGRESS = 'in_progress';
@@ -93,7 +93,7 @@ class Idempotency extends Abstract_Class {
      * A request that fataled between claiming a key and storing its
      * response would otherwise wedge that key until the purge runs.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var int
      */
     const CLAIM_TIMEOUT = 60;
@@ -101,7 +101,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Get the prefixed table name.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return string Table name.
@@ -125,7 +125,7 @@ class Idempotency extends Abstract_Class {
      * large-prefix support — where dbDelta() would swallow the failure and
      * leave the store with no idempotency protection at all.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when the table exists afterwards.
@@ -162,7 +162,7 @@ class Idempotency extends Abstract_Class {
      * the migration verifies the result rather than assuming it — otherwise a
      * failed create is flagged done and never retried.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True when the table exists.
@@ -179,7 +179,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Check an idempotency key against the store.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $idempotency_key Client-supplied Idempotency-Key header value.
@@ -235,7 +235,7 @@ class Idempotency extends Abstract_Class {
      * The caller owns the claim on STATE_MISS and MUST finish it with
      * either store() or release().
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $idempotency_key Client-supplied Idempotency-Key header value.
@@ -324,7 +324,7 @@ class Idempotency extends Abstract_Class {
      * Only ever removes a claim with no stored response, so a completed
      * record is never destroyed.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $idempotency_key Client-supplied Idempotency-Key header value.
@@ -351,7 +351,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Store the response for an idempotency key.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $idempotency_key Client-supplied Idempotency-Key header value.
@@ -384,7 +384,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Delete records older than the retention period.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return int Number of rows deleted.
@@ -406,7 +406,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Schedule the daily purge task while the feature is enabled.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function maybe_schedule_purge() {
@@ -427,7 +427,7 @@ class Idempotency extends Abstract_Class {
     /**
      * Run the class.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      */
     public function run() {

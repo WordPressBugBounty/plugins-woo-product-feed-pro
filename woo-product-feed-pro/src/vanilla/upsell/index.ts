@@ -3,6 +3,7 @@ declare var jQuery: any;
 declare var vex: any;
 
 import './style.scss';
+import { adtDialog } from '@/helpers/dialog';
 
 (function (w, d, $) {
   const { __ } = w.wp.i18n;
@@ -69,11 +70,13 @@ import './style.scss';
       if (w.adtObj?.showEliteUpsellModal) {
         w.adtObj.showEliteUpsellModal('import_feeds');
       } else {
-        // Fallback alert
-        alert(
-          w.adtObj.upsellL10n?.import_feeds?.message ||
-            __('Elite plugin required for import functionality.', 'woo-product-feed-pro')
-        );
+        // Fallback dialog
+        adtDialog.alert({
+          message:
+            w.adtObj.upsellL10n?.import_feeds?.message ||
+            __('Elite plugin required for import functionality.', 'woo-product-feed-pro'),
+          variant: 'info',
+        });
       }
       e.preventDefault();
       return false;

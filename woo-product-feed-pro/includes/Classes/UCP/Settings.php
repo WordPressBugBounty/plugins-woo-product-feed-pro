@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * bootstrap object — it has no hooks and is consumed by the other UCP
  * classes directly.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Settings {
 
@@ -28,7 +28,7 @@ class Settings {
     /**
      * The option name that holds all UCP connector settings.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var string
      */
     const OPTION_NAME = 'adt_ucp_settings';
@@ -36,7 +36,7 @@ class Settings {
     /**
      * Get the default settings.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array Default settings.
@@ -59,7 +59,7 @@ class Settings {
     /**
      * Get all settings merged with defaults.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return array Settings.
@@ -74,7 +74,7 @@ class Settings {
     /**
      * Get a single setting value.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $key           Setting key.
@@ -91,7 +91,7 @@ class Settings {
     /**
      * Set a single setting value.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $key   Setting key.
@@ -113,7 +113,7 @@ class Settings {
     /**
      * Delete all UCP settings.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return bool True if the option was deleted.

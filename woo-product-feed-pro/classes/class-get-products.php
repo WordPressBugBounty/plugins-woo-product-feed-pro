@@ -10,6 +10,7 @@ use AdTribes\PFP\Helpers\Sanitization;
 use AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_JSONL;
 use AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_Parquet;
 use AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_XML;
+use AdTribes\PFP\Classes\Repeatable_Attributes;
 use AdTribes\PFP\Classes\Sub_Attribute_Resolver;
 
 /**
@@ -75,6 +76,18 @@ class WooSEA_Get_Products {
      * @var array
      */
     const ALWAYS_WRITTEN_FIELDS = array( 'weight', 'height', 'length', 'width' );
+
+    /**
+     * Repeatable Google tags that the legacy loops write through the generic `_N` repeat branches.
+     *
+     * The other repeatable tags (additional images, destinations) keep their own
+     * older branches, so only the tags listed here reach the generic ones. Add a
+     * tag here when a channel declares it `repeatable` and it has no branch of its own.
+     *
+     * @since 13.5.9
+     * @var array
+     */
+    const SUFFIXED_REPEAT_TAGS = array( 'g:video_link', 'g:document_link' );
 
     /**
      * File format.
@@ -218,7 +231,9 @@ class WooSEA_Get_Products {
             $author = ! empty( $author ) ? ucfirst( $author ) : $author;
 
             // Remove strange charachters from reviewer name
-            $review['reviewer_name'] = Sanitization::sanitize_html_content( $author, $feed );
+            // Strip bracketed tags before sanitizing: the sanitizer runs do_shortcode(), and reviewer name and review content are customer input.
+            $review['reviewer_name'] = preg_replace( '/\[.*?\]/s', ' ', $author );
+            $review['reviewer_name'] = Sanitization::sanitize_html_content( $review['reviewer_name'], $feed );
             $review['reviewer_name'] = preg_replace( '/\[(.*?)\]/', ' ', $review['reviewer_name'] );
             $review['reviewer_name'] = str_replace( '&#xa0;', '', $review['reviewer_name'] );
             $review['reviewer_name'] = str_replace( ':', '', $review['reviewer_name'] );
@@ -228,19 +243,43 @@ class WooSEA_Get_Products {
 
             // Remove strange characters from review title
             $review['title'] = empty( $product_data['title'] ) ? '' : $product_data['title'];
+            // Defence in depth: the title is the product title, which was already expanded once.
+            $review['title'] = preg_replace( '/\[.*?\]/s', ' ', $review['title'] );
             $review['title'] = Sanitization::sanitize_html_content( $review['title'], $feed );
             $review['title'] = preg_replace( '/\[(.*?)\]/', ' ', $review['title'] );
             $review['title'] = str_replace( '&#xa0;', '', $review['title'] );
 
             // Remove strange charchters from review content
             $review['content'] = $review_raw->comment_content;
+            $review['content'] = preg_replace( '/\[.*?\]/s', ' ', $review['content'] );
             $review['content'] = Sanitization::sanitize_html_content( $review['content'], $feed );
             $review['content'] = preg_replace( '/\[(.*?)\]/', ' ', $review['content'] );
             $review['content'] = str_replace( '&#xa0;', '', $review['content'] );
 
+            // Image URLs for the reviewer_images element of the Google Product Review feed.
+            // WooCommerce has no review images. Add-ons fill this through the filter below.
+            $review['reviewer_images'] = array();
+
             $review['review_product_name'] = $product_data['title'];
             $review['review_url']          = $product_data['link'] . '#tab-reviews';
             $review['review_product_url']  = $product_data['link'];
+
+            /**
+             * Filter the data of one product review.
+             *
+             * Runs for every feed. Check the channel of `$feed` to limit the work to Google Product Review feeds.
+             *
+             * @since 13.6.0
+             *
+             * @param array      $review       The review data. Add image URLs to `reviewer_images`.
+             * @param WP_Comment $review_raw   The review comment.
+             * @param array      $product_data The product data.
+             * @param object     $feed         The feed object.
+             *
+             * @return array The filtered review data.
+             */
+            $review = apply_filters( 'adt_product_feed_review_data', $review, $review_raw, $product_data, $feed );
+
             array_push( $approved_reviews, $review );
         }
         $review_count   = $product->get_review_count();
@@ -278,7 +317,7 @@ class WooSEA_Get_Products {
              *
              * @since 13.4.7
              *
-             * @param array $utm The UTM code to append to the product feed
+             * @param array $utm The UTM code to append to the product feed. Spaces, & and # in the values are encoded.
              * @param object $feed The feed object
              * @param int $productId The product ID
              * @param int $parentId The parent product ID
@@ -287,7 +326,7 @@ class WooSEA_Get_Products {
             $utm = apply_filters( 'adt_product_feed_utm_code_array', $utm, $feed, $productId, $parentId, $link );
 
             foreach ( $utm as $key => $value ) {
-                $value = str_replace( ' ', '%20', $value );
+                $value = str_replace( array( ' ', '&', '#' ), array( '%20', '%26', '%23' ), $value );
                 $utm_part .= "&$key=$value";
             }
 
@@ -302,7 +341,7 @@ class WooSEA_Get_Products {
              *
              * @since 13.3.5
              *
-             * @param string $utm_part The UTM code to append to the product feed
+             * @param string $utm_part The UTM code to append to the product feed. Its key=value pairs are added to the permalink with add_query_arg(). A trailing #fragment is kept at the end of the link.
              * @param object $feed The feed object
              * @param int $productId The product ID
              * @param int $parentId The parent product ID
@@ -344,32 +383,15 @@ class WooSEA_Get_Products {
                     $list[ $value->name ] = ucfirst( $value_display );
 
                     // Adding support for the Yoast WooCommerce SEO unique identifiers
+                    // Read by key: Yoast omits the key of any value it rejects, and values may contain `";`.
                     if ( $value->name == 'wpseo_global_identifier_values' ) {
-                        $type_expl          = explode( '";', $value->type );
-                        $yoast_gtin8_value  = @explode( ':"', $type_expl[1] );
-                        $yoast_gtin12_value = @explode( ':"', $type_expl[3] );
-                        $yoast_gtin13_value = @explode( ':"', $type_expl[5] );
-                        $yoast_gtin14_value = @explode( ':"', $type_expl[7] );
-                        $yoast_isbn_value   = @explode( ':"', $type_expl[9] );
-                        $yoast_mpn_value    = @explode( ':"', $type_expl[11] );
-
-                        if ( isset( $yoast_gtin8_value[1] ) ) {
-                            $list['yoast_gtin8'] = $yoast_gtin8_value[1];
-                        }
-                        if ( isset( $yoast_gtin12_value[1] ) ) {
-                            $list['yoast_gtin12'] = $yoast_gtin12_value[1];
-                        }
-                        if ( isset( $yoast_gtin13_value[1] ) ) {
-                            $list['yoast_gtin13'] = $yoast_gtin13_value[1];
-                        }
-                        if ( isset( $yoast_gtin14_value[1] ) ) {
-                            $list['yoast_gtin14'] = $yoast_gtin14_value[1];
-                        }
-                        if ( isset( $yoast_isbn_value[1] ) ) {
-                            $list['yoast_isbn'] = $yoast_isbn_value[1];
-                        }
-                        if ( isset( $yoast_mpn_value[1] ) ) {
-                            $list['yoast_mpn'] = $yoast_mpn_value[1];
+                        $yoast_ids = Helper::safely_unserialize( $value->type );
+                        if ( is_array( $yoast_ids ) ) {
+                            foreach ( array( 'gtin8', 'gtin12', 'gtin13', 'gtin14', 'isbn', 'mpn' ) as $id_key ) {
+                                if ( isset( $yoast_ids[ $id_key ] ) && is_scalar( $yoast_ids[ $id_key ] ) && '' !== (string) $yoast_ids[ $id_key ] ) {
+                                    $list[ 'yoast_' . $id_key ] = $yoast_ids[ $id_key ];
+                                }
+                            }
                         }
                     }
 
@@ -482,13 +504,39 @@ class WooSEA_Get_Products {
      */
     public function woosea_get_installment( $feed, $productId ) {
         $installment = '';
-        $currency    = apply_filters( 'adt_product_feed_installment_currency', get_woocommerce_currency(), $feed, $productId );
+        $currency    = Sub_Attribute_Resolver::get_installment_currency( $feed, (int) $productId );
 
-        $installment_months = get_post_meta( $productId, '_woosea_installment_months', true );
-        $installment_amount = get_post_meta( $productId, '_woosea_installment_amount', true );
+        $installment_months      = get_post_meta( $productId, '_woosea_installment_months', true );
+        $installment_amount      = get_post_meta( $productId, '_woosea_installment_amount', true );
+        $installment_downpayment = get_post_meta( $productId, '_woosea_installment_downpayment', true );
 
-        if ( ! empty( $installment_amount ) ) {
+        // Normalize the amount with wc_format_decimal(), so "1,200.00" emits as "1200.00 AUD"
+        // on a store that uses "," for thousands. A value with only a "," (such as "1,200")
+        // can read as a decimal. Skip the installment when the amount is not a number.
+        $installment_amount = wc_format_decimal( $installment_amount );
+
+        if ( ! empty( $installment_amount ) && is_numeric( $installment_amount ) ) {
             $installment = $installment_months . ':' . $installment_amount . ' ' . $currency;
+
+            // Google needs the downpayment with a currency too. Normalize it the same way,
+            // and skip a value that is not a number.
+            $installment_downpayment = wc_format_decimal( $installment_downpayment );
+
+            /**
+             * Filter the installment downpayment before the currency is added.
+             *
+             * A currency integration can convert the stored amount to the feed currency.
+             *
+             * @since 13.5.9
+             *
+             * @param string       $installment_downpayment The downpayment, normalized with the store's separators.
+             * @param Product_Feed $feed                    The product feed instance.
+             * @param int          $productId               The product ID.
+             */
+            $installment_downpayment = apply_filters( 'adt_product_feed_installment_downpayment', $installment_downpayment, $feed, $productId );
+            if ( is_numeric( $installment_downpayment ) ) {
+                $installment .= ':' . $installment_downpayment . ' ' . $currency;
+            }
         }
         return $installment;
     }
@@ -1002,6 +1050,14 @@ class WooSEA_Get_Products {
                                             $link = $this->add_xml_child_with_escaped_entities( $product, 'g:additional_image_link', $v, $namespace['g'] );
                                         }
                                         // $product->$k = $v;
+                                    } elseif ( preg_match( '/^(g:[a-z_]+?)_\d+$/', $k, $repeat_match ) && in_array( $repeat_match[1], self::SUFFIXED_REPEAT_TAGS, true ) && isset( Repeatable_Attributes::get_limits( (string) $feed->channel_hash )[ $repeat_match[1] ] ) ) {
+                                        // Repeatable (#1213). This loop never strips the `_N` repeat suffix, so a
+                                        // repeat is written as a plain tag here. The first value has no
+                                        // suffix and keeps the generic path below.
+                                        $v = trim( (string) apply_filters( 'adt_product_feed_xml_attribute_value', $v, $repeat_match[1], $product, $value, $feed ) );
+                                        if ( '' !== $v ) {
+                                            $this->add_xml_child_with_escaped_entities( $product, $repeat_match[1], $v, $namespace['g'] );
+                                        }
                                     } elseif ( preg_match( '/g:product_highlight/i', $k ) ) {
                                         $this->add_xml_child_with_escaped_entities( $product, 'g:product_highlight', $v, $namespace['g'] );
                                     } elseif ( preg_match( '/g:included_destination/i', $k ) ) {
@@ -1095,6 +1151,9 @@ class WooSEA_Get_Products {
                                             $installment        = $product->addChild( $k, '', $namespace['g'] );
                                             $installment_months = $this->add_xml_child_with_escaped_entities( $installment, 'g:months', $installment_split[0], $namespace['g'] );
                                             $installment_amount = $this->add_xml_child_with_escaped_entities( $installment, 'g:amount', $installment_split[1], $namespace['g'] );
+                                            if ( ! empty( $installment_split[2] ) ) {
+                                                $this->add_xml_child_with_escaped_entities( $installment, 'g:downpayment', $installment_split[2], $namespace['g'] );
+                                            }
                                         }
                                     } elseif ( $k == 'g:subscription_cost' ) {
                                         if ( ! empty( $v ) ) {
@@ -1398,7 +1457,7 @@ class WooSEA_Get_Products {
                                                 $nodes = explode( '##', $rcv );
                                                 $nodes = str_replace( '::', '', $nodes );
 
-                                                if ( $nodes[0] == 'REVIEW_RATINGS' ) {
+                                                if ( ( $nodes[0] == 'REVIEW_RATINGS' ) || ( $nodes[0] == 'REVIEWER_IMAGE' ) ) {
                                                     // Do nothing
                                                 } elseif ( $nodes[0] == 'REVIEW_URL' ) {
                                                     $rev_url = $productz->addChild( strtolower( $nodes[0] ), htmlspecialchars( $nodes[1] ) );
@@ -1435,6 +1494,20 @@ class WooSEA_Get_Products {
                                                     $content = html_entity_decode( $nodes[1] );
                                                     $content = htmlspecialchars( $content );
                                                     $rev     = $productz->addChild( strtolower( $nodes[0] ), $content );
+                                                }
+                                            }
+
+                                            // The schema needs reviewer_images after review_url and before ratings.
+                                            foreach ( $review_comp as $rck => $rcv ) {
+                                                $nodes = explode( '##', $rcv );
+                                                $nodes = str_replace( '::', '', $nodes );
+
+                                                if ( ( $nodes[0] == 'REVIEWER_IMAGE' ) && ! empty( $nodes[1] ) ) {
+                                                    if ( ! isset( $productz->reviewer_images ) ) {
+                                                        $productz->addChild( 'reviewer_images' );
+                                                    }
+                                                    $reviewer_image = $productz->reviewer_images->addChild( 'reviewer_image' );
+                                                    $this->add_xml_child_with_escaped_entities( $reviewer_image, 'url', $nodes[1] );
                                                 }
                                             }
 
@@ -3052,8 +3125,10 @@ class WooSEA_Get_Products {
                 $v = str_replace( 'g:', '', $v );
             }
 
-            // Clean up the value
-            $v = trim( $v, "\"'" );
+            // Strip the single quotes the row builder wraps each cell in. Double
+            // quotes are part of the value: Google's text syntax quotes a group
+            // value that holds a delimiter, e.g. `Q?:"No, it does not."`.
+            $v = trim( $v, "'" );
             
             $csv_line[] = $v;
         }
@@ -3232,6 +3307,7 @@ class WooSEA_Get_Products {
      *                             existed), or something re-ordered the query away from the
      *                             ( post_date DESC, ID DESC ) order the cursor is built on.
      * @param int          $batch_size The batch size.
+     * @return array Products this batch dropped per reason, plus the 'walked' row count.
      */
     public function woosea_get_products( $feed, $offset = 0, $batch_size = 0 ) {
         if ( ! Product_Feed_Helper::is_a_product_feed( $feed ) ) {
@@ -3368,23 +3444,9 @@ class WooSEA_Get_Products {
 
         unset( $prods );
 
-        // Preview mode configuration: Query in batches until we find enough matching products
-        $is_preview_mode = false;
-        $preview_target_count = 0;
-        $preview_found_count = 0;
-        $preview_batch_size = 50;
-        $preview_max_queries = 20; // Prevent infinite loops (50 * 20 = 1000 products max)
-        $preview_query_count = 0;
-
-        if ( $feed->create_preview ) {
-            $is_preview_mode = true;
-            $preview_target_count = apply_filters( 'adt_product_feed_preview_products', 5, $feed );
-            $preview_batch_size = apply_filters( 'adt_product_feed_preview_batch_size', 50, $feed );
-            $preview_max_queries = apply_filters( 'adt_product_feed_preview_max_queries', 20, $feed );
-            $posts_per_page = $preview_batch_size;
-        } else {
-            $posts_per_page = $batch_size;
-        }
+        // Products this batch drops, per reason, for the feed's Expected vs Actual report.
+        // Every drop point below counts its reason here - see Product_Feed::EXCLUSION_REASONS.
+        $exclusion_counts = array_fill_keys( Product_Feed::EXCLUSION_REASONS, 0 );
 
         // SHIPPING ZONES IS BIG, TAKES TOO MUCH MEMORY
         $shipping_zones = $this->woosea_get_shipping_zones();
@@ -3415,15 +3477,8 @@ class WooSEA_Get_Products {
         // Only a well-formed cursor is honoured; anything else falls back to the offset
         // below, so a run already in flight when the plugin was updated still resumes
         // from where it was instead of starting over.
-        //
-        // Preview mode never seeds the cursor from the feed and never persists it back,
-        // but it is not cursor-free: the local $batch_cursor is advanced after every
-        // query below, so a multi-query preview pages its 2nd and later iterations by
-        // cursor rather than by offset. That is deliberate - it gives preview the same
-        // tie-group correctness as a real run - and it is why the ! $use_cursor offset
-        // branch stops firing once a preview goes past its first query.
         $batch_cursor = array();
-        if ( ! $is_preview_mode && Product_Data::is_valid_cursor( $feed->batch_cursor ) ) {
+        if ( Product_Data::is_valid_cursor( $feed->batch_cursor ) ) {
             $batch_cursor = array(
                 'date' => (string) $feed->batch_cursor['date'],
                 'id'   => (int) $feed->batch_cursor['id'],
@@ -3434,8 +3489,7 @@ class WooSEA_Get_Products {
         // parent and its variations can land in different batches. Seed this batch with
         // the variations the previous one collected but could not attach yet, so the
         // parent still writes a complete <variations> element when it is reached here.
-        // Preview mode pages within one request and never persists, so it starts empty.
-        if ( ! $is_preview_mode && 'skroutz' === $feed_channel['fields'] && is_array( $feed->batch_pending_variations ) ) {
+        if ( 'skroutz' === $feed_channel['fields'] && is_array( $feed->batch_pending_variations ) ) {
             foreach ( $feed->batch_pending_variations as $pending_parent_id => $pending_variations ) {
                 if ( ! is_array( $pending_variations ) || empty( $pending_variations ) ) {
                     continue;
@@ -3452,154 +3506,147 @@ class WooSEA_Get_Products {
             'ID'   => 'DESC',
         );
 
-        // Main product query loop - will iterate multiple times in preview mode if needed
-        do {
-            // Construct WP query
-            $wp_query = array(
-                'post_type'              => $post_type,
-                'posts_per_page'         => $posts_per_page,
-                'post_status'            => 'publish',
-                // A total order: post_date on its own is not unique, so ID breaks the
-                // ties and makes the row order identical for every query of the run.
-                'orderby'                => $keyset_orderby,
-                // Redundant while orderby carries its own direction, but kept so a filter
-                // that replaces orderby with a single column still sorts descending.
-                'order'                  => 'desc',
-                'fields'                 => 'ids',
-                'no_found_rows'          => true,
-                'cache_results'          => false,
-                'update_post_term_cache' => false,
-                'update_post_meta_cache' => false,
-                'suppress_filters'       => false,
-                // The feed decides its own contents, so it must not inherit the language of
-                // whatever request happens to run the batch. A batch does not always run
-                // detached: several admin-ajax actions run one in-process - feed refresh,
-                // publish, bulk refresh, and the Manage Feeds status poll, which pushes the
-                // next scheduled batch through ActionScheduler_QueueRunner - and Action
-                // Scheduler's own async runner loops back through admin-ajax as well.
-                // Polylang hooks the 'parse_query' action in both contexts, taking the
-                // language from the admin's filter (PLL_Admin) or from the preferred
-                // language (PLL_Frontend), and adds its clause to every query of the
-                // request. That silently emptied feeds whose products are in another
-                // language.
-                //
-                // Polylang leaves a query alone once the 'lang' query var is set
-                // (PLL_Query::is_already_filtered()), and an empty value adds no clause of
-                // its own, so the feed sees every language: the same result the admin gets
-                // with "Show all languages" selected. The key stays unconditional rather
-                // than gated on Polylang, because WPML is unaffected either way - it reads
-                // its own per-query override from 'wpml_lang' (WPML_Query_Parser::LANG_VAR)
-                // and only ever writes 'lang' itself, for URL language negotiation.
-                //
-                // 'suppress_filters' above cannot do this job. It gates the posts_* clause
-                // filters, not the 'parse_query' action, and turning it on would disable
-                // this query's own batch-cursor filters as well.
-                //
-                // Set before the query args filter below so the Translation Addon, which
-                // gives each feed its own language setting, still overrides this.
-                'lang'                   => '',
-                'custom_query'           => 'adt_published_products_and_variations', // Custom flag to trigger the filter
-                'post_password'          => '',
-                // Resume point for this batch. @see Product_Data::apply_batch_cursor().
-                Product_Data::BATCH_CURSOR_QUERY_ARG => $batch_cursor,
-            );
-
-            if ( $offset > 0 ) {
-                $wp_query['offset'] = $offset;
-            }
-
-            /**
-             * Filter the WP_Query arguments for getting products.
-             *
-             * @since 13.3.7
-             *
-             * @param array        $wp_query The WP_Query arguments.
-             * @param Product_Feed $feed     The product feed instance.
-             */
-            $wp_query = apply_filters( 'adt_product_feed_get_products_query_args', $wp_query, $feed );
-
-            // Exactly one pagination mechanism may be in play, and which one is not
-            // settled here: the cursor skips rows by their (post_date, ID) sort key, so
-            // it is only sound while the query really is sorted that way, and the order
-            // a query really runs with is not known until WP_Query has assembled its
-            // clauses. Product_Data::apply_batch_cursor() therefore decides from
-            // `posts_clauses_request` - the last filter before the SQL is built - and
-            // drops the LIMIT offset on the queries where it takes over. The offset set
-            // above is left in place for the queries where it does not: there is no
-            // cursor yet (first batch, or a run started before the cursor existed), or
-            // something re-ordered the query and it falls back to LIMIT/OFFSET paging.
-            Product_Data::reset_cursor_state();
-
-            $prods = new WP_Query( $wp_query );
-
-            // Which mechanism actually paged this query, as decided inside it.
-            $use_cursor = Product_Data::cursor_was_applied();
-
-            // A cursor that exists but was not used means this batch dropped back to the
-            // LIMIT/OFFSET paging the cursor replaced - because something re-ordered the
-            // query, or rebuilt its LIMIT clause into a shape the cursor cannot take over.
-            // Say so: the symptom - rows duplicated or missing around a batch boundary - is
-            // otherwise invisible, and looks identical to "no cursor yet" from the outside.
+        // Construct WP query
+        $wp_query = array(
+            'post_type'              => $post_type,
+            'posts_per_page'         => $batch_size,
+            'post_status'            => 'publish',
+            // A total order: post_date on its own is not unique, so ID breaks the
+            // ties and makes the row order identical for every query of the run.
+            'orderby'                => $keyset_orderby,
+            // Redundant while orderby carries its own direction, but kept so a filter
+            // that replaces orderby with a single column still sorts descending.
+            'order'                  => 'desc',
+            'fields'                 => 'ids',
+            'no_found_rows'          => true,
+            'cache_results'          => false,
+            'update_post_term_cache' => false,
+            'update_post_meta_cache' => false,
+            'suppress_filters'       => false,
+            // The feed decides its own contents, so it must not inherit the language of
+            // whatever request happens to run the batch. A batch does not always run
+            // detached: several admin-ajax actions run one in-process - feed refresh,
+            // publish, bulk refresh, and the Manage Feeds status poll, which pushes the
+            // next scheduled batch through ActionScheduler_QueueRunner - and Action
+            // Scheduler's own async runner loops back through admin-ajax as well.
+            // Polylang hooks the 'parse_query' action in both contexts, taking the
+            // language from the admin's filter (PLL_Admin) or from the preferred
+            // language (PLL_Frontend), and adds its clause to every query of the
+            // request. That silently emptied feeds whose products are in another
+            // language.
             //
-            // Rate-limited to one entry per feed per hour. The trigger is a filter, so it
-            // holds for every batch of the run: logging it per batch would put N-1 identical
-            // lines in front of everything else in the log. The transient outlives a single
-            // run on purpose - this describes a standing misconfiguration, not an event.
+            // Polylang leaves a query alone once the 'lang' query var is set
+            // (PLL_Query::is_already_filtered()), and an empty value adds no clause of
+            // its own, so the feed sees every language: the same result the admin gets
+            // with "Show all languages" selected. The key stays unconditional rather
+            // than gated on Polylang, because WPML is unaffected either way - it reads
+            // its own per-query override from 'wpml_lang' (WPML_Query_Parser::LANG_VAR)
+            // and only ever writes 'lang' itself, for URL language negotiation.
             //
-            // The transient rate-limits the log entry, but reading it is itself two
-            // uncached queries without a persistent object cache, and this block can run
-            // more than once per process: Action Scheduler may work through several of a
-            // feed's batches in one request, and a preview pages in a loop. One check per
-            // feed per process is enough - after the first, this process either wrote the
-            // transient or found it already set.
-            static $cursor_notice_checked = array();
+            // 'suppress_filters' above cannot do this job. It gates the posts_* clause
+            // filters, not the 'parse_query' action, and turning it on would disable
+            // this query's own batch-cursor filters as well.
+            //
+            // Set before the query args filter below so the Translation Addon, which
+            // gives each feed its own language setting, still overrides this.
+            'lang'                   => '',
+            'custom_query'           => 'adt_published_products_and_variations', // Custom flag to trigger the filter
+            'post_password'          => '',
+            // Resume point for this batch. @see Product_Data::apply_batch_cursor().
+            Product_Data::BATCH_CURSOR_QUERY_ARG => $batch_cursor,
+        );
 
-            if ( ! empty( $batch_cursor ) && ! $use_cursor && empty( $cursor_notice_checked[ $feed->id ] )
-                && 'yes' === get_option( 'adt_enable_logging', 'no' )
-            ) {
-                $cursor_notice_checked[ $feed->id ] = true;
+        if ( $offset > 0 ) {
+            $wp_query['offset'] = $offset;
+        }
 
-                $cursor_notice_key = 'adt_cursor_disabled_notice_' . $feed->id;
+        /**
+         * Filter the WP_Query arguments for getting products.
+         *
+         * @since 13.3.7
+         *
+         * @param array        $wp_query The WP_Query arguments.
+         * @param Product_Feed $feed     The product feed instance.
+         */
+        $wp_query = apply_filters( 'adt_product_feed_get_products_query_args', $wp_query, $feed );
 
-                if ( false === get_transient( $cursor_notice_key ) ) {
-                    set_transient( $cursor_notice_key, 1, HOUR_IN_SECONDS );
+        // Exactly one pagination mechanism may be in play, and which one is not
+        // settled here: the cursor skips rows by their (post_date, ID) sort key, so
+        // it is only sound while the query really is sorted that way, and the order
+        // a query really runs with is not known until WP_Query has assembled its
+        // clauses. Product_Data::apply_batch_cursor() therefore decides from
+        // `posts_clauses_request` - the last filter before the SQL is built - and
+        // drops the LIMIT offset on the queries where it takes over. The offset set
+        // above is left in place for the queries where it does not: there is no
+        // cursor yet (first batch, or a run started before the cursor existed), or
+        // something re-ordered the query and it falls back to LIMIT/OFFSET paging.
+        Product_Data::reset_cursor_state();
 
-                    $logger = new \WC_Logger();
-                    $logger->add(
-                        'Product Feed Pro by AdTribes.io',
-                        sprintf(
-                            'Batch cursor disabled for feed #%d: a filter changed the batch query so the ( post_date DESC, ID DESC ) cursor could not be applied to it, so this run falls back to LIMIT/OFFSET paging.',
-                            $feed->id
-                        ),
-                        'warning'
-                    );
-                }
+        $prods = new WP_Query( $wp_query );
+
+        // Which mechanism actually paged this query, as decided inside it.
+        $use_cursor = Product_Data::cursor_was_applied();
+
+        // A cursor that exists but was not used means this batch dropped back to the
+        // LIMIT/OFFSET paging the cursor replaced - because something re-ordered the
+        // query, or rebuilt its LIMIT clause into a shape the cursor cannot take over.
+        // Say so: the symptom - rows duplicated or missing around a batch boundary - is
+        // otherwise invisible, and looks identical to "no cursor yet" from the outside.
+        //
+        // Rate-limited to one entry per feed per hour. The trigger is a filter, so it
+        // holds for every batch of the run: logging it per batch would put N-1 identical
+        // lines in front of everything else in the log. The transient outlives a single
+        // run on purpose - this describes a standing misconfiguration, not an event.
+        //
+        // The transient rate-limits the log entry, but reading it is itself two
+        // uncached queries without a persistent object cache, and this block can run
+        // more than once per process: Action Scheduler may work through several of a
+        // feed's batches in one request. One check per feed per process is enough -
+        // after the first, this process either wrote the transient or found it already
+        // set.
+        static $cursor_notice_checked = array();
+
+        if ( ! empty( $batch_cursor ) && ! $use_cursor && empty( $cursor_notice_checked[ $feed->id ] )
+            && 'yes' === get_option( 'adt_enable_logging', 'no' )
+        ) {
+            $cursor_notice_checked[ $feed->id ] = true;
+
+            $cursor_notice_key = 'adt_cursor_disabled_notice_' . $feed->id;
+
+            if ( false === get_transient( $cursor_notice_key ) ) {
+                set_transient( $cursor_notice_key, 1, HOUR_IN_SECONDS );
+
+                $logger = new \WC_Logger();
+                $logger->add(
+                    'Product Feed Pro by AdTribes.io',
+                    sprintf(
+                        'Batch cursor disabled for feed #%d: a filter changed the batch query so the ( post_date DESC, ID DESC ) cursor could not be applied to it, so this run falls back to LIMIT/OFFSET paging.',
+                        $feed->id
+                    ),
+                    'warning'
+                );
             }
+        }
 
-            // Increment preview query counter
-            if ( $is_preview_mode ) {
-                $preview_query_count++;
-            }
+        // Prime post + meta caches for this batch's products and their candidate
+        // images so wp_get_attachment_metadata() inside the loop doesn't trigger an
+        // N+1 query against attachment postmeta.
+        if ( $image_size_validation_in_effect && ! empty( $prods->posts ) ) {
+            \AdTribes\PFP\Helpers\Image_Size_Validator::prime_caches_for_products( $prods->posts );
+        }
 
-            // Prime post + meta caches for this batch's products and their candidate
-            // images so wp_get_attachment_metadata() inside the loop doesn't trigger an
-            // N+1 query against attachment postmeta.
-            if ( $image_size_validation_in_effect && ! empty( $prods->posts ) ) {
-                \AdTribes\PFP\Helpers\Image_Size_Validator::prime_caches_for_products( $prods->posts );
-            }
+        // Last row this query walked, in query order. Reset per query so an empty
+        // result leaves the cursor where it was.
+        $batch_last_id = 0;
 
-            // Last row this query walked, in query order. Reset per query so an empty
-            // result leaves the cursor where it was.
-            $batch_last_id = 0;
-
-            /*
-             * `days_back_created` compares two calendar days, both normalised to
-             * midnight UTC. Neither the timezone object nor today's date changes
-             * while this query is walked, so both are built once here instead of
-             * once per product.
-             */
-            $utc_timezone = new DateTimeZone( 'UTC' );
-            $today_day    = new DateTime( wp_date( 'Y-m-d' ), $utc_timezone );
+        /*
+         * `days_back_created` compares two calendar days, both normalised to
+         * midnight UTC. Neither the timezone object nor today's date changes
+         * while this query is walked, so both are built once here instead of
+         * once per product.
+         */
+        $utc_timezone = new DateTimeZone( 'UTC' );
+        $today_day    = new DateTime( wp_date( 'Y-m-d' ), $utc_timezone );
 
         while ( $prods->have_posts() ) :
             $prods->the_post();
@@ -3627,6 +3674,7 @@ class WooSEA_Get_Products {
             $product    = wc_get_product( $product_id );
 
             if ( ! is_a( $product, 'WC_Product' ) ) {
+                ++$exclusion_counts['invalid_product'];
                 continue;
             }
             
@@ -3640,6 +3688,7 @@ class WooSEA_Get_Products {
             // Only products that have been sold are allowed to go through
             if ( $feed->utm_total_product_orders_lookback && $feed->utm_total_product_orders_lookback > 0 ) {
                 if ( ! in_array( $product_data['id'], $allowed_product_orders ) ) {
+                    ++$exclusion_counts['not_sold'];
                     continue;
                 }
             }
@@ -3657,6 +3706,7 @@ class WooSEA_Get_Products {
              * @return array The catalog visibility.
              */
             if ( in_array( $catalog_visibility, apply_filters( 'adt_product_feed_filter_catalog_visibility', array(), $feed ) ) ) {
+                ++$exclusion_counts['catalog_visibility'];
                 continue;
             }
 
@@ -3673,6 +3723,7 @@ class WooSEA_Get_Products {
              * @return array The catalog visibility.
              */
             if ( in_array( $catalog_visibility, apply_filters( 'adt_product_feed_filter_catalog_visibility', array(), $feed ) ) ) {
+                ++$exclusion_counts['catalog_visibility'];
                 continue;
             }
 
@@ -4017,7 +4068,28 @@ class WooSEA_Get_Products {
                 $utm_part = '';
             }
 
-            $product_data['link']             = get_permalink( $product_data['id'] ) . "$utm_part";
+            // Add the UTM parameters with add_query_arg() so the query arguments and fragment of the permalink stay intact.
+            // A filtered suffix can use "&amp;" separators or end with a fragment, as it was appended verbatim before.
+            $product_data['link'] = get_permalink( $product_data['id'] );
+            $utm_query            = is_scalar( $utm_part ) ? html_entity_decode( (string) $utm_part, ENT_QUOTES ) : '';
+            $utm_fragment         = '';
+            if ( false !== strpos( $utm_query, '#' ) ) {
+                list( $utm_query, $utm_fragment ) = explode( '#', $utm_query, 2 );
+            }
+            $utm_args = array();
+            foreach ( explode( '&', ltrim( $utm_query, '?&' ) ) as $utm_pair ) {
+                list( $utm_key, $utm_value ) = array_pad( explode( '=', $utm_pair, 2 ), 2, '' );
+                if ( '' !== $utm_key ) {
+                    $utm_args[ $utm_key ] = $utm_value;
+                }
+            }
+            if ( ! empty( $utm_args ) ) {
+                $product_data['link'] = add_query_arg( $utm_args, $product_data['link'] );
+            }
+            if ( '' !== $utm_fragment ) {
+                $product_data['link'] = strtok( $product_data['link'], '#' ) . '#' . $utm_fragment;
+            }
+
             $product_data['link_no_tracking'] = get_permalink( $product_data['id'] );
             $variable_link                    = htmlspecialchars( get_permalink( $product_data['id'] ) );
             $vlink_piece                      = explode( '?', $variable_link );
@@ -4053,7 +4125,7 @@ class WooSEA_Get_Products {
              * Therefor, we need to check the stock_status and overwrite te availability value
              */
             if ( ! is_bool( $product ) ) {
-                $stock_status = $product->get_stock_status();
+                $stock_status = Product_Feed_Helper::get_product_stock_status( $product );
             } else {
                 $stock_status = 'instock';
             }
@@ -4291,6 +4363,7 @@ class WooSEA_Get_Products {
                             $image_size_min_dimensions['height']
                         ) );
                     }
+                    ++$exclusion_counts['image_size'];
                     unset( $product_data, $xml_product );
                     continue;
                 }
@@ -5010,7 +5083,8 @@ class WooSEA_Get_Products {
              * Versioned products need a seperate approach
              * Get data for these products based on the mother products item group id
              */
-            $variation_pass = 'true';
+            $variation_pass        = 'true';
+            $variation_drop_reason = '';
 
             if ( ( $product_data['item_group_id'] > 0 ) && ( is_object( wc_get_product( $product_data['item_group_id'] ) ) ) && ( ( $product_data['product_type'] == 'variation' ) || ( $product_data['product_type'] == 'subscription_variation' ) ) ) {
                 $product_variations = new WC_Product_Variation( $product_data['id'] );
@@ -5075,7 +5149,8 @@ class WooSEA_Get_Products {
                                             array_push( $skroutz_clr_array, $skroutz_color );
                                             $variation_pass = 'true';
                                         } else {
-                                            $variation_pass = 'false';
+                                            $variation_pass        = 'false';
+                                            $variation_drop_reason = 'channel_variation';
                                         }
                                     }
                                 } else {
@@ -5118,7 +5193,8 @@ class WooSEA_Get_Products {
                             if ( ( $var_price == $lowest_price ) || ( $var_price == $variation_min_price ) || ( $product_data['system_regular_price'] == $variation_min_price ) || ( $product_data['system_net_price'] == $variation_min_price ) ) {
                                 $variation_pass = 'true';
                             } else {
-                                $variation_pass = 'false';
+                                $variation_pass        = 'false';
+                                $variation_drop_reason = 'lowest_variation';
                             }
                         }
                     }
@@ -5134,7 +5210,8 @@ class WooSEA_Get_Products {
                             if ( count( array_filter( $variations ) ) == 0 ) {
                                 $variation_pass = 'true';
                             } else {
-                                $variation_pass = 'false';
+                                $variation_pass        = 'false';
+                                $variation_drop_reason = 'default_variation';
                             }
                         }
                     }
@@ -5520,7 +5597,11 @@ class WooSEA_Get_Products {
             /**
              * Check if individual products need to be excluded
              */
-            $product_data = $this->woosea_exclude_individual( $product_data );
+            $had_product_data = ! empty( $product_data );
+            $product_data     = $this->woosea_exclude_individual( $product_data );
+            if ( $had_product_data && empty( $product_data ) ) {
+                ++$exclusion_counts['manual'];
+            }
 
             /**
              * Do final check on Skroutz out of stock sizes
@@ -5719,6 +5800,7 @@ class WooSEA_Get_Products {
 
             if ( ! in_array( $feed_channel['fields'], $allowed_channel_parents ) ) {
                 if ( ( $product->is_type( 'variable' ) ) && ( isset( $product_data['item_group_id'] ) ) ) {
+                    ++$exclusion_counts['variable_parent'];
                     $product_data = array();
                     $product_data = null;
                 }
@@ -5728,6 +5810,9 @@ class WooSEA_Get_Products {
              * Remove variation products that are not THE default variation product
              */
             if ( ( isset( $variation_pass ) ) && ( $variation_pass == 'false' ) ) {
+                if ( ! empty( $product_data ) && isset( $exclusion_counts[ $variation_drop_reason ] ) ) {
+                    ++$exclusion_counts[ $variation_drop_reason ];
+                }
                 $product_data = array();
                 $product_data = null;
             }
@@ -5758,7 +5843,12 @@ class WooSEA_Get_Products {
              * @param object $feed The feed object
              * @param object $product The product object
              */
-            $product_data = apply_filters( 'adt_get_product_data', $product_data, $feed, $product );
+            $had_product_data = ! empty( $product_data );
+            $product_data     = apply_filters( 'adt_get_product_data', $product_data, $feed, $product );
+            if ( $had_product_data && empty( $product_data ) ) {
+                ++$exclusion_counts['extension'];
+                $had_product_data = false;
+            }
 
             // Initialize before the guarded block so the variable is always defined for the Google Shopping check below.
             $categories_before_rules = null;
@@ -5775,6 +5865,10 @@ class WooSEA_Get_Products {
                 // Rules execution.
                 $rules_instance = AdTribes\PFP\Classes\Rules::instance();
                 $product_data   = $rules_instance->rules( $product_data, $feed );
+            }
+
+            if ( $had_product_data && empty( $product_data ) ) {
+                ++$exclusion_counts['filters_rules'];
             }
 
             /**
@@ -5868,6 +5962,10 @@ class WooSEA_Get_Products {
                                         foreach ( $product_data[ $attr_value['mapfrom'] ] as $key => $value ) {
                                             $review_str .= '||';
                                             foreach ( $value as $k => $v ) {
+                                                // Skip array values, such as reviewer_images: CSV and TXT rows keep their review format.
+                                                if ( is_array( $v ) ) {
+                                                    continue;
+                                                }
                                                 $review_str .= ":$v";
                                             }
                                         }
@@ -6026,15 +6124,6 @@ class WooSEA_Get_Products {
                     }
                     $attr_line  = implode( "','", $pieces_row );
                     $products[] = array( $attr_line );
-
-                    // Track preview mode product count (CSV/TXT feeds only)
-                    if ( $is_preview_mode && 'xml' !== $file_format && ! in_array( $file_format, self::STRUCTURED_PAYLOAD_FORMATS, true ) ) {
-                        $preview_found_count++;
-                        // Exit the inner while loop if we have enough CSV products
-                        if ( $preview_found_count >= $preview_target_count ) {
-                            break;
-                        }
-                    }
                 } else {
                     $attr_line = '';
                     if ( ! empty( $tmp_attributes ) ) {
@@ -6050,15 +6139,6 @@ class WooSEA_Get_Products {
                     }
                     $attr_line  = trim( $attr_line, "'" );
                     $products[] = array( $attr_line );
-
-                    // Track preview mode product count (CSV/TXT feeds only)
-                    if ( $is_preview_mode && 'xml' !== $file_format && ! in_array( $file_format, self::STRUCTURED_PAYLOAD_FORMATS, true ) ) {
-                        $preview_found_count++;
-                        // Exit the inner while loop if we have enough CSV products
-                        if ( $preview_found_count >= $preview_target_count ) {
-                            break;
-                        }
-                    }
                 }
 
                 /**
@@ -6154,6 +6234,10 @@ class WooSEA_Get_Products {
                                                         $review_str .= ":::REVIEW_PRODUCT_ID##$v";
                                                     } elseif ( $k == 'reviewer_image' ) {
                                                         $review_str .= ":::REVIEWER_IMAGE##$v";
+                                                    } elseif ( $k == 'reviewer_images' ) {
+                                                        foreach ( (array) $v as $image_url ) {
+                                                            $review_str .= ":::REVIEWER_IMAGE##$image_url";
+                                                        }
                                                     } elseif ( $k == 'review_ratings' ) {
                                                         $review_str .= ":::REVIEW_RATINGS##$v";
                                                     } elseif ( $k == 'review_id' ) {
@@ -6280,6 +6364,13 @@ class WooSEA_Get_Products {
                                                 if ( $attr_data_value !== '' ) {
                                                     $xml_product[ $attr_attribute . "_$ca_extra" ] = "$attr_value[prefix]" . $attr_data_value . "$attr_value[suffix]";
                                                 }
+                                            } elseif ( in_array( $attr_attribute, self::SUFFIXED_REPEAT_TAGS, true ) && isset( Repeatable_Attributes::get_limits( (string) $feed->channel_hash )[ $attr_attribute ] ) ) {
+                                                // Repeatable (#1213). Key by the row counter, not the source's last
+                                                // segment: video sources are not numbered like images_N, and a static
+                                                // value's mapfrom is the URL itself, which would make an invalid tag.
+                                                if ( $attr_data_value !== '' ) {
+                                                    $xml_product[ $attr_attribute . "_$ga" ] = "$attr_value[prefix]" . $attr_data_value . "$attr_value[suffix]";
+                                                }
                                             } else {
                                                 $xml_product[ $attr_attribute . "_$ca_extra" ] = "$attr_value[prefix]" . $attr_data_value . "$attr_value[suffix]";
                                             }
@@ -6369,6 +6460,7 @@ class WooSEA_Get_Products {
                     if ( $product->get_type() == 'variation' ) {
                         $product_id = $product->get_parent_id();
                         $xml_piece[ $product_id ]['skroutz_variations'][] = $xml_product;
+                        ++$exclusion_counts['nested_variation'];
                     } else {
                         // The catalogue is walked newest first, so the variations of this
                         // product are usually collected before the product row itself.
@@ -6410,7 +6502,7 @@ class WooSEA_Get_Products {
                          * channel modules can inject attributes that are not part of the
                          * merchant's field mapping (e.g. UCP `g:native_commerce`).
                          *
-                         * @since 13.6.0
+                         * @since 13.5.8
                          *
                          * @param array  $xml_product  The product data key/value array.
                          * @param array  $feed_channel The active channel configuration.
@@ -6422,66 +6514,36 @@ class WooSEA_Get_Products {
                     $xml_piece[] = $xml_product;
                 }
 
-                // Track preview mode product count (XML/JSONL feeds only)
-                if ( $is_preview_mode && ( 'xml' === $file_format || in_array( $file_format, self::STRUCTURED_PAYLOAD_FORMATS, true ) ) ) {
-                    $preview_found_count++;
-                    // Exit the inner while loop if we have enough products
-                    if ( $preview_found_count >= $preview_target_count ) {
-                        break;
-                    }
-                }
-
                 unset( $xml_product );
                 unset( $product_data );
             }
         endwhile;
 
-        // Store post count before resetting query
-        $last_query_post_count = $prods->post_count;
+        // The rows the query returned. The Expected vs Actual report compares them with
+        // products_count, so a product the query never returned is still accounted for.
+        $exclusion_counts['walked'] = ( $exclusion_counts['walked'] ?? 0 ) + $prods->post_count;
 
         wp_reset_query();
         wp_reset_postdata();
 
-            // Advance the cursor to the last row this query walked. The query itself only
-            // selected IDs, so the sort key of that one row is read here - a single read
-            // per batch, not per product.
-            //
-            // In practice this is a cache hit rather than a query: the row loop above ran
-            // wc_get_product() on this same ID, which primes WP's post cache. That is an
-            // optimisation, not a requirement - if the cache is ever cold the worst case is
-            // one extra single-row lookup per batch.
-            if ( $batch_last_id > 0 ) {
-                $batch_last_date = get_post_field( 'post_date', $batch_last_id, 'raw' );
+        // Advance the cursor to the last row this query walked. The query itself only
+        // selected IDs, so the sort key of that one row is read here - a single read
+        // per batch, not per product.
+        //
+        // In practice this is a cache hit rather than a query: the row loop above ran
+        // wc_get_product() on this same ID, which primes WP's post cache. That is an
+        // optimisation, not a requirement - if the cache is ever cold the worst case is
+        // one extra single-row lookup per batch.
+        if ( $batch_last_id > 0 ) {
+            $batch_last_date = get_post_field( 'post_date', $batch_last_id, 'raw' );
 
-                if ( ! empty( $batch_last_date ) ) {
-                    $batch_cursor = array(
-                        'date' => $batch_last_date,
-                        'id'   => $batch_last_id,
-                    );
-                }
-            }
-
-            // Keep the fallback paging moving too, so a preview whose query was re-ordered
-            // by a filter still advances over its queries instead of re-reading one window.
-            if ( ! $use_cursor ) {
-                $offset += $last_query_post_count;
-            }
-
-            // Preview mode: Check if we need to query more products
-            if ( $is_preview_mode ) {
-                // Continue querying if:
-                // 1. We haven't found enough products yet
-                // 2. We haven't exceeded max queries
-                // 3. The last query returned results (not exhausted all products)
-                $should_continue = (
-                    $preview_found_count < $preview_target_count &&
-                    $preview_query_count < $preview_max_queries &&
-                    $last_query_post_count > 0
+            if ( ! empty( $batch_last_date ) ) {
+                $batch_cursor = array(
+                    'date' => $batch_last_date,
+                    'id'   => $batch_last_id,
                 );
-            } else {
-                $should_continue = false;
             }
-        } while ( $should_continue );
+        }
 
         // Add processed products to array
         // if(get_option('woosea_duplicates')){
@@ -6535,14 +6597,11 @@ class WooSEA_Get_Products {
             unset( $products );
         }
 
-        // Hand the resume point to the next batch of this run. Preview mode pages
-        // entirely within this request, so it keeps its cursor local and never persists
-        // it onto the feed. The unattached Skroutz variations travel with it, because
-        // they are only meaningful against the batch that follows this one.
-        if ( ! $is_preview_mode ) {
-            $feed->batch_cursor             = $batch_cursor;
-            $feed->batch_pending_variations = $pending_variations;
-        }
+        // Hand the resume point to the next batch of this run. The unattached Skroutz
+        // variations travel with it, because they are only meaningful against the batch
+        // that follows this one.
+        $feed->batch_cursor             = $batch_cursor;
+        $feed->batch_pending_variations = $pending_variations;
 
         $feed->save();
 
@@ -6551,6 +6610,8 @@ class WooSEA_Get_Products {
          */
         delete_option( 'attributes_dropdown' );
         delete_option( 'channel_attributes' );
+
+        return $exclusion_counts;
     }
 
     /**
@@ -6766,6 +6827,11 @@ class WooSEA_Get_Products {
 
         if ( $match == 'true' ) {
             if ( array_key_exists( 'id', $product_data ) ) {
+                // Decode until stable so a stored entity (e.g. &amp;, or &amp;amp;) is not escaped again on output.
+                do {
+                    $prev_cat = $tmp_cat;
+                    $tmp_cat  = html_entity_decode( $tmp_cat, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+                } while ( $tmp_cat !== $prev_cat );
                 $product_data['categories'] = $tmp_cat;
             }
         } elseif ( $table_has_value ) {

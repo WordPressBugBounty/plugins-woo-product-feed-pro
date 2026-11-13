@@ -17,14 +17,14 @@ defined( 'ABSPATH' ) || exit;
  * canonicalized with JCS so an independent verifier that re-canonicalizes
  * the JSON obtains the same signing input.
  *
- * @since 13.6.0
+ * @since 13.5.8
  */
 class Jws {
 
     /**
      * ECDSA P-256 coordinate/scalar length in bytes.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @var int
      */
     const P256_PART_LENGTH = 32;
@@ -32,7 +32,7 @@ class Jws {
     /**
      * Sign a payload, returning a compact JWS.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param array|string $payload         Payload. Arrays are JCS-canonicalized; strings are signed as-is.
@@ -65,7 +65,7 @@ class Jws {
     /**
      * Verify a compact JWS.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string            $jws            Compact JWS. The payload segment may be empty (detached).
@@ -113,7 +113,7 @@ class Jws {
     /**
      * Base64url encode (RFC 4648 §5, unpadded).
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $data Bytes.
@@ -127,7 +127,7 @@ class Jws {
     /**
      * Base64url decode.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $data Base64url text.
@@ -145,7 +145,7 @@ class Jws {
     /**
      * Convert a DER-encoded ECDSA signature to the raw r||s JOSE form.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $der DER signature (ASN.1 SEQUENCE of two INTEGERs).
@@ -191,7 +191,7 @@ class Jws {
     /**
      * Convert a raw r||s JOSE signature to DER.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @param string $raw Raw signature, 64 bytes for P-256.

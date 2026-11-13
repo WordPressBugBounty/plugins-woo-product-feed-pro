@@ -339,6 +339,23 @@ class WooSEA_google_shopping { // phpcs:ignore
                     'format'      => 'required',
                     'woo_suggest' => 'item_group_id',
                 ),
+                'Item group title'                => array(
+                    'name'      => 'item_group_title',
+                    'feed_name' => 'g:item_group_title',
+                    'format'    => 'optional',
+                ),
+
+                /*
+                 * A group attribute: each `g:variant_option` holds one `g:name`
+                 * and one `g:value`, and repeats once per variant dimension, up to
+                 * 30 times. The children come from Sub_Attribute_Registry.
+                 */
+                'Variant option'                  => array(
+                    'name'       => 'variant_option',
+                    'feed_name'  => 'g:variant_option',
+                    'format'     => 'optional',
+                    'max_groups' => 30,
+                ),
             ),
             'Shopping campaigns'           => array(
                 'Ads redirect (new)'   => array(
@@ -551,9 +568,43 @@ class WooSEA_google_shopping { // phpcs:ignore
                     'format'    => 'optional',
                 ),
                 'Product highlight'                    => array(
-                    'name'      => 'product_highlight',
-                    'feed_name' => 'g:product_highlight',
+                    'name'       => 'product_highlight',
+                    'feed_name'  => 'g:product_highlight',
+                    'format'     => 'optional',
+                    // "Each product must have at least 2 and at most 100 product
+                    // highlights."
+                    'repeatable' => 100,
+                ),
+                'Document link'                        => array(
+                    'name'       => 'document_link',
+                    'feed_name'  => 'g:document_link',
+                    'format'     => 'optional',
+                    // Google accepts up to 5 PDF documents per product, submitted
+                    // by repeating the attribute.
+                    'repeatable' => 5,
+                ),
+                'Popularity rank'                      => array(
+                    'name'      => 'popularity_rank',
+                    'feed_name' => 'g:popularity_rank',
                     'format'    => 'optional',
+                ),
+
+                /*
+                 * Group attributes for AI Mode in Google Search. Their children
+                 * come from Sub_Attribute_Registry, and each one repeats as a
+                 * new group, and `max_groups` holds Google's limit of 30.
+                 */
+                'Question and answer'                  => array(
+                    'name'       => 'question_and_answer',
+                    'feed_name'  => 'g:question_and_answer',
+                    'format'     => 'optional',
+                    'max_groups' => 30,
+                ),
+                'Related product'                      => array(
+                    'name'       => 'related_product',
+                    'feed_name'  => 'g:related_product',
+                    'format'     => 'optional',
+                    'max_groups' => 30,
                 ),
                 'Return address label'                 => array(
                     'name'      => 'return_address_label',
@@ -708,9 +759,12 @@ class WooSEA_google_shopping { // phpcs:ignore
                     'format'    => 'optional',
                 ),
                 'Video link'                           => array(
-                    'name'      => 'video_link',
-                    'feed_name' => 'g:video_link',
-                    'format'    => 'optional',
+                    'name'       => 'video_link',
+                    'feed_name'  => 'g:video_link',
+                    'format'     => 'optional',
+                    // Google accepts up to 10 videos per product, submitted by
+                    // repeating the attribute (#1213).
+                    'repeatable' => 10,
                 ),
                 'Display ads ID'                       => array(
                     'name'      => 'display_ads_id',

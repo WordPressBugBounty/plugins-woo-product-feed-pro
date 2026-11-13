@@ -237,12 +237,19 @@ class Formatting {
      * Get feed status label.
      *
      * @since 13.4.1
+     * @since 13.5.9 A feed that is generating reads Processing whether or not it is active.
      * @access public
      *
      * @param Product_Feed $feed The feed object.
      * @return string
      */
     public static function get_feed_status_label( $feed ) {
+        // An inactive feed can be generating too (a duplicate is generated while Inactive).
+        // Reporting it as Inactive offers the activation toggle mid-run.
+        if ( 'processing' === $feed->status ) {
+            return __( 'Processing', 'woo-product-feed-pro' );
+        }
+
         if ( 'publish' !== $feed->post_status ) {
             return __( 'Inactive', 'woo-product-feed-pro' );
         }
@@ -250,8 +257,6 @@ class Formatting {
         switch ( $feed->status ) {
             case 'ready':
                 return __( 'Ready', 'woo-product-feed-pro' );
-            case 'processing':
-                return __( 'Processing', 'woo-product-feed-pro' );
             case 'error':
                 return __( 'Error', 'woo-product-feed-pro' );
             case 'stopped':

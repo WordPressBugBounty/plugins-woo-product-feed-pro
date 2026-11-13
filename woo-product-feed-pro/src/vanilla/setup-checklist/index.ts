@@ -1,6 +1,7 @@
 declare var jQuery: any;
 
 import './style.scss';
+import { adtDialog } from '@/helpers/dialog';
 
 /**
  * Setup checklist ("Getting Started") onboarding card behaviour.
@@ -166,7 +167,7 @@ import './style.scss';
           $wrap.find('.adt-setup-checklist__copied').removeAttr('hidden');
           $wrap.find('.adt-setup-checklist__mark').removeAttr('hidden').trigger('focus');
         },
-        () => w.alert(__('Could not copy the feed URL.', 'woo-product-feed-pro'))
+        () => adtDialog.alert(__('Could not copy the feed URL.', 'woo-product-feed-pro'))
       );
     });
 
@@ -225,7 +226,7 @@ import './style.scss';
             markStepDone($step);
           } else {
             const msg = (res && res.data) || __('Installation failed.', 'woo-product-feed-pro');
-            w.alert(String(msg));
+            adtDialog.alert(String(msg));
             $sister
               .find('.adt-setup-checklist__sister-state--installing')
               .replaceWith(
@@ -237,7 +238,7 @@ import './style.scss';
           }
         },
         () => {
-          w.alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
+          adtDialog.alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'));
           $sister
             .find('.adt-setup-checklist__sister-state--installing')
             .replaceWith(
@@ -256,8 +257,8 @@ import './style.scss';
      */
     function postChecklistUpdate(task: string, nonce: string, onSuccess: () => void, failureMessage: string) {
       post({ action: 'adt_pfp_setup_checklist_update', task, nonce }).then(
-        (res: any) => (res && res.success ? onSuccess() : w.alert(failureMessage)),
-        () => w.alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'))
+        (res: any) => (res && res.success ? onSuccess() : adtDialog.alert(failureMessage)),
+        () => adtDialog.alert(__('A network error occurred. Please try again.', 'woo-product-feed-pro'))
       );
     }
 

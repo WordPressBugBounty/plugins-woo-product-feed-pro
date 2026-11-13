@@ -21,6 +21,7 @@ import Toolbar from './components/Toolbar.vue';
 import PreviewPane from './components/PreviewPane.vue';
 import MigrationNotice from './components/common/MigrationNotice.vue';
 import { adtObj } from '@/helpers';
+import { adtDialog } from '@/helpers/dialog';
 
 const store = useFieldMappingStore();
 const { loading, error, feedAttributes, migrationRan, hasValidationErrors } = storeToRefs(store);
@@ -189,7 +190,7 @@ watch(
  * is disabled when there is nothing to fill, so this only ever asks about real
  * work.
  */
-const onAutoMap = () => {
+const onAutoMap = async () => {
   const candidates = store.autoMapCandidates;
   if (candidates === 0) {
     return;
@@ -206,8 +207,8 @@ const onAutoMap = () => {
     candidates
   );
 
-  // eslint-disable-next-line no-alert -- a bulk write needs an explicit confirmation.
-  if (!window.confirm(message)) {
+  // A bulk write needs an explicit confirmation.
+  if (!(await adtDialog.confirm(message))) {
     return;
   }
 

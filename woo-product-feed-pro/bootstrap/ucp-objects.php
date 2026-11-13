@@ -2,7 +2,7 @@
 /**
  * UCP (Universal Commerce Protocol) connector class objects instance list.
  *
- * @since   13.6.0
+ * @since   13.5.8
  * @package AdTribes\PFP
  */
 

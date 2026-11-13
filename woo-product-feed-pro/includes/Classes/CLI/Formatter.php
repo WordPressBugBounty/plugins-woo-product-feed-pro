@@ -7,7 +7,6 @@
 
 namespace AdTribes\PFP\Classes\CLI;
 
-use AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_Parquet;
 use AdTribes\PFP\Classes\Product_Feed_Attributes;
 use AdTribes\PFP\Factories\Product_Feed;
 use AdTribes\PFP\Helpers\Product_Feed_Helper;
@@ -20,24 +19,18 @@ use AdTribes\PFP\Helpers\Product_Feed_Helper;
 class Formatter {
 
     /**
-     * Supported file formats. Mirrors the $format_arr list in
-     * templates/edit-feed/tabs/general-tab.php.
+     * Supported file formats.
      *
      * `parquet` is listed only when the host can write it, so `wp adt feed create
      * --format=parquet` fails on the format argument rather than on the first batch.
      *
      * @since 13.5.4
+     * @since 13.5.9 Returns Product_Feed::get_supported_file_formats().
      *
      * @return array
      */
     public static function supported_file_formats() {
-        $formats = array( 'xml', 'csv', 'txt', 'tsv', 'jsonl', 'jsonl.gz', 'csv.gz' );
-
-        if ( Feed_Writer_Parquet::is_supported() ) {
-            $formats[] = 'parquet';
-        }
-
-        return $formats;
+        return Product_Feed::get_supported_file_formats();
     }
 
     /**

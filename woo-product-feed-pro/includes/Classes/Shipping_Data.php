@@ -30,7 +30,7 @@ class Shipping_Data extends Abstract_Class {
      * request. Without the reset, one stall would strip the method from every
      * later feed of that request with nothing in the log to explain it.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      * @var array
      */
@@ -164,7 +164,7 @@ class Shipping_Data extends Abstract_Class {
          * Filter the shipping data.
          *
          * @since 13.4.0
-         * @since 13.6.0 Added the `$package` parameter.
+         * @since 13.5.8 Added the `$package` parameter.
          *
          * @param array  $shipping The shipping data.
          * @param object $product  The product object.
@@ -533,7 +533,7 @@ class Shipping_Data extends Abstract_Class {
      * of its own, for example) is bounded only by the skip: its first call of
      * each batch can still run long.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param object $method  The shipping method object.
@@ -548,7 +548,7 @@ class Shipping_Data extends Abstract_Class {
          * is skipped for the rest of the request. Return 0 to remove the limit
          * and always calculate the rates.
          *
-         * @since 13.6.0
+         * @since 13.5.8
          *
          * @param int    $time_limit The time limit in seconds. Default 10.
          * @param object $method     The shipping method object.
@@ -643,7 +643,7 @@ class Shipping_Data extends Abstract_Class {
     /**
      * Forget the shipping methods skipped by the previous batch.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access public
      *
      * @return void
@@ -655,7 +655,7 @@ class Shipping_Data extends Abstract_Class {
     /**
      * Log a shipping method that the feed skips.
      *
-     * @since 13.6.0
+     * @since 13.5.8
      * @access private
      *
      * @param object $method  The shipping method object.
@@ -688,7 +688,7 @@ class Shipping_Data extends Abstract_Class {
      * method and package, so the signature must not change silently.
      *
      * @since 13.4.0
-     * @since 13.6.0 Documented as a public seam for integrations.
+     * @since 13.5.8 Documented as a public seam for integrations.
      * @access public
      *
      * @param object $method            The shipping method object.
@@ -814,7 +814,7 @@ class Shipping_Data extends Abstract_Class {
              * Return an empty array to drop the rate from the feed entirely.
              *
              * @since 13.3.9
-             * @since 13.6.0 An empty return value now drops the row instead of
+             * @since 13.5.8 An empty return value now drops the row instead of
              *               emitting an empty one. Callbacks that returned an
              *               empty array and relied on the row still being
              *               written must return the row unchanged instead.
