@@ -81,7 +81,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <div class="notice notice-info pfp-allow-tracking-notice">
     <p class="heading">
         <img src="<?php echo esc_url( ADT_PFP_IMAGES_URL . 'logo.svg' ); ?>" alt="Product Feed Pro for WooCommerce" />
-        <span><?php esc_html_e( 'Usage Tracking Persmission', 'woo-product-feed-pro' ); ?></span>
+        <span><?php esc_html_e( 'Usage Tracking Permission', 'woo-product-feed-pro' ); ?></span>
     </p>
     <?php echo wp_kses_post( $message ); ?>
     <p class="action-wrap">

@@ -193,6 +193,7 @@ class WooSEA_google_shopping { // phpcs:ignore
                     'name'      => 'auto_pricing_min_price',
                     'feed_name' => 'g:auto_pricing_min_price',
                     'format'    => 'optional',
+                    'suffix'    => ' {{CURRENCY}}',
                 ),
             ),
             'Product category'             => array(

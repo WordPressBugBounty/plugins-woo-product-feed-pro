@@ -74,7 +74,7 @@ class Heartbeat extends Abstract_Class {
                 'offset'        => $feed->total_products_processed,
                 'batch_size'    => $feed->batch_size,
                 'proc_perc'     => $proc_perc,
-                'last_updated'  => empty( $feed->last_updated ) ? '' : \AdTribes\PFP\Helpers\Formatting::format_date( $feed->last_updated ),
+                'last_updated'  => '' === (string) $feed->last_updated ? '' : \AdTribes\PFP\Helpers\Formatting::format_date( $feed->last_updated ),
                 'feed_url_html' => Product_Feed_Helper::get_feed_url_html( $feed ),
             );
         }
@@ -90,6 +90,7 @@ class Heartbeat extends Abstract_Class {
      * Maybe run the feed batch action schedules.
      *
      * @since 13.4.3
+     * @since 13.6.0 Claim the batch action before it runs, so 2 requests cannot run it at the same time.
      * @access private
      *
      * @param string $feed_id Feed ID.
@@ -135,7 +136,21 @@ class Heartbeat extends Abstract_Class {
 
             foreach ( $schedules as $schedule ) {
                 if ( 'pending' === $schedule['status'] ) {
-                    $as_runner->process_action( $schedule['action_id'], __( 'Product Feed: heartbeat', 'woo-product-feed-pro' ) );
+                    $action_id = (int) $schedule['action_id'];
+                    $claim_id  = $this->claim_feed_batch_action( $action_id );
+
+                    // Another request or the Action Scheduler queue runner has the action. Running it
+                    // here too would write the same batch into the feed file a second time.
+                    if ( ! $claim_id ) {
+                        break;
+                    }
+
+                    try {
+                        $as_runner->process_action( $action_id, __( 'Product Feed: heartbeat', 'woo-product-feed-pro' ) );
+                    } finally {
+                        \ActionScheduler::store()->release_claim( new \ActionScheduler_ActionClaim( $claim_id, array( $action_id ) ) );
+                    }
+
                     $this->has_run_feed_batch = true;
                     break;
                 }
@@ -144,15 +159,68 @@ class Heartbeat extends Abstract_Class {
     }
 
     /**
+     * Claim a pending feed batch action for this request.
+     *
+     * `process_action()` does not claim the action, so 2 status requests at the same time
+     * can both run it. The claim is 1 atomic update: only 1 request can change the row,
+     * and the Action Scheduler queue runner skips an action that has a claim.
+     *
+     * @since 13.6.0
+     * @access private
+     *
+     * @param int $action_id Action ID.
+     * @return int The claim ID, or 0 when the action is already claimed or no longer pending.
+     */
+    private function claim_feed_batch_action( $action_id ) {
+        global $wpdb;
+
+        $inserted = $wpdb->insert(
+            $wpdb->actionscheduler_claims,
+            array( 'date_created_gmt' => gmdate( 'Y-m-d H:i:s' ) ),
+            array( '%s' )
+        );
+        $claim_id = (int) $wpdb->insert_id;
+
+        // A failed insert can leave the ID of an earlier insert in `insert_id`.
+        if ( 1 !== $inserted || ! $claim_id ) {
+            return 0;
+        }
+
+        // Set the last attempt time, as `claim_actions()` does. Else the queue cleaner sees the claim as
+        // timed out at once, and it can unclaim the action before it runs.
+        $claimed = $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE {$wpdb->actionscheduler_actions} SET claim_id = %d, last_attempt_gmt = %s, last_attempt_local = %s
+                WHERE action_id = %d AND claim_id = 0 AND status = 'pending'",
+                $claim_id,
+                current_time( 'mysql', true ),
+                current_time( 'mysql' ),
+                $action_id
+            )
+        );
+
+        if ( 1 !== $claimed ) {
+            $wpdb->delete( $wpdb->actionscheduler_claims, array( 'claim_id' => $claim_id ), array( '%d' ) );
+            return 0;
+        }
+
+        return $claim_id;
+    }
+
+    /**
      * Query the import action schedules for a given plugin.
      *
      * @since 13.4.3
+     * @since 13.6.0 Match the exact feed ID, so feed 1 does not match the batches of feed 12.
      * @access private
      *
      * @param string $feed_id Feed ID.
      */
     private function query_feed_batch_action_schedules( $feed_id ) {
         global $wpdb;
+
+        // Action Scheduler stores the args as JSON, and offset always follows feed_id.
+        $feed_id_like = '%' . $wpdb->esc_like( '"feed_id":' . absint( $feed_id ) . ',' ) . '%';
 
         $schedules = $wpdb->get_results(
             $wpdb->prepare(
@@ -161,8 +229,8 @@ class Heartbeat extends Abstract_Class {
                 AND status='pending'
                 ORDER BY scheduled_date_gmt ASC",
                 ADT_PFP_AS_GENERATE_PRODUCT_FEED_BATCH,
-                '%' . $feed_id . '%',
-                '%' . $feed_id . '%',
+                $feed_id_like,
+                $feed_id_like,
             ),
             ARRAY_A
         );

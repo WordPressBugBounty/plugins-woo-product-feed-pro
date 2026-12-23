@@ -563,7 +563,7 @@ class Product_Feed_Attributes extends Abstract_Class {
      */
     public static function get_channel_countries() {
         $channel_countries = array();
-        $channel_configs   = include ADT_PFP_PLUGIN_DIR_PATH . 'includes/I18n/legacy_channel_statics.php';
+        $channel_configs   = Product_Feed_Helper::get_legacy_channel_statics();
 
         foreach ( $channel_configs as $key => $val ) {
             if ( 'All countries' !== $key && 'Custom Feed' !== $key ) {
@@ -585,7 +585,7 @@ class Product_Feed_Attributes extends Abstract_Class {
      */
     public static function get_channels( $country = '' ) {
         $channels        = array();
-        $channel_configs = include ADT_PFP_PLUGIN_DIR_PATH . 'includes/I18n/legacy_channel_statics.php';
+        $channel_configs = Product_Feed_Helper::get_legacy_channel_statics();
 
         // Get the generic channels.
         $channels = array_merge( $channels, $channel_configs['Custom Feed'], $channel_configs['All countries'] );
@@ -634,18 +634,12 @@ class Product_Feed_Attributes extends Abstract_Class {
                 wp_send_json_error( __( 'No channel data found.', 'woo-product-feed-pro' ) );
             }
 
-            // Check if file exists.
-            $channel_file_path = ADT_PFP_CHANNEL_CLASS_ROOT_PATH . 'class-' . $channel_data['fields'] . '.php';
-            if ( ! file_exists( $channel_file_path ) ) {
+            // The catalog helper loads a built-in channel class and also finds a channel
+            // class that an add-on defines (see `adt_product_feed_channel_statics`).
+            $channel_attributes = Product_Feed_Helper::get_channel_attribute_catalog( $channel_data['fields'] );
+            if ( empty( $channel_attributes ) ) {
                 wp_send_json_error( __( 'Channel file not found.', 'woo-product-feed-pro' ) );
             }
-
-            // Include the channel file.
-            require $channel_file_path;
-
-            $channel_class_name = 'WooSEA_' . $channel_data['fields'];
-            $channel_class      = new $channel_class_name();
-            $channel_attributes = $channel_class->get_channel_attributes();
 
             $response = array(
                 'field_options'     => $channel_attributes,

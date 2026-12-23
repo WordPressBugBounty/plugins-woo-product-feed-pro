@@ -21,6 +21,13 @@ class Marketing extends Abstract_Class {
     use Singleton_Trait;
 
     /**
+     * The capability of the marketing pages. The close handler checks the same capability.
+     *
+     * @since 13.6.0
+     */
+    const PAGE_CAPABILITY = 'manage_options';
+
+    /**
      * Marketing submenu list.
      *
      * @since 13.3.4
@@ -80,7 +87,7 @@ class Marketing extends Abstract_Class {
                 'woocommerce-marketing',
                 $submenu['title'],
                 $submenu['title'],
-                'manage_options',
+                self::PAGE_CAPABILITY,
                 $submenu['slug'],
                 array( $this, $submenu['callback'] )
             );
@@ -219,12 +226,25 @@ class Marketing extends Abstract_Class {
      * Close the marketing page.
      *
      * @since 13.3.9
+     * @since 13.6.0 Require the marketing page capability and a known plugin key.
      * @access public
      */
     public function close_marketing_page() {
         check_ajax_referer( 'pfp-admin-marketing', 'nonce' );
 
+        if ( ! current_user_can( self::PAGE_CAPABILITY ) ) {
+            wp_send_json_error( __( 'You do not have permission to close this page.', 'woo-product-feed-pro' ), 403 );
+        }
+
+        if ( empty( $this->marketing_submenus ) ) {
+            $this->init_marketing_submenus();
+        }
+
+        // The key becomes part of an option name, so only a known marketing page is accepted.
         $plugin_key = isset( $_POST['plugin_key'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin_key'] ) ) : '';
+        if ( ! array_key_exists( $plugin_key, $this->marketing_submenus ) ) {
+            wp_send_json_error( __( 'Invalid marketing page.', 'woo-product-feed-pro' ), 400 );
+        }
 
         update_option( 'pfp_' . $plugin_key . '_marketing_page_closed', 'yes', false );
 

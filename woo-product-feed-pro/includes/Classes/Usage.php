@@ -127,45 +127,8 @@ class Usage extends Abstract_Class {
         if ( 1 === $data['pfe'] ) {
             $data['pfe_version']       = defined( 'WOOCOMMERCESEA_ELITE_PLUGIN_VERSION' ) ? WOOCOMMERCESEA_ELITE_PLUGIN_VERSION : '';
             $data['pfe_license_email'] = get_site_option( ADT_PFE_ACTIVATION_EMAIL );
-            $data['pfe_license_key']   = $this->_get_license_key_status( get_site_option( ADT_PFE_LICENSE_KEY ) );
+            $data['pfe_license_key']   = Helper::get_license_key_status( get_site_option( ADT_PFE_LICENSE_KEY ) );
         }
-    }
-
-    /**
-     * Get the status of a stored licence key, without sending the key itself.
-     *
-     * A browser can autofill a saved wp-admin password into the licence key field,
-     * so the stored value must never leave the site. Only the shape of the key is
-     * checked. There is no network call.
-     *
-     * @since 13.5.9
-     * @access private
-     *
-     * @param mixed $key The stored licence key.
-     * @return string One of `empty`, `valid_format`, `crack` or `invalid`.
-     */
-    private function _get_license_key_status( $key ) {
-        $key = is_string( $key ) ? preg_replace( '/\s+/', '', $key ) : '';
-
-        if ( '' === $key ) {
-            return 'empty';
-        }
-
-        // Our keys are UUIDs. Not anchored, so extra characters around the UUID still pass.
-        if ( preg_match( '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i', $key ) ) {
-            return 'valid_format';
-        }
-
-        if (
-            preg_match( '/^[*\-]+$/', $key )
-            || preg_match( '/^X{4}(-X{4})+$/', $key )
-            || preg_match( '/bypass|nullified|weadown/i', $key )
-            || preg_match( '/^[0-9A-Z]{32}$/', $key )
-        ) {
-            return 'crack';
-        }
-
-        return 'invalid';
     }
 
     /**

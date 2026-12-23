@@ -28,6 +28,15 @@ export const generateRandomId = (length: number = 5): string => {
 };
 
 /**
+ * Check whether a feed ID is a post ID or a project hash.
+ *
+ * The pattern is the one the adtribes/v1 REST routes accept for a feed ID. Any other value could change the REST path.
+ *
+ * @param {string} id The feed ID to check.
+ */
+export const isValidFeedId = (id: string): boolean => /^[\w-]+$/.test(id);
+
+/**
  * Sets status ref of request to idle after 1 second.
  * @param {Ref<TStatusEnum>} status
  * @param {any} response

@@ -79,7 +79,7 @@ class Formatter {
         $row['utm_source']       = (string) $feed->utm_source;
         $row['utm_medium']       = (string) $feed->utm_medium;
         $row['utm_campaign']     = (string) $feed->utm_campaign;
-        $row['attributes']       = (array) $feed->attributes;
+        $row['attributes']       = (array) $feed->get_unresolved_attributes();
         $row['mappings']         = (array) $feed->mappings;
         $row['rules']            = (array) $feed->rules;
         $row['filters']          = (array) $feed->filters;
@@ -124,7 +124,7 @@ class Formatter {
 
         // Fall back to a scan across every country if no country was given.
         if ( '' === $country ) {
-            $all = include ADT_PFP_PLUGIN_DIR_PATH . 'includes/I18n/legacy_channel_statics.php';
+            $all = Product_Feed_Helper::get_legacy_channel_statics();
             foreach ( $all as $group ) {
                 foreach ( $group as $channel ) {
                     if ( isset( $channel['name'] ) && strtolower( $channel['name'] ) === $needle ) {

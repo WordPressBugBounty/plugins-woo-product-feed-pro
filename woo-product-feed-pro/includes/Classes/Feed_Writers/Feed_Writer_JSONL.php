@@ -11,6 +11,7 @@ namespace AdTribes\PFP\Classes\Feed_Writers;
 
 use AdTribes\PFP\Abstracts\Abstract_Class;
 use AdTribes\PFP\Classes\Repeatable_Attributes;
+use AdTribes\PFP\Helpers\Product_Feed_Helper;
 use AdTribes\PFP\Traits\Singleton_Trait;
 
 /**
@@ -88,9 +89,7 @@ class Feed_Writer_JSONL extends Abstract_Class {
         $external_file = $feed->get_file_url();
 
         // Check if directory exists, if not create one.
-        if ( ! file_exists( $path ) ) {
-            wp_mkdir_p( $path );
-        }
+        Product_Feed_Helper::create_feed_directory( $path );
 
         // Check if file exists and should be deleted for a fresh start.
         if ( $is_header && $feed->is_first_write_of_run() && file_exists( $local_file ) ) {

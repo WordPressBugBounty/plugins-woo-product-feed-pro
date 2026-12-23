@@ -165,5 +165,6 @@ print '<button class="button copy-product-feed-pro-debug-info" type="button" dat
 print '<button class="button download-product-feed-pro-debug-info" type="button" data-download-target="#woo-product-feed-pro-debug-info" data-filename-prefix="pfp-debug-log">' . esc_html__( 'Download log', 'woo-product-feed-pro' ) . '</button>';
 echo "<h3>{$debug_info_title}</h3>";
 print '<p>' . __( 'Copy the below text and paste to the support team when requested to help us debug any systems issues with your feeds.', 'woo-product-feed-pro' ) . '</p>';
-echo "<pre id=\"woo-product-feed-pro-debug-info\">{$debug_info_content}</pre>";
+// The report holds feed settings and product data, so it is written as text.
+echo '<pre id="woo-product-feed-pro-debug-info">' . esc_html( $debug_info_content ) . '</pre>';
 print '</div>';

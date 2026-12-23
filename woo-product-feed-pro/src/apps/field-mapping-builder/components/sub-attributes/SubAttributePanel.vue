@@ -85,6 +85,15 @@ const moveGroup = (groupIndex: number, offset: number) => {
 };
 
 const onAddFirstGroup = () => {
+  // A parent the registry knows starts from its default sub-attributes, as
+  // "Configure sub-attributes" does. A mapped row reaches this empty state without
+  // that button: a legacy-mapped `g:installment`, or a required group row that the
+  // builder pre-fills on a new feed.
+  if (registryTags.value.size > 0) {
+    store.applyRegistryDefaults(props.parentIndex);
+    return;
+  }
+
   store.addSubAttributeGroup(props.parentIndex);
   store.addSubAttribute(props.parentIndex, 0);
 };

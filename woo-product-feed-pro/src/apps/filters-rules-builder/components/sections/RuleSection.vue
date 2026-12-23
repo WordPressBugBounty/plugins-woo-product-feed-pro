@@ -11,7 +11,7 @@ import CombineFieldsSegments from '../common/CombineFieldsSegments.vue';
 import FieldMappingSelect from '../common/FieldMappingSelect.vue';
 import RuleAction from '../common/RuleAction.vue';
 import { isEliteActive, showEliteUpsellModal } from '@/helpers';
-import type { RuleActionSegment } from '../../stores/rulesStore';
+import type { RuleAction as RuleActionData, RuleActionSegment } from '../../stores/rulesStore';
 
 const store = useRulesStore();
 const { getFieldErrors } = useValidation('rules');
@@ -25,6 +25,7 @@ const ELITE_ONLY_ACTIONS: Record<string, string> = {
   exclude: 'rule_action_exclude',
   truncate: 'rule_action_truncate',
   combine_fields: 'rule_action_combine_fields',
+  prefix_suffix: 'rule_action_prefix_suffix',
 };
 const ELITE_ONLY_ACTION_KEYS = Object.keys(ELITE_ONLY_ACTIONS);
 
@@ -110,12 +111,22 @@ const updateAction = (action: any, value: string) => {
     return;
   }
 
-  // Normal action update
-  store.updateRuleAction(props.rule.id, action.id, { action: value });
+  // Normal action update. truncate and prefix_suffix share the `suffix` key, so drop
+  // the previous action's affixes instead of carrying them over to the new type.
+  const updates: Partial<RuleActionData> = { action: value };
+  if (action.action !== value) {
+    updates.prefix = undefined;
+    updates.suffix = undefined;
+  }
+  store.updateRuleAction(props.rule.id, action.id, updates);
 };
 
 const updateActionFind = (actionId: string, value: string) => {
   store.updateRuleAction(props.rule.id, actionId, { find: value });
+};
+
+const updateActionPrefix = (actionId: string, value: string) => {
+  store.updateRuleAction(props.rule.id, actionId, { prefix: value });
 };
 
 const updateActionSuffix = (actionId: string, value: string) => {
@@ -319,6 +330,24 @@ const cancelEditRuleName = () => {
                     :value="action.suffix || ''"
                     :placeholder="__('Suffix (optional, e.g., …)', 'woo-product-feed-pro')"
                     class="adt-tw-w-full adt-tw-px-2 adt-tw-py-1 adt-tw-border adt-tw-border-gray-300 adt-tw-rounded-md adt-tw-text-sm adt-tw-focus-ring-2 adt-tw-focus-ring-blue-500 adt-tw-focus-border-blue-500 adt-tw-focus-outline-none"
+                    @input="updateActionSuffix(action.id, ($event.target as HTMLInputElement).value)"
+                  />
+                </template>
+                <template v-else-if="action.action === 'prefix_suffix'">
+                  <input
+                    type="text"
+                    :value="action.prefix || ''"
+                    :placeholder="__('Prefix (e.g., $)', 'woo-product-feed-pro')"
+                    :aria-label="__('Prefix', 'woo-product-feed-pro')"
+                    :class="getActionErrorClasses('adt-tw-w-full adt-tw-px-2 adt-tw-py-1 adt-tw-mb-2 adt-tw-border adt-tw-border-gray-300 adt-tw-rounded-md adt-tw-text-sm adt-tw-focus-ring-2 adt-tw-focus-ring-blue-500 adt-tw-focus-border-blue-500 adt-tw-focus-outline-none', action.id)"
+                    @input="updateActionPrefix(action.id, ($event.target as HTMLInputElement).value)"
+                  />
+                  <input
+                    type="text"
+                    :value="action.suffix || ''"
+                    :placeholder="__('Suffix (e.g., kg)', 'woo-product-feed-pro')"
+                    :aria-label="__('Suffix', 'woo-product-feed-pro')"
+                    :class="getActionErrorClasses('adt-tw-w-full adt-tw-px-2 adt-tw-py-1 adt-tw-border adt-tw-border-gray-300 adt-tw-rounded-md adt-tw-text-sm adt-tw-focus-ring-2 adt-tw-focus-ring-blue-500 adt-tw-focus-border-blue-500 adt-tw-focus-outline-none', action.id)"
                     @input="updateActionSuffix(action.id, ($event.target as HTMLInputElement).value)"
                   />
                 </template>

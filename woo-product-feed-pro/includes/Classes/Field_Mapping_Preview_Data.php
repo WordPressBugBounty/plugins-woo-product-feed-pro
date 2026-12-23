@@ -8,6 +8,7 @@
 namespace AdTribes\PFP\Classes;
 
 use AdTribes\PFP\Factories\Product_Feed;
+use AdTribes\PFP\Helpers\Formatting;
 use AdTribes\PFP\Helpers\Product_Feed_Helper;
 use WC_Product;
 
@@ -183,6 +184,7 @@ class Field_Mapping_Preview_Data {
      * Resolve the image keys.
      *
      * @since 13.5.8
+     * @since 13.6.0 Uses the parent gallery for a variation when the parent image setting is on.
      *
      * @param WC_Product      $product The product to resolve against.
      * @param WC_Product|null $parent_product Optional. The parent to inherit from for a variation.
@@ -203,7 +205,10 @@ class Field_Mapping_Preview_Data {
             'feature_image' => $main,
         );
 
-        $gallery = $product->get_gallery_image_ids();
+        // A variation uses its own gallery, and the parent gallery when it has none or when
+        // "Use parent variable product image for variations" is on, the same as the feed.
+        $use_parent_gallery = $parent_product && 'yes' === get_option( 'adt_use_parent_variable_product_image' );
+        $gallery            = $use_parent_gallery ? array() : $product->get_gallery_image_ids();
         if ( empty( $gallery ) && $parent_product ) {
             $gallery = $parent_product->get_gallery_image_ids();
         }
@@ -231,6 +236,7 @@ class Field_Mapping_Preview_Data {
      * Resolve the taxonomy keys.
      *
      * @since 13.5.8
+     * @since 13.6.0 Decodes the category names to plain text, the same as the generated feed.
      *
      * @param WC_Product $product The product to resolve against.
      * @return array The resolved taxonomy values.
@@ -238,6 +244,8 @@ class Field_Mapping_Preview_Data {
     private static function resolve_taxonomies( WC_Product $product ) {
         $category_names = wp_get_post_terms( $product->get_id(), 'product_cat', array( 'fields' => 'names' ) );
         $category_names = is_wp_error( $category_names ) ? array() : $category_names;
+        // WordPress stores term names HTML-encoded (e.g. "&amp;"). Decode them so the preview matches the generated feed.
+        $category_names = array_map( array( Formatting::class, 'decode_term_name' ), $category_names );
 
         $tag_names = wp_get_post_terms( $product->get_id(), 'product_tag', array( 'fields' => 'names' ) );
         $tag_names = is_wp_error( $tag_names ) ? array() : $tag_names;

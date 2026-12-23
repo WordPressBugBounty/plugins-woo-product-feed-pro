@@ -32,6 +32,17 @@ class Product_Feed_Helper {
     const XML_REQUIRED_PHP_EXTENSIONS = array( 'xmlwriter', 'dom', 'simplexml' );
 
     /**
+     * Base schedules of a Product Feed Elite custom refresh interval.
+     *
+     * The Abilities API accepts only these values. `hours` runs every
+     * `schedule_hours` hours.
+     *
+     * @since 13.6.0
+     * @var string[]
+     */
+    const CUSTOM_REFRESH_SCHEDULES = array( 'hourly', 'hours', 'daily', 'twicedaily', 'weekly', 'monthly', 'yearly' );
+
+    /**
      * Check if object is a Product_Feed.
      *
      * This method is used to check if the object is a product feed.
@@ -106,6 +117,99 @@ class Product_Feed_Helper {
     }
 
     /**
+     * Get the channel list, keyed by country and then by channel key.
+     *
+     * The single reader of `includes/I18n/legacy_channel_statics.php`. Every lookup
+     * goes through here, so a channel that an add-on registers through the filter
+     * is found everywhere a built-in channel is.
+     *
+     * @since 13.6.0
+     *
+     * @return array The channel list.
+     */
+    public static function get_legacy_channel_statics(): array {
+        // The file is static, so read it once per request. The filter still runs on each call.
+        static $channel_statics = null;
+
+        if ( null === $channel_statics ) {
+            $channel_statics = include ADT_PFP_PLUGIN_DIR_PATH . 'includes/I18n/legacy_channel_statics.php';
+        }
+
+        /**
+         * Filter the channel list.
+         *
+         * An add-on registers a channel by adding an entry under a country key:
+         * `All countries`, `Custom Feed` or a country name. An entry holds
+         * `channel_hash` (the md5 of the name), `name`, `fields`, `taxonomy`,
+         * `utm_source` and `type`, like the built-in entries. `fields` is the channel
+         * key: the add-on must define the `WooSEA_{fields}` class, with a static
+         * `get_channel_attributes()`, before the channel is used. A `taxonomy` of
+         * `google_shopping` gives the channel Google's RSS XML with the `g:` namespace
+         * and the sub-attribute group writers.
+         *
+         * Register the filter on plugin load. A lookup memoizes its result for the
+         * rest of the request (see `get_channel_from_legacy_channel_hash()`).
+         *
+         * @since 13.6.0
+         *
+         * @param array $channel_statics The channel list, keyed by country and then by channel key.
+         * @return array The channel list.
+         */
+        return (array) apply_filters( 'adt_product_feed_channel_statics', $channel_statics );
+    }
+
+    /**
+     * Get the file formats that add-on channels offer on the Create Feed page.
+     *
+     * The value goes to `woosea_channel.js` as `channel_formats`. Each format must be
+     * lowercase letters, digits and dots, for example `jsonl.gz`. Other values are removed.
+     * A channel with no valid format left loses its entry, so it offers its built-in or
+     * the default formats.
+     *
+     * @since 13.6.0
+     *
+     * @return array File formats keyed by channel name.
+     */
+    public static function get_channel_file_formats(): array {
+        /**
+         * Filter the file formats a channel offers on the Create Feed page.
+         *
+         * Keyed by channel name, as `woosea_channel.js` reads the selected
+         * option's text, for example `array( 'My Channel' => array( 'xml', 'tsv' ) )`.
+         * An entry here replaces the built-in list for that channel. A channel
+         * with no entry anywhere offers the default formats.
+         *
+         * @since 13.6.0
+         *
+         * @param array $channel_formats File formats keyed by channel name.
+         * @return array File formats keyed by channel name.
+         */
+        $channel_formats = (array) apply_filters( 'adt_product_feed_channel_file_formats', array() );
+
+        foreach ( $channel_formats as $channel_name => $formats ) {
+            // `\z`, not `$`: `$` also matches before a final newline.
+            $clean = array_values(
+                array_filter(
+                    (array) $formats,
+                    static function ( $format ) {
+                        return is_string( $format ) && 1 === preg_match( '/^[a-z0-9.]+\z/', $format );
+                    }
+                )
+            );
+
+            // An empty list would leave the format dropdown with no options.
+            if ( empty( $clean ) ) {
+                unset( $channel_formats[ $channel_name ] );
+                continue;
+            }
+
+            $channel_formats[ $channel_name ] = $clean;
+        }
+
+        return $channel_formats;
+    }
+
+    /**
      * Get channel data from legacy channel hash.
      *
      * This method is used to get the channel data from the legacy channel hash.
@@ -121,8 +225,8 @@ class Product_Feed_Helper {
          * Memoized per request: the lookup re-`include`s a ~237-entry static file
          * and scans it linearly, and a single field-mapping read resolves the same
          * hash from three call sites (the REST payload, the migrator, and the
-         * sub-attribute registry). The source file is static, so the result cannot
-         * change within a request.
+         * sub-attribute registry). The source file is static and add-ons filter it
+         * on plugin load, so the result cannot change within a request.
          */
         static $resolved = array();
 
@@ -137,7 +241,7 @@ class Product_Feed_Helper {
             return $resolved[ $cache_key ];
         }
 
-        $legacy_channel_statics = include ADT_PFP_PLUGIN_DIR_PATH . 'includes/I18n/legacy_channel_statics.php';
+        $legacy_channel_statics = self::get_legacy_channel_statics();
 
         $resolved[ $cache_key ] = null;
 
@@ -1068,7 +1172,7 @@ class Product_Feed_Helper {
      * @return bool
      */
     public static function is_all_feeds_channel( $feed_channel ) {
-        $legacy_channel_statics = include ADT_PFP_PLUGIN_DIR_PATH . 'includes/I18n/legacy_channel_statics.php';
+        $legacy_channel_statics = self::get_legacy_channel_statics();
 
         $all_countries_feeds_channel = $legacy_channel_statics['All countries'];
         $custom_feeds_channel        = $legacy_channel_statics['Custom Feed'];
@@ -1098,6 +1202,83 @@ class Product_Feed_Helper {
      */
     public static function get_product_data_currency() {
         return (string) apply_filters( 'adt_product_data_currency', get_woocommerce_currency() );
+    }
+
+    /**
+     * Get the currency of a feed.
+     *
+     * A multi-currency feed shows its prices in its own currency. The currency
+     * integrations (WCML, Curcy, Aelia, FOX) return that currency from the feed
+     * settings through `adt_product_feed_shipping_cost_currency`. A feed with no
+     * integration currency gets the store currency.
+     *
+     * @since 13.6.0
+     * @access public
+     *
+     * @param Product_Feed|object $feed The feed.
+     * @return string The currency code (ISO 4217).
+     */
+    public static function get_feed_currency( $feed ) {
+        $store_currency = get_woocommerce_currency();
+        $feed_currency  = apply_filters( 'adt_product_feed_shipping_cost_currency', $store_currency, $feed );
+
+        // A callback can return an empty value, for example Curcy for a feed that
+        // has no CURCY currency set. Then use the store currency.
+        if ( ! is_string( $feed_currency ) || '' === $feed_currency ) {
+            $feed_currency = $store_currency;
+        }
+
+        /**
+         * Filter the currency that resolves `{{CURRENCY}}` placeholders in the
+         * prefix and suffix of the field mapping rows.
+         *
+         * @since 13.4.4
+         * @since 13.6.0 Runs when the feed output is made, not in the field mapping
+         *               page. Receives the feed currency and the feed.
+         *
+         * @param string              $currency The feed currency code.
+         * @param Product_Feed|object $feed     The feed.
+         */
+        return (string) apply_filters( 'adt_product_feed_currency', $feed_currency, $feed );
+    }
+
+    /**
+     * Replace the `{{CURRENCY}}` placeholder in the prefix and suffix of field mapping rows.
+     *
+     * The field mapping saves the placeholder (for example the ` {{CURRENCY}}`
+     * suffix of `g:price`), so a price follows the feed currency when the user
+     * changes it.
+     *
+     * @since 13.6.0
+     * @access public
+     *
+     * @param array               $rows The field mapping rows, each with an optional `prefix` and `suffix`.
+     * @param Product_Feed|object $feed The feed.
+     * @return array The rows, with the placeholder replaced.
+     */
+    public static function resolve_currency_placeholders( $rows, $feed ) {
+        if ( ! is_array( $rows ) ) {
+            return $rows;
+        }
+
+        $currency = null;
+
+        foreach ( $rows as $key => $row ) {
+            foreach ( array( 'prefix', 'suffix' ) as $affix ) {
+                if ( ! is_array( $row ) || ! isset( $row[ $affix ] ) || ! is_string( $row[ $affix ] ) || false === strpos( $row[ $affix ], '{{CURRENCY}}' ) ) {
+                    continue;
+                }
+
+                // Get the currency only when a row needs it: the filters run once per call.
+                if ( null === $currency ) {
+                    $currency = self::get_feed_currency( $feed );
+                }
+
+                $rows[ $key ][ $affix ] = str_replace( '{{CURRENCY}}', $currency, $row[ $affix ] );
+            }
+        }
+
+        return $rows;
     }
 
     /**
@@ -1222,6 +1403,30 @@ class Product_Feed_Helper {
         }
 
         return $parse_detail;
+    }
+
+    /**
+     * Create a feed file directory, with an empty index.php in it.
+     *
+     * Feed file names are hard to guess. The index.php stops a server that lists
+     * directory contents from showing every feed file name.
+     *
+     * @since 13.6.0
+     * @access public
+     *
+     * @param string $path The directory path.
+     * @return void
+     */
+    public static function create_feed_directory( $path ) {
+        // wp_mkdir_p() also returns true when the directory already exists.
+        if ( '' === $path || ! wp_mkdir_p( $path ) ) {
+            return;
+        }
+
+        $index_file = trailingslashit( $path ) . 'index.php';
+        if ( ! file_exists( $index_file ) ) {
+            file_put_contents( $index_file, "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+        }
     }
 
     /**

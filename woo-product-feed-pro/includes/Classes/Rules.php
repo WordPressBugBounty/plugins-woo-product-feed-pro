@@ -65,7 +65,7 @@ class Rules extends Abstract_Filters_Rules {
                 'value' => 'exclude',
                 'label' => __( 'Exclude Attribute (Elite)', 'woo-product-feed-pro' ),
             ),
-            // Truncate and Combine Fields are Elite features. Pro lists them with an
+            // Truncate, Combine Fields and Add Prefix / Suffix are Elite features. Pro lists them with an
             // `(Elite)` suffix as an upsell; Elite strips the suffix and applies them
             // (mirrors the `Set Attribute (Elite)` / `Exclude Attribute (Elite)` actions).
             array(
@@ -75,6 +75,10 @@ class Rules extends Abstract_Filters_Rules {
             array(
                 'value' => 'combine_fields',
                 'label' => __( 'Combine Fields (Elite)', 'woo-product-feed-pro' ),
+            ),
+            array(
+                'value' => 'prefix_suffix',
+                'label' => __( 'Add Prefix / Suffix (Elite)', 'woo-product-feed-pro' ),
             ),
         );
 
@@ -356,7 +360,17 @@ class Rules extends Abstract_Filters_Rules {
         $data_value = apply_filters( 'adt_pfp_rules_condition_data_value', $data_value, $attribute, $data, $feed );
 
         // Use the condition checking logic (reuse from legacy).
-        return $this->check_condition( $data_value, $condition, $value, $case_sensitive );
+        $is_met = $this->check_condition( $data_value, $condition, $value, $case_sensitive );
+
+        return $this->category_condition_is_met(
+            $is_met,
+            $condition,
+            $attribute,
+            $data,
+            function ( $slug ) use ( $condition, $value, $case_sensitive ) {
+                return $this->check_condition( $slug, $condition, $value, $case_sensitive );
+            }
+        );
     }
 
     /**

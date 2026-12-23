@@ -289,9 +289,7 @@ class Feed_Writer_Parquet extends Abstract_Class {
             $external_file = $feed->get_file_url();
             $path          = $feed->get_file_dir_path();
 
-            if ( ! file_exists( $path ) ) {
-                wp_mkdir_p( $path );
-            }
+            Product_Feed_Helper::create_feed_directory( $path );
 
             // A new run starts a new file, and with it a new schema.
             if ( $is_header && $feed->is_first_write_of_run() ) {

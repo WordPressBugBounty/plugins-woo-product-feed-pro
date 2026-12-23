@@ -1,0 +1,4 @@
+overrides:
+  # volar-service-emmet 0.0.64 (via @vue/language-server 2.x) pulls this from a git
+  # repository, which pnpm 11 blocks. Upstream moved to this registry release in 0.0.72.
+  '@emmetio/css-parser': ^0.4.1

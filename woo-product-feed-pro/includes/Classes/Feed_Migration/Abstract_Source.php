@@ -112,10 +112,10 @@ abstract class Abstract_Source {
      * @param string $name           The Product Feed Pro channel name.
      * @param string $source_channel The channel name in the source plugin, for the warning.
      * @param array  $warnings       Warnings list, passed by reference.
-     * @return array The channel data from `legacy_channel_statics.php`.
+     * @return array The channel data from the filtered channel list (`Product_Feed_Helper::get_legacy_channel_statics()`).
      */
     protected function resolve_channel( $name, $source_channel, &$warnings ) {
-        $channels = include ADT_PFP_PLUGIN_DIR_PATH . 'includes/I18n/legacy_channel_statics.php';
+        $channels = Product_Feed_Helper::get_legacy_channel_statics();
         $fallback = null;
 
         foreach ( $channels as $group ) {

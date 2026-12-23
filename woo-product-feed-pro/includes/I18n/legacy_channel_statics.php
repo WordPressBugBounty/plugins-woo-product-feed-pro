@@ -164,6 +164,14 @@ return array(
             'utm_source'   => 'Merkandi',
             'type'         => 'Marketplace',
         ),
+        'eBay (MIP)'                           => array(
+            'channel_hash' => '5e09ad621c81bc04c2fd4faaf0f646a2',
+            'name'         => 'eBay (MIP)',
+            'fields'       => 'ebay',
+            'taxonomy'     => 'none',
+            'utm_source'   => 'eBay',
+            'type'         => 'Marketplace',
+        ),
     ),
     'Custom Feed'                 => array(
         'Custom Feed' => array(

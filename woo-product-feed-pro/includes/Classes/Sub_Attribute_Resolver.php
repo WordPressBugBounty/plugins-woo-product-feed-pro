@@ -103,11 +103,46 @@ class Sub_Attribute_Resolver {
      * Pro's registry has no `g:downpayment` row. Product Feed Elite adds it to the
      * `g:installment` template through the registry filter.
      *
+     * Read through `get_currency_tags()`, which an add-on can filter (since 13.6.0).
+     *
      * @since 13.5.9
      */
     const CURRENCY_TAGS = array(
         'g:installment' => array( 'g:amount', 'g:downpayment' ),
     );
+
+    /**
+     * Get the sub-attribute tags that take an amount with a currency, per parent.
+     *
+     * Memoized for the request, because the resolver reads it once per sub-attribute
+     * row. Register the filter on plugin load.
+     *
+     * @since 13.6.0
+     *
+     * @return array Tags keyed by parent tag.
+     */
+    public static function get_currency_tags(): array {
+        static $currency_tags = null;
+
+        if ( null === $currency_tags ) {
+            /**
+             * Filter the sub-attribute tags that take an amount with a currency.
+             *
+             * A plain number resolved for one of these tags gets the installment
+             * currency, for example `99.99` becomes `99.99 AUD`. An add-on that adds an
+             * amount sub-attribute to a parent, such as a `g:total_amount` row in an
+             * installment template, adds its tag here.
+             *
+             * @since 13.6.0
+             *
+             * @param array $currency_tags Tags keyed by parent tag, e.g. `array( 'g:installment' => array( 'g:amount' ) )`.
+             * @return array Tags keyed by parent tag.
+             */
+            $currency_tags = (array) apply_filters( 'adt_sub_attribute_currency_tags', self::CURRENCY_TAGS );
+        }
+
+        return $currency_tags;
+    }
 
     /**
      * Resolve an attribute's sub-attribute template groups into concrete groups.
@@ -194,7 +229,7 @@ class Sub_Attribute_Resolver {
      * @return string The currency code, or an empty string when the parent has no amount tags.
      */
     private static function get_currency( string $parent_name, array $product_data, Product_Feed $feed ): string {
-        if ( ! isset( self::CURRENCY_TAGS[ $parent_name ] ) ) {
+        if ( ! isset( self::get_currency_tags()[ $parent_name ] ) ) {
             return '';
         }
 
@@ -443,12 +478,14 @@ class Sub_Attribute_Resolver {
      * A JSON key carries no namespace, so the JSONL shape uses the bare tag for both
      * the parent key and every child key. A tag with no prefix is returned unchanged.
      *
+     * Public since 13.6.0: `Feed_Writer_CSV` names its split group columns with it.
+     *
      * @since 13.5.8
      *
      * @param string $tag The output tag (e.g. `g:shipping`).
      * @return string The tag without its namespace prefix (e.g. `shipping`).
      */
-    private static function strip_namespace_prefix( string $tag ): string {
+    public static function strip_namespace_prefix( string $tag ): string {
         $separator = strpos( $tag, ':' );
 
         return false === $separator ? $tag : substr( $tag, $separator + 1 );
@@ -553,7 +590,7 @@ class Sub_Attribute_Resolver {
             // it. Digits and separators only, so a value with a currency is not changed.
             // Normalize with wc_format_decimal(), so "1,500.00" emits as "1500.00 AUD" on a
             // store that uses "," for thousands. A value with only a "," can read as a decimal.
-            if ( '' !== $currency && in_array( (string) $sub['tag'], self::CURRENCY_TAGS[ $parent_name ], true ) && preg_match( '/^\d[\d.,]*$/', $value ) ) {
+            if ( '' !== $currency && in_array( (string) $sub['tag'], self::get_currency_tags()[ $parent_name ], true ) && preg_match( '/^\d[\d.,]*$/', $value ) ) {
                 $value = wc_format_decimal( $value ) . ' ' . $currency;
             }
 

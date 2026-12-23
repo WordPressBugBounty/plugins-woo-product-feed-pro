@@ -70,6 +70,7 @@ class WP_Admin extends Abstract_Class {
                 'woosea_channel_params',
                 array(
                     'parquet_supported' => Feed_Writer_Parquet::is_supported() ? '1' : '0',
+                    'channel_formats'   => Product_Feed_Helper::get_channel_file_formats(),
                 )
             );
 

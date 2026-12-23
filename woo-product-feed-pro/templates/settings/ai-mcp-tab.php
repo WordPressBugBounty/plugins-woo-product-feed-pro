@@ -134,24 +134,12 @@ $endpoint     = $panel['endpoint'];
         <div class="adt-ai-mcp__who">
             <div class="adt-ai-mcp__who-title"><?php esc_html_e( 'Who can use it', 'woo-product-feed-pro' ); ?></div>
             <div class="adt-ai-mcp__who-item">
-                <span class="adt-tw-icon-[lucide--user-check]" aria-hidden="true"></span>
-                <span>
-                    <?php
-                    printf(
-                        /* translators: %s: the Shop Manager role name. */
-                        esc_html__( 'Feed abilities need the %s role or higher.', 'woo-product-feed-pro' ),
-                        '<strong>' . esc_html__( 'Shop Manager', 'woo-product-feed-pro' ) . '</strong>'
-                    );
-                    ?>
-                </span>
-            </div>
-            <div class="adt-ai-mcp__who-item">
                 <span class="adt-tw-icon-[lucide--shield]" aria-hidden="true"></span>
                 <span>
                     <?php
                     printf(
                         /* translators: %s: the Administrator role name. */
-                        esc_html__( 'Changing the Facebook Pixel or Google Ads tag needs an %s.', 'woo-product-feed-pro' ),
+                        esc_html__( 'Feed and tracking abilities need an %s.', 'woo-product-feed-pro' ),
                         '<strong>' . esc_html__( 'Administrator', 'woo-product-feed-pro' ) . '</strong>'
                     );
                     ?>

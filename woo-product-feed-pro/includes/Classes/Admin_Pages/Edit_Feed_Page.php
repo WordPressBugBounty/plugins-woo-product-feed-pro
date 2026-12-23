@@ -137,21 +137,10 @@ class Edit_Feed_Page extends Admin_Page {
                  * on demand instead.
                  */
 
-                /**
-                 * Filter the currency used to resolve `{{CURRENCY}}` placeholders
-                 * when the field mapping pre-populates the required channel rows.
-                 *
-                 * @since 13.4.4
-                 *
-                 * @param string $currency The store currency code.
-                 */
-                $store_currency = apply_filters( 'adt_product_feed_currency', get_woocommerce_currency() );
-
                 $l10n = array(
                     'restUrl'       => get_rest_url(),
                     'wpNonce'       => wp_create_nonce( 'wp_rest' ),
                     'isEliteActive' => Helper::has_paid_plugin_active(),
-                    'storeCurrency' => $store_currency,
                     'channelName'   => $channel_name,
                 );
 
@@ -586,10 +575,7 @@ class Edit_Feed_Page extends Admin_Page {
         // preserve_percent_encoded preserves URL-encoded slugs (e.g. non-Latin category slugs).
         $filters_data = Sanitization::sanitize_array(
             $filters_data,
-            array(
-                'allow_html'               => true,
-                'preserve_percent_encoded' => true,
-            )
+            Sanitization::FEED_TEXT_OPTIONS
         );
 
         $cleaned_data     = array();
@@ -781,11 +767,12 @@ class Edit_Feed_Page extends Admin_Page {
         }
 
         // Detach the whitespace-significant extension action parameters — truncate's
-        // `suffix` and combine_fields' `segments` — before the blanket sanitize_array()
-        // pass below. That pass trims every value whose key is not `prefix`/`suffix`,
-        // which would strip a static segment separator's surrounding whitespace
-        // (e.g. a " - " value → "-"). Detaching keeps these raw so they are sanitized
-        // exactly once, later, in clean_rule_actions()/clean_rule_action_segments().
+        // `suffix`, prefix_suffix's `prefix`/`suffix` and combine_fields' `segments` —
+        // before the blanket sanitize_array() pass below. That pass trims every value
+        // whose key is not `prefix`/`suffix`, which would strip a static segment
+        // separator's surrounding whitespace (e.g. a " - " value → "-"). Detaching keeps
+        // these raw so they are sanitized exactly once, later, in
+        // clean_rule_actions()/clean_rule_action_segments().
         $detached_params = array();
         foreach ( $rules_data as $rule_index => $rule ) {
             if ( ! is_array( $rule ) || ! isset( $rule['then'] ) || ! is_array( $rule['then'] ) ) {
@@ -796,9 +783,9 @@ class Edit_Feed_Page extends Admin_Page {
                     continue;
                 }
                 // `segments` genuinely needs detaching — its nested `value` key is not
-                // trim-exempt. `suffix` is trim-exempt by key name in sanitize_array()
-                // already, so it is detached only for loop symmetry, not necessity.
-                foreach ( array( 'suffix', 'segments' ) as $param ) {
+                // trim-exempt. `prefix`/`suffix` are trim-exempt by key name in
+                // sanitize_array() already, so they are detached only for loop symmetry.
+                foreach ( array( 'prefix', 'suffix', 'segments' ) as $param ) {
                     if ( isset( $action[ $param ] ) ) {
                         $detached_params[ $rule_index ][ $action_index ][ $param ] = $action[ $param ];
                         unset( $rules_data[ $rule_index ]['then'][ $action_index ][ $param ] );
@@ -811,10 +798,7 @@ class Edit_Feed_Page extends Admin_Page {
         // preserve_percent_encoded preserves URL-encoded slugs (e.g. non-Latin category slugs).
         $rules_data = Sanitization::sanitize_array(
             $rules_data,
-            array(
-                'allow_html'               => true,
-                'preserve_percent_encoded' => true,
-            )
+            Sanitization::FEED_TEXT_OPTIONS
         );
 
         // Re-attach the detached parameters (still raw) so clean_rule_actions() sees the
@@ -908,6 +892,7 @@ class Edit_Feed_Page extends Admin_Page {
      * @since 13.4.4
      * @since 13.5.7 Preserve the extension action parameters `suffix` (truncate)
      *               and `segments` (combine_fields).
+     * @since 13.6.0 Preserve the `prefix`/`suffix` parameters of prefix_suffix.
      * @param array $actions The actions to clean.
      * @param array $valid_actions Array of valid action values.
      * @return array The cleaned actions.
@@ -943,18 +928,30 @@ class Edit_Feed_Page extends Admin_Page {
                     'case_sensitive' => $case_sensitive,
                 );
 
-                // Extension action parameters: the truncate suffix string and the
-                // combine_fields segment list (type: attribute|static, value: string).
+                // Extension action parameters: the truncate suffix string, the
+                // prefix_suffix prefix/suffix strings and the combine_fields segment
+                // list (type: attribute|static, value: string).
                 // Gated per action type so switching an action in the builder doesn't
-                // carry a stale suffix/segments key along.
-                // wp_kses_post() (not sanitize_text_field()) on purpose: a suffix may
-                // legitimately start with whitespace (e.g. " read more"), which
-                // sanitize_text_field() would strip.
-                if ( 'truncate' === $action_type && isset( $action['suffix'] ) && is_string( $action['suffix'] ) ) {
-                    // wp_check_invalid_utf8() first to match the UTF-8 validity filtering
-                    // every sibling value gets via sanitize_text_field() (this value was
-                    // detached from that pass to preserve its leading/trailing whitespace).
-                    $cleaned_action['suffix'] = wp_kses_post( wp_check_invalid_utf8( $action['suffix'] ) );
+                // carry a stale prefix/suffix/segments key along.
+                // The prefix/suffix strings use the same sanitizer as the Field Mapping
+                // affixes: it keeps leading/trailing whitespace (e.g. " read more", "$ ")
+                // and runs kses only when the value holds HTML, so a plain "&" stays raw
+                // and is not saved as "&amp;" (the feed writer escapes it once).
+                $affix_params = array();
+                if ( 'truncate' === $action_type ) {
+                    $affix_params = array( 'suffix' );
+                } elseif ( 'prefix_suffix' === $action_type ) {
+                    $affix_params = array( 'prefix', 'suffix' );
+                }
+
+                foreach ( $affix_params as $param ) {
+                    if ( isset( $action[ $param ] ) && is_string( $action[ $param ] ) ) {
+                        $cleaned_action[ $param ] = Sanitization::sanitize_text_field(
+                            $action[ $param ],
+                            $param,
+                            Sanitization::FEED_TEXT_OPTIONS
+                        );
+                    }
                 }
 
                 if ( 'combine_fields' === $action_type && isset( $action['segments'] ) && is_array( $action['segments'] ) ) {
@@ -1044,10 +1041,7 @@ class Edit_Feed_Page extends Admin_Page {
         // preserve_percent_encoded keeps URL-encoded prefixes and suffixes intact.
         $feed_attributes_data = Sanitization::sanitize_array(
             $feed_attributes_data,
-            array(
-                'allow_html'               => true,
-                'preserve_percent_encoded' => true,
-            )
+            Sanitization::FEED_TEXT_OPTIONS
         );
 
         // The schema owns the enums, so the validator and the producer cannot drift.
@@ -1178,6 +1172,7 @@ class Edit_Feed_Page extends Admin_Page {
      * Process form submissions from the edit feed page.
      *
      * @since 13.4.4
+     * @since 13.6.1 Resolve the posted feed ID as a post ID or a project hash.
      * @return void
      */
     public function process_form_submission() {
@@ -1191,14 +1186,21 @@ class Edit_Feed_Page extends Admin_Page {
 
         // Get the active tab to determine which form we're processing.
         $active_tab = isset( $_POST['active_tab'] ) ? sanitize_text_field( wp_unslash( $_POST['active_tab'] ) ) : 'general';
-        $feed_id    = isset( $_POST['feed_id'] ) ? intval( $_POST['feed_id'] ) : 0;
+        $feed_id    = 0;
 
-        if ( 0 !== $feed_id ) {
-            // Existing feed - process normally.
-            $feed = Product_Feed_Helper::get_product_feed( $feed_id );
+        // The forms post the id from the page URL, which can be a post ID or a project hash. Resolve it to the feed,
+        // because intval() turns a project hash into 0 (a new feed) or into its leading digits (another feed).
+        if ( ! empty( $_POST['feed_id'] ) ) {
+            $feed = Product_Feed_Helper::get_product_feed( sanitize_text_field( wp_unslash( $_POST['feed_id'] ) ) );
             if ( ! $feed ) {
                 wp_die( esc_html__( 'Feed not found', 'woo-product-feed-pro' ) );
             }
+
+            $feed_id = $feed->id;
+        }
+
+        if ( 0 !== $feed_id ) {
+            // Existing feed - process normally.
 
             // Prevent updating feed settings while feed is processing.
             if ( 'processing' === $feed->status ) {

@@ -214,7 +214,8 @@ class Export_Import_Tools extends Abstract_Class {
                 if ( $feed instanceof Product_Feed ) {
                     $feeds_data[] = array(
                         'id'     => $feed->id,
-                        'title'  => $feed->title,
+                        // The dropdown writes the title as text, so decode the stored entities here.
+                        'title'  => wp_specialchars_decode( (string) $feed->title, ENT_QUOTES ),
                         'status' => $feed->post_status,
                     );
                 }
@@ -322,7 +323,8 @@ class Export_Import_Tools extends Abstract_Class {
 
         foreach ( $data_properties as $property ) {
             try {
-                $feed_data[ $property ] = $feed->$property;
+                // Keep the {{CURRENCY}} placeholder, so an imported feed follows its own currency.
+                $feed_data[ $property ] = 'attributes' === $property ? $feed->get_unresolved_attributes() : $feed->$property;
             } catch ( \Exception $e ) {
                 // Skip properties that don't exist or cause errors.
                 continue;

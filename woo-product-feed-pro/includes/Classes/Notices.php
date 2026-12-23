@@ -14,6 +14,7 @@ use AdTribes\PFP\Factories\Vite_App;
 use AdTribes\PFP\Factories\Admin_Notice;
 use AdTribes\PFP\Classes\Admin_Pages\Manage_Feeds_Page;
 use AdTribes\PFP\Classes\Admin_Pages\Edit_Feed_Page;
+use AdTribes\PFP\Classes\Admin_Pages\License_Page;
 use AdTribes\PFP\Factories\Product_Feed;
 use AdTribes\PFP\Updates\Version_13_5_9_Feed_File_Name_Update;
 
@@ -58,6 +59,31 @@ class Notices extends Abstract_Class {
      * @var string
      */
     const RENAMED_FEED_FILES_NOTICE_KEY = 'renamed_feed_files';
+
+    /**
+     * Key of the notice about an Elite licence key with a crack signature.
+     *
+     * @since 13.6.0
+     * @var string
+     */
+    const ELITE_UNOFFICIAL_COPY_NOTICE_KEY = 'elite_unofficial_copy';
+
+    /**
+     * Key of the notice about an Elite licence key that is not valid.
+     *
+     * @since 13.6.0
+     * @var string
+     */
+    const ELITE_INVALID_KEY_NOTICE_KEY = 'elite_invalid_license_key';
+
+    /**
+     * Prefix of the user meta that holds the time an Elite licence key notice was dismissed.
+     * The notice key is added to the end.
+     *
+     * @since 13.6.0
+     * @var string
+     */
+    const ELITE_LICENSE_KEY_NOTICE_DISMISSED_META_PREFIX = 'adt_pfp_dismissed_';
 
     /**
      * Schedule all notice crons.
@@ -552,6 +578,196 @@ class Notices extends Abstract_Class {
         }
 
         delete_option( Version_13_5_9_Feed_File_Name_Update::RENAMED_FEEDS_OPTION );
+    }
+
+    /**
+     * Display a notice when the stored Elite licence key is cracked or not valid.
+     *
+     * Only the shape of the stored key is checked. There is no network call, and no
+     * feature is blocked. A dismiss hides that notice for 30 days for the current user.
+     *
+     * @since 13.6.0
+     * @access public
+     */
+    public function display_elite_license_key_notice() {
+        // Only users who can open the License page can fix the key.
+        $capability = is_multisite() ? 'manage_sites' : 'manage_options';
+
+        if ( ! Helper::has_paid_plugin_active()
+            || ! defined( 'ADT_PFE_LICENSE_KEY' )
+            || ! current_user_can( $capability )
+            || ! Helper::is_plugin_page()
+        ) {
+            return;
+        }
+
+        // Elite saves its licence with update_site_option(), so read it the same way for multisite.
+        $status = Helper::get_license_key_status( get_site_option( ADT_PFE_LICENSE_KEY ) );
+        if ( 'crack' === $status ) {
+            $notice_key = self::ELITE_UNOFFICIAL_COPY_NOTICE_KEY;
+        } elseif ( 'invalid' === $status && ! $this->is_elite_activate_license_notice_shown() ) {
+            $notice_key = self::ELITE_INVALID_KEY_NOTICE_KEY;
+        } else {
+            return;
+        }
+
+        $dismissed_at = (int) get_user_meta( get_current_user_id(), self::ELITE_LICENSE_KEY_NOTICE_DISMISSED_META_PREFIX . $notice_key, true );
+        if ( $dismissed_at && time() - $dismissed_at < 30 * DAY_IN_SECONDS ) {
+            return;
+        }
+
+        // The tab ID must match Elite's `License_Manager::LICENSE_TAB_ID`.
+        $license_url = add_query_arg(
+            'tab',
+            'woo-product-feed-elite',
+            is_multisite() ? network_admin_url( 'admin.php?page=' . License_Page::MENU_SLUG ) : admin_url( 'admin.php?page=' . License_Page::MENU_SLUG )
+        );
+
+        $dismiss_action = array(
+            'link' => '#',
+            'type' => 'link',
+            'text' => __( 'Dismiss', 'woo-product-feed-pro' ),
+            'data' => array( 'response' => 'dismissed' ),
+        );
+
+        if ( self::ELITE_UNOFFICIAL_COPY_NOTICE_KEY === $notice_key ) {
+            $paragraphs = array(
+                __( 'The licence key on this site wasn\'t issued by AdTribes. That usually means the plugin came from a third-party download site, sometimes installed by a developer without the store owner knowing.', 'woo-product-feed-pro' ),
+                __( 'Unofficial copies can be modified, often carry hidden code, and never receive our security updates or support. Your product feeds send your catalogue to Google and other channels, so that\'s a risk worth fixing.', 'woo-product-feed-pro' ),
+                __( 'Switch to the official version and keep every feed and setting exactly as it is.', 'woo-product-feed-pro' ),
+            );
+            $title      = __( 'Your copy of Product Feed Elite isn\'t from us', 'woo-product-feed-pro' );
+            $actions    = array(
+                array(
+                    'link'        => add_query_arg(
+                        array(
+                            'utm_source'   => 'pfp',
+                            'utm_medium'   => 'admin-notice',
+                            'utm_campaign' => 'unofficial-copy',
+                            'utm_content'  => 'get-official',
+                        ),
+                        'https://adtribes.io/pricing/'
+                    ),
+                    'type'        => 'primary',
+                    'text'        => __( 'Get the official version', 'woo-product-feed-pro' ),
+                    'is_external' => true,
+                ),
+                array(
+                    'link' => $license_url,
+                    'type' => 'secondary',
+                    'text' => __( 'Already bought it? Enter your licence key', 'woo-product-feed-pro' ),
+                ),
+                $dismiss_action,
+            );
+        } else {
+            $paragraphs = array(
+                __( 'The licence key saved on this site doesn\'t match a key we issue, so this site isn\'t receiving updates or support. This can happen when a browser autofills a password into the key field, or when only part of the key was pasted.', 'woo-product-feed-pro' ),
+                __( 'Copy your key from your account page and enter it again.', 'woo-product-feed-pro' ),
+            );
+            $title      = __( 'Your Product Feed Elite licence key isn\'t valid', 'woo-product-feed-pro' );
+            $actions    = array(
+                array(
+                    'link' => $license_url,
+                    'type' => 'primary',
+                    'text' => __( 'Enter your licence key', 'woo-product-feed-pro' ),
+                ),
+                array(
+                    'link'        => add_query_arg(
+                        array(
+                            'utm_source'   => 'pfp',
+                            'utm_medium'   => 'admin-notice',
+                            'utm_campaign' => 'invalid-key',
+                            'utm_content'  => 'find-key',
+                        ),
+                        'https://adtribes.io/my-account/'
+                    ),
+                    'type'        => 'secondary',
+                    'text'        => __( 'Find my key', 'woo-product-feed-pro' ),
+                    'is_external' => true,
+                ),
+                $dismiss_action,
+            );
+        }
+
+        $message = '<p><strong>' . esc_html( $title ) . '</strong></p>';
+        foreach ( $paragraphs as $paragraph ) {
+            $message .= '<p>' . esc_html( $paragraph ) . '</p>';
+        }
+
+        $admin_notice = new Admin_Notice(
+            $message,
+            'warning',
+            true,
+            true,
+            array(
+                'notice_id' => $notice_key,
+                'class'     => 'adt-pfp-elite-license-key-notice',
+                'nonce'     => wp_create_nonce( 'adt_pfp_dismiss_notice_' . $notice_key ),
+                'actions'   => $actions,
+            )
+        );
+        $admin_notice->add_notice();
+    }
+
+    /**
+     * Store the dismiss time of an Elite licence key notice for the current user.
+     *
+     * Runs after the dismiss AJAX request has passed its nonce and capability checks.
+     *
+     * @since 13.6.0
+     * @access public
+     *
+     * @param string $notice_key Notice key.
+     */
+    public function dismiss_elite_license_key_notice( $notice_key ) {
+        if ( ! in_array( $notice_key, array( self::ELITE_UNOFFICIAL_COPY_NOTICE_KEY, self::ELITE_INVALID_KEY_NOTICE_KEY ), true ) ) {
+            return;
+        }
+
+        update_user_meta( get_current_user_id(), self::ELITE_LICENSE_KEY_NOTICE_DISMISSED_META_PREFIX . $notice_key, time() );
+    }
+
+    /**
+     * Check if Elite shows its own "activate licence" notice on this screen.
+     *
+     * The same check as Elite's `License_Manager::is_show_activate_license_notice()`.
+     * That notice has a licence key form, so the invalid licence key notice would ask
+     * for the same fix twice.
+     *
+     * @since 13.6.0
+     * @access private
+     *
+     * @return bool True when Elite shows its activate licence notice.
+     */
+    private function is_elite_activate_license_notice_shown() {
+        // On multisite, Elite shows its notice in the network admin only.
+        if ( is_multisite()
+            || ! defined( 'ADT_LICENSE_DATA' )
+            || ! defined( 'ADT_PFE_SLMW_SOFTWARE_KEY' )
+            || ! defined( 'ADT_PFE_SLMW_ACTIVATE_NOTICE_DISMISSED' )
+            || ! current_user_can( 'manage_woocommerce' )
+        ) {
+            return false;
+        }
+
+        // Like Elite, check all stored licence data when there is no Elite entry.
+        $license_data = (array) get_site_option( ADT_LICENSE_DATA, array() );
+        if ( array_key_exists( ADT_PFE_SLMW_SOFTWARE_KEY, $license_data ) ) {
+            $license_data = $license_data[ ADT_PFE_SLMW_SOFTWARE_KEY ];
+        }
+
+        if ( ! empty( $license_data ) ) {
+            return false;
+        }
+
+        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        if ( str_contains( $page, 'adt_license_settings_page' ) ) {
+            return false;
+        }
+
+        return str_contains( $page, 'woosea_elite' )
+            || str_contains( $page, 'woo-product-feed-elite' )
+            || 'yes' !== get_site_option( ADT_PFE_SLMW_ACTIVATE_NOTICE_DISMISSED );
     }
 
     /**
@@ -1064,6 +1280,8 @@ class Notices extends Abstract_Class {
         // Priority 5 puts it first. The notices script adds arrows to reach the other notices.
         add_action( 'admin_notices', array( $this, 'display_renamed_feed_files_notice' ), 5 );
         add_action( 'adt_pfp_before_dismiss_admin_notice', array( $this, 'dismiss_renamed_feed_files_notice' ) );
+        add_action( 'admin_notices', array( $this, 'display_elite_license_key_notice' ), 5 );
+        add_action( 'adt_pfp_before_dismiss_admin_notice', array( $this, 'dismiss_elite_license_key_notice' ) );
         add_action( 'admin_footer', array( $this, 'render_notification_drawer' ) );
 
         add_action( 'wp_ajax_adt_pfp_dismiss_admin_notice', array( $this, 'ajax_dismiss_admin_notice' ) );

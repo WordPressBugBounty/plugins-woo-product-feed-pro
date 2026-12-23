@@ -10,6 +10,7 @@ namespace AdTribes\PFP\Classes;
 use AdTribes\PFP\Abstracts\Abstract_Class;
 use AdTribes\PFP\Traits\Singleton_Trait;
 use AdTribes\PFP\Factories\Product_Feed;
+use AdTribes\PFP\Helpers\Helper;
 use AdTribes\PFP\Helpers\Product_Feed_Helper;
 use AdTribes\PFP\Helpers\Sanitization;
 use AdTribes\PFP\Classes\CLI\Formatter;
@@ -858,7 +859,7 @@ class Abilities extends Abstract_Class {
                         ),
                         'schedule'         => array(
                             'type'        => 'string',
-                            'enum'        => array( 'hourly', 'hours', 'daily', 'twicedaily', 'weekly', 'monthly', 'yearly' ),
+                            'enum'        => Product_Feed_Helper::CUSTOM_REFRESH_SCHEDULES,
                             'description' => __( 'For a custom interval: the base schedule.', 'woo-product-feed-pro' ),
                         ),
                         'schedule_hours'   => array(
@@ -909,29 +910,33 @@ class Abilities extends Abstract_Class {
      * Permission callback for read abilities.
      *
      * Read abilities expose admin-only store data (feed configuration, channel
-     * setup and feed file URLs), so they require the same capability as the
-     * plugin's REST endpoints and management abilities — not just `read`, which
-     * every logged-in user (including Subscribers) has.
+     * setup and feed file URLs), so they require the plugin's admin capability,
+     * the same as the feed admin pages and the plugin's REST endpoints.
      *
      * @since 13.5.6
+     * @since 13.6.0 Use the plugin's admin capability instead of `manage_woocommerce`.
      * @access public
      *
      * @return bool Whether the current user can read feed data.
      */
     public function can_read() {
-        return current_user_can( 'manage_woocommerce' );
+        return $this->can_manage_settings();
     }
 
     /**
      * Permission callback for feed-management (destructive) abilities.
      *
+     * Uses the plugin's admin capability, the same as the feed admin pages, so an
+     * ability cannot change a feed that the admin UI would not let the same user change.
+     *
      * @since 13.5.6
+     * @since 13.6.0 Use the plugin's admin capability instead of `manage_woocommerce`.
      * @access public
      *
-     * @return bool Whether the current user can manage WooCommerce.
+     * @return bool Whether the current user can manage product feeds.
      */
     public function can_manage() {
-        return current_user_can( 'manage_woocommerce' );
+        return $this->can_manage_settings();
     }
 
     /**
@@ -947,11 +952,7 @@ class Abilities extends Abstract_Class {
      * @return bool Whether the current user can manage the plugin settings.
      */
     public function can_manage_settings() {
-        /**
-         * This filter is documented in includes/Classes/Admin_Pages/Settings_Page.php
-         */
-        $capability = apply_filters( 'adt_pfp_admin_capability', 'manage_options' );
-        return current_user_can( $capability );
+        return Helper::current_user_has_admin_capability();
     }
 
     /*
@@ -1045,6 +1046,7 @@ class Abilities extends Abstract_Class {
      * Mirrors the WP-CLI `create` command and the admin create flow.
      *
      * @since 13.5.6
+     * @since 13.6.0 Sanitize the title the same way as the admin UI.
      * @access public
      *
      * @param mixed $input The ability input.
@@ -1052,7 +1054,7 @@ class Abilities extends Abstract_Class {
      */
     public function create_feed( $input = null ) {
         $data        = $this->input_array( $input );
-        $title       = isset( $data['title'] ) ? (string) $data['title'] : '';
+        $title       = isset( $data['title'] ) ? sanitize_text_field( (string) $data['title'] ) : '';
         $country     = isset( $data['country'] ) ? (string) $data['country'] : '';
         $file_format = isset( $data['file_format'] ) ? (string) $data['file_format'] : '';
 
@@ -1137,6 +1139,7 @@ class Abilities extends Abstract_Class {
      * Mirrors the WP-CLI `update` command.
      *
      * @since 13.5.6
+     * @since 13.6.0 Sanitize the title the same way as the admin UI.
      * @access public
      *
      * @param mixed $input The ability input.
@@ -1153,7 +1156,7 @@ class Abilities extends Abstract_Class {
 
         foreach ( array( 'title', 'country', 'file_format', 'refresh_interval', 'post_status' ) as $key ) {
             if ( isset( $data[ $key ] ) ) {
-                $props[ $key ] = (string) $data[ $key ];
+                $props[ $key ] = 'title' === $key ? sanitize_text_field( (string) $data[ $key ] ) : (string) $data[ $key ];
             }
         }
 
@@ -1460,7 +1463,7 @@ class Abilities extends Abstract_Class {
 
         return array(
             'feed_id'    => (int) $feed->id,
-            'attributes' => (array) $feed->attributes,
+            'attributes' => (array) $feed->get_unresolved_attributes(),
         );
     }
 
@@ -2497,7 +2500,7 @@ class Abilities extends Abstract_Class {
             }
 
             $schedule        = isset( $data['schedule'] ) ? (string) $data['schedule'] : 'daily';
-            $valid_schedules = array( 'hourly', 'hours', 'daily', 'twicedaily', 'weekly', 'monthly', 'yearly' );
+            $valid_schedules = Product_Feed_Helper::CUSTOM_REFRESH_SCHEDULES;
             if ( ! in_array( $schedule, $valid_schedules, true ) ) {
                 return new \WP_Error(
                     'adt_invalid_schedule',
@@ -2722,6 +2725,27 @@ class Abilities extends Abstract_Class {
     }
 
     /**
+     * Sanitize one text value of a filter or rule.
+     *
+     * Uses the same sanitization as the Filters & Rules tab, so an ability saves
+     * the same value that the admin UI would save.
+     *
+     * @since 13.6.0
+     * @access private
+     *
+     * @param string $value The value.
+     * @param string $key   The key of the value. The sanitization uses it to decide what to trim.
+     * @return string The sanitized value.
+     */
+    private function sanitize_filter_rule_text( $value, $key ) {
+        return Sanitization::sanitize_text_field(
+            $value,
+            $key,
+            Sanitization::FEED_TEXT_OPTIONS
+        );
+    }
+
+    /**
      * Extract and sanitize the UTM properties from an input array.
      *
      * Holds the UTM key list in a single place so the feed-edit and bulk-edit paths
@@ -2792,7 +2816,7 @@ class Abilities extends Abstract_Class {
      * @return array|\WP_Error The updated filters, or a WP_Error on failure.
      */
     private function add_filter( $feed, $data ) {
-        $attribute = isset( $data['attribute'] ) ? (string) $data['attribute'] : '';
+        $attribute = isset( $data['attribute'] ) ? $this->sanitize_filter_rule_text( (string) $data['attribute'], 'attribute' ) : '';
         if ( '' === $attribute ) {
             return new \WP_Error(
                 'adt_missing_attribute',
@@ -2823,7 +2847,7 @@ class Abilities extends Abstract_Class {
                     'data' => array(
                         'attribute'      => $attribute,
                         'condition'      => $condition,
-                        'value'          => $value,
+                        'value'          => $this->sanitize_filter_rule_text( $value, 'value' ),
                         'case_sensitive' => ! empty( $data['case_sensitive'] ),
                     ),
                 ),
@@ -2863,6 +2887,8 @@ class Abilities extends Abstract_Class {
      *               (they are valid via get_actions()/get_conditions()) but, like the
      *               pre-existing set_attribute/exclude precedent, save as silent no-ops on
      *               Pro since no handler exists for them here.
+     * @since 13.6.0 Reject prefix_suffix — its prefix/suffix parameters cannot be
+     *               expressed through this ability's flat rule shape either.
      * @access private
      *
      * @param Product_Feed $feed The feed.
@@ -2870,7 +2896,7 @@ class Abilities extends Abstract_Class {
      * @return array|\WP_Error The updated rules, or a WP_Error on failure.
      */
     private function add_rule( $feed, $data ) {
-        $if_attribute = isset( $data['attribute'] ) ? (string) $data['attribute'] : '';
+        $if_attribute = isset( $data['attribute'] ) ? $this->sanitize_filter_rule_text( (string) $data['attribute'], 'attribute' ) : '';
         if ( '' === $if_attribute ) {
             return new \WP_Error(
                 'adt_missing_attribute',
@@ -2911,11 +2937,21 @@ class Abilities extends Abstract_Class {
             );
         }
 
+        // prefix_suffix reads its own prefix/suffix keys, which this ability's rule shape
+        // cannot set — a rule created here would save but never apply.
+        if ( 'prefix_suffix' === $action_type ) {
+            return new \WP_Error(
+                'adt_unsupported_action',
+                __( 'The prefix_suffix action requires prefix and suffix settings this ability does not support. Configure it in the Filters & Rules builder instead.', 'woo-product-feed-pro' ),
+                array( 'status' => 400 )
+            );
+        }
+
         $value            = in_array( $condition, array( 'is_empty', 'is_not_empty' ), true ) ? '' : ( isset( $data['value'] ) ? (string) $data['value'] : '' );
-        $action_attribute = isset( $data['action_attribute'] ) ? (string) $data['action_attribute'] : $if_attribute;
+        $action_attribute = isset( $data['action_attribute'] ) ? $this->sanitize_filter_rule_text( (string) $data['action_attribute'], 'attribute' ) : $if_attribute;
 
         $rule = array(
-            'name' => isset( $data['name'] ) ? (string) $data['name'] : '',
+            'name' => $this->sanitize_filter_rule_text( isset( $data['name'] ) ? (string) $data['name'] : '', 'name' ),
             'if'   => array(
                 array(
                     'type'   => 'group',
@@ -2925,7 +2961,7 @@ class Abilities extends Abstract_Class {
                             'data' => array(
                                 'attribute'      => $if_attribute,
                                 'condition'      => $condition,
-                                'value'          => $value,
+                                'value'          => $this->sanitize_filter_rule_text( $value, 'value' ),
                                 'case_sensitive' => ! empty( $data['case_sensitive'] ),
                             ),
                         ),
@@ -2936,8 +2972,8 @@ class Abilities extends Abstract_Class {
                 array(
                     'attribute'      => $action_attribute,
                     'action'         => $action_type,
-                    'value'          => isset( $data['action_value'] ) ? (string) $data['action_value'] : '',
-                    'find'           => isset( $data['find'] ) ? (string) $data['find'] : '',
+                    'value'          => $this->sanitize_filter_rule_text( isset( $data['action_value'] ) ? (string) $data['action_value'] : '', 'value' ),
+                    'find'           => $this->sanitize_filter_rule_text( isset( $data['find'] ) ? (string) $data['find'] : '', 'find' ),
                     'case_sensitive' => ! empty( $data['case_sensitive'] ),
                 ),
             ),
@@ -2970,18 +3006,20 @@ class Abilities extends Abstract_Class {
         $class_name = 'WooSEA_' . $fields;
 
         if ( ! class_exists( $class_name ) ) {
-            $file = ADT_PFP_CHANNEL_CLASS_ROOT_PATH . 'class-' . $fields . '.php';
-            if ( ! file_exists( $file ) ) {
+            // The catalog helper loads a built-in channel class behind its path guard. A
+            // channel class that an add-on defines is already loaded.
+            Product_Feed_Helper::get_channel_attribute_catalog( $fields );
+
+            if ( ! class_exists( $class_name ) ) {
                 return new \WP_Error(
                     'adt_channel_spec_missing',
                     __( 'The channel definition could not be found.', 'woo-product-feed-pro' ),
                     array( 'status' => 500 )
                 );
             }
-            require_once $file;
         }
 
-        if ( ! class_exists( $class_name ) || ! method_exists( $class_name, 'get_channel_attributes' ) ) {
+        if ( ! method_exists( $class_name, 'get_channel_attributes' ) ) {
             return new \WP_Error(
                 'adt_channel_spec_missing',
                 __( 'The channel does not expose a field spec.', 'woo-product-feed-pro' ),

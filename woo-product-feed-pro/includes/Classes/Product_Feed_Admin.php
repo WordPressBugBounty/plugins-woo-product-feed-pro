@@ -223,7 +223,7 @@ class Product_Feed_Admin extends Abstract_Class {
 
         $feed_id = isset( $_POST['id'] ) ? absint( wp_unslash( $_POST['id'] ) ) : 0;
 
-        // get_product_feed() loads any post ID. Accept product feeds only.
+        // Accept product feeds only. The post type check runs before the feed loads.
         $feed = $feed_id && Product_Feed::POST_TYPE === get_post_type( $feed_id ) ? Product_Feed_Helper::get_product_feed( $feed_id ) : null;
 
         if ( ! $feed ) {
@@ -410,12 +410,17 @@ class Product_Feed_Admin extends Abstract_Class {
      * Print channel options for the channel dropdown.
      *
      * @since 13.4.2
+     * @since 13.6.0 Require the product feed capability.
      * @access public
      */
     public function ajax_print_channels() {
         $security = isset( $_REQUEST['security'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['security'] ) ) : '';
         if ( ! wp_verify_nonce( $security, 'woosea_ajax_nonce' ) ) {
             wp_send_json_error( __( 'Nonce verification failed', 'woo-product-feed-pro' ) );
+        }
+
+        if ( ! Helper::is_current_user_allowed() ) {
+            wp_send_json_error( __( 'You do not have permission to manage product feeds.', 'woo-product-feed-pro' ) );
         }
 
         $country  = sanitize_text_field( wp_unslash( $_POST['country'] ?? '' ) );

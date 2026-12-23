@@ -83,6 +83,43 @@ class Helper {
     }
 
     /**
+     * Get the status of a stored licence key from its shape only.
+     *
+     * A browser can autofill a saved wp-admin password into the licence key field,
+     * so the stored value must never leave the site. Only the shape of the key is
+     * checked. There is no network call.
+     *
+     * @since 13.6.0 Moved from the private `Usage::_get_license_key_status()` (added in 13.5.9), so the licence key notices use the same rule.
+     * @access public
+     *
+     * @param mixed $key The stored licence key.
+     * @return string One of `empty`, `valid_format`, `crack` or `invalid`.
+     */
+    public static function get_license_key_status( $key ) {
+        $key = is_string( $key ) ? preg_replace( '/\s+/', '', $key ) : '';
+
+        if ( '' === $key ) {
+            return 'empty';
+        }
+
+        // Our keys are UUIDs. Not anchored, so extra characters around the UUID still pass.
+        if ( preg_match( '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i', $key ) ) {
+            return 'valid_format';
+        }
+
+        if (
+            preg_match( '/^[*\-]+$/', $key )
+            || preg_match( '/^X{4}(-X{4})+$/', $key )
+            || preg_match( '/bypass|nullified|weadown/i', $key )
+            || preg_match( '/^[0-9A-Z]{32}$/', $key )
+        ) {
+            return 'crack';
+        }
+
+        return 'invalid';
+    }
+
+    /**
      * Utility function that determines if a plugin is installed or not.
      *
      * @since 13.3.4
@@ -112,6 +149,7 @@ class Helper {
 
         $plugin_page_slugs = array(
             '_page_woo-product-feed',
+            '_page_pfp-dashboard',
             '_page_adt-edit-feed',
             '_page_woosea_manage_settings',
             '_page_adt_license_settings_page',
@@ -409,6 +447,21 @@ class Helper {
     }
 
     /**
+     * Check if the current user has the plugin's admin capability.
+     *
+     * @since 13.6.0
+     * @access public
+     *
+     * @return bool True if the current user has the capability.
+     */
+    public static function current_user_has_admin_capability() {
+        /**
+         * This filter is documented in includes/Classes/Admin_Pages/Settings_Page.php
+         */
+        return current_user_can( apply_filters( 'adt_pfp_admin_capability', 'manage_options' ) );
+    }
+
+    /**
      * Get the URL with UTM parameters.
      *
      * @param string $url_path     URL path from main.
@@ -475,19 +528,29 @@ class Helper {
      * Generate pagination URL for the feed management page.
      *
      * @since 13.4.4
+     * @since 13.6.0 Keeps the search, sort and filters of the feeds table.
      * @access public
      *
-     * @param int $page The page number to generate the URL for.
-     * @param int $per_page The number of items per page.
+     * @param int   $page         The page number to generate the URL for.
+     * @param int   $per_page     The number of items per page.
+     * @param array $table_params Optional. The search, sort and filters from
+     *                            Manage_Feeds_Page::get_table_params().
      * @return string The URL with pagination parameters.
      */
-    public static function get_feed_pagination_url( $page, $per_page ) {
+    public static function get_feed_pagination_url( $page, $per_page, $table_params = array() ) {
         $base_url   = admin_url( 'admin.php' );
         $query_args = array(
             'page'     => 'woo-product-feed',
             'page_num' => $page,
             'per_page' => $per_page,
         );
+
+        // add_query_arg() does not encode the values, so encode the search text here.
+        foreach ( $table_params as $arg => $value ) {
+            if ( '' !== $value ) {
+                $query_args[ $arg ] = rawurlencode( $value );
+            }
+        }
 
         // Add any other query parameters from the current URL.
         // phpcs:disable WordPress.Security.NonceVerification.Recommended

@@ -47,7 +47,6 @@ jQuery(document).ready(function ($) {
     var $table = $('table.woo-product-feed-pro-table');
     var $fileformat = $table.find('tr#file select#fileformat');
 
-    var options = '';
     var channel_format = {
       'Google Remarketing - DRM': ['csv'],
       'Guenstiger.de': ['csv'],
@@ -65,6 +64,11 @@ jQuery(document).ready(function ($) {
       'OpenAI Product Feed': ['parquet', 'jsonl.gz', 'csv.gz', 'tsv.gz'],
       'Amazon': ['tsv', 'txt', 'csv'],
       'Merkandi': ['xml'],
+      'eBay (MIP)': ['csv', 'xml'],
+      // Channels an add-on registers (the adt_product_feed_channel_file_formats filter).
+      ...(typeof woosea_channel_params !== 'undefined' && woosea_channel_params.channel_formats
+        ? woosea_channel_params.channel_formats
+        : {}),
     };
     const selected_channel = $table.find('#channel_hash option:selected').text();
 
@@ -93,10 +97,11 @@ jQuery(document).ready(function ($) {
     // Get the currently selected format before replacing options
     var current_format = $fileformat.val();
 
-    for (var i = 0; i < formats.length; i++) {
-      options += '<option value="' + formats[i] + '">' + formats[i].toUpperCase() + '</option>';
-    }
-    $fileformat.html(options);
+    // Build the options as nodes: a format an add-on adds through a filter is not markup.
+    $fileformat.empty();
+    formats.forEach(function (format) {
+      $('<option>').val(String(format)).text(String(format).toUpperCase()).appendTo($fileformat);
+    });
 
     // Restore the previously selected format if it's still available
     if (formats.includes(current_format)) {

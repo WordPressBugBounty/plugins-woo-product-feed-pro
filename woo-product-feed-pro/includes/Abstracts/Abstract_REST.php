@@ -7,6 +7,7 @@
 
 namespace AdTribes\PFP\Abstracts;
 
+use AdTribes\PFP\Helpers\Helper;
 use AdTribes\PFP\Traits\Magic_Get_Trait;
 use WP_Error;
 use WP_REST_Request;
@@ -129,11 +130,12 @@ abstract class Abstract_REST extends \WP_REST_Controller {
      * @param WP_REST_Request $request Full data about the request.
      *
      * @since 13.4.3
+     * @since 13.6.0 Require the plugin's admin capability.
      * @return WP_Error|bool True if the request has read access, WP_Error object otherwise.
      */
     public function get_items_permissions_check( $request ) {
 
-        return true;
+        return $this->current_user_can_manage_feeds();
     }
 
     /**
@@ -142,11 +144,12 @@ abstract class Abstract_REST extends \WP_REST_Controller {
      * @param WP_REST_Request $request Full data about the request.
      *
      * @since 13.4.3
+     * @since 13.6.0 Require the plugin's admin capability.
      * @return WP_Error|bool True if the request has read access for the item, WP_Error object otherwise.
      */
     public function get_item_permissions_check( $request ) {
 
-        return true;
+        return $this->current_user_can_manage_feeds();
     }
 
     /**
@@ -155,11 +158,12 @@ abstract class Abstract_REST extends \WP_REST_Controller {
      * @param WP_REST_Request $request Full data about the request.
      *
      * @since 13.4.3
+     * @since 13.6.0 Require the plugin's admin capability.
      * @return WP_Error|bool True if the request has access to create items, WP_Error object otherwise.
      */
     public function create_item_permissions_check( $request ) {
 
-        return current_user_can( 'manage_woocommerce' );
+        return $this->current_user_can_manage_feeds();
     }
 
     /**
@@ -168,11 +172,12 @@ abstract class Abstract_REST extends \WP_REST_Controller {
      * @param WP_REST_Request $request Full data about the request.
      *
      * @since 13.4.3
+     * @since 13.6.0 Require the plugin's admin capability.
      * @return WP_Error|bool True if the request has access to update the item, WP_Error object otherwise.
      */
     public function update_item_permissions_check( $request ) {
 
-        return current_user_can( 'manage_woocommerce' );
+        return $this->current_user_can_manage_feeds();
     }
 
     /**
@@ -181,10 +186,25 @@ abstract class Abstract_REST extends \WP_REST_Controller {
      * @param WP_REST_Request $request Full data about the request.
      *
      * @since 13.4.3
+     * @since 13.6.0 Require the plugin's admin capability.
      * @return WP_Error|bool True if the request has access to delete the item, WP_Error object otherwise.
      */
     public function delete_item_permissions_check( $request ) {
 
-        return current_user_can( 'manage_woocommerce' );
+        return $this->current_user_can_manage_feeds();
+    }
+
+    /**
+     * Check if the current user can manage product feeds.
+     *
+     * The feed routes use the plugin's admin capability, the same capability as the
+     * feed post type and the feed admin pages. A route is never public by default.
+     *
+     * @since 13.6.0
+     *
+     * @return bool True if the current user can manage product feeds.
+     */
+    protected function current_user_can_manage_feeds() {
+        return Helper::current_user_has_admin_capability();
     }
 }

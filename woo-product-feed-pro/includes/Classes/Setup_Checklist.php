@@ -13,6 +13,7 @@ use AdTribes\PFP\Helpers\Helper;
 use AdTribes\PFP\Helpers\Product_Feed_Helper;
 use AdTribes\PFP\Factories\Product_Feed;
 use AdTribes\PFP\Factories\Product_Feed_Query;
+use AdTribes\PFP\Factories\Vite_App;
 use AdTribes\PFP\Classes\Plugin_Installer;
 
 /**
@@ -520,6 +521,27 @@ class Setup_Checklist extends Abstract_Class {
     }
 
     /**
+     * Enqueue the checklist script and style when the card or the restore link renders.
+     *
+     * @since 13.6.0
+     * @return void
+     */
+    public function enqueue() {
+        if ( ! $this->should_enqueue() ) {
+            return;
+        }
+
+        $app = new Vite_App(
+            'adt-setup-checklist-script',
+            'src/vanilla/setup-checklist/index.ts',
+            array( 'jquery', 'wp-i18n' ),
+            Helper::vite_app_common_l10n( $this->get_l10n() ),
+            'adtSetupChecklist'
+        );
+        $app->enqueue();
+    }
+
+    /**
      * Render the "Show setup checklist" restore button next to the page title.
      *
      * @since 13.5.7
@@ -638,6 +660,9 @@ class Setup_Checklist extends Abstract_Class {
     public function run() {
         add_action( 'adt_pfp_manage_feeds_before_title', array( $this, 'render' ) );
         add_action( 'adt_pfp_manage_feeds_after_title', array( $this, 'render_restore_link' ) );
+        // The Product Feed menu opens the Dashboard, so a new install sees the checklist there too.
+        add_action( 'adt_pfp_dashboard_before_title', array( $this, 'render' ) );
+        add_action( 'adt_pfp_dashboard_after_title', array( $this, 'render_restore_link' ) );
         add_action( 'wp_ajax_adt_pfp_setup_checklist_update', array( $this, 'ajax_update' ) );
     }
 }

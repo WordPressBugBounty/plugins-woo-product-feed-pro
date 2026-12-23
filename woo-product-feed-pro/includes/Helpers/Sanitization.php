@@ -17,6 +17,19 @@ use AdTribes\PFP\Factories\Product_Feed;
 class Sanitization {
 
     /**
+     * The sanitization options for feed text values: filter and rule values, and field mapping prefixes and suffixes.
+     *
+     * The values keep HTML and URL-encoded text. The Edit Feed page and the abilities use these options,
+     * so that both save the same value.
+     *
+     * @since 13.6.0
+     */
+    const FEED_TEXT_OPTIONS = array(
+        'allow_html'               => true,
+        'preserve_percent_encoded' => true,
+    );
+
+    /**
      * Sanitize HTML.
      *
      * @since 13.4.5

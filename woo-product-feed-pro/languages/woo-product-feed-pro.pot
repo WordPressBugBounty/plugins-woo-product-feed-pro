@@ -2,14 +2,14 @@
 # This file is distributed under the GPL3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Product Feed PRO for WooCommerce 13.5.9\n"
+"Project-Id-Version: Product Feed PRO for WooCommerce 13.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/woo-product-feed-pro\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-12T10:50:07+00:00\n"
+"POT-Creation-Date: 2026-12-23T07:23:19+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: woo-product-feed-pro\n"
@@ -42,42 +42,42 @@ msgstr ""
 #: bootstrap-old.php:38
 #: bootstrap-old.php:159
 #: bootstrap-old.php:193
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1890
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1892
 #: includes/Classes/Export_Import_Tools.php:73
 #: includes/Classes/Feed_Migration.php:287
 #: includes/Classes/Google_Product_Taxonomy_Fetcher.php:197
-#: includes/Classes/Usage.php:955
-#: includes/Classes/Usage.php:985
-#: includes/Classes/WP_Admin.php:366
-#: includes/Classes/WP_Admin.php:571
-#: includes/Classes/WP_Admin.php:599
-#: includes/Classes/WP_Admin.php:620
-#: includes/Classes/WP_Admin.php:711
-#: includes/Classes/WP_Admin.php:834
+#: includes/Classes/Usage.php:918
+#: includes/Classes/Usage.php:948
+#: includes/Classes/WP_Admin.php:367
+#: includes/Classes/WP_Admin.php:572
+#: includes/Classes/WP_Admin.php:600
+#: includes/Classes/WP_Admin.php:621
+#: includes/Classes/WP_Admin.php:712
+#: includes/Classes/WP_Admin.php:835
 msgid "You do not have permission to perform this action."
 msgstr ""
 
 #: bootstrap-old.php:43
 #: bootstrap-old.php:164
 #: bootstrap-old.php:198
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1740
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1742
 #: includes/Classes/Heartbeat.php:45
-#: includes/Classes/Heartbeat.php:183
+#: includes/Classes/Heartbeat.php:251
 #: includes/Classes/Product_Feed_Admin.php:41
 #: includes/Classes/Product_Feed_Admin.php:92
 #: includes/Classes/Product_Feed_Admin.php:350
 #: includes/Classes/Product_Feed_Admin.php:386
-#: includes/Classes/Product_Feed_Admin.php:438
-#: includes/Classes/Usage.php:959
-#: includes/Classes/Usage.php:989
-#: includes/Classes/WP_Admin.php:371
-#: includes/Classes/WP_Admin.php:575
-#: includes/Classes/WP_Admin.php:603
-#: includes/Classes/WP_Admin.php:624
-#: includes/Classes/WP_Admin.php:715
-#: includes/Classes/WP_Admin.php:805
-#: includes/Classes/WP_Admin.php:838
-#: includes/Classes/WP_Admin.php:888
+#: includes/Classes/Product_Feed_Admin.php:443
+#: includes/Classes/Usage.php:922
+#: includes/Classes/Usage.php:952
+#: includes/Classes/WP_Admin.php:372
+#: includes/Classes/WP_Admin.php:576
+#: includes/Classes/WP_Admin.php:604
+#: includes/Classes/WP_Admin.php:625
+#: includes/Classes/WP_Admin.php:716
+#: includes/Classes/WP_Admin.php:806
+#: includes/Classes/WP_Admin.php:839
+#: includes/Classes/WP_Admin.php:889
 msgid "Invalid security token"
 msgstr ""
 
@@ -164,620 +164,631 @@ msgstr ""
 msgid "Please contact support if this issue persists."
 msgstr ""
 
-#: includes/Classes/Abilities.php:131
+#: includes/Classes/Abilities.php:132
 msgid "AdTribes"
 msgstr ""
 
-#: includes/Classes/Abilities.php:132
+#: includes/Classes/Abilities.php:133
 msgid "Abilities for the AdTribes plugin family."
 msgstr ""
 
-#: includes/Classes/Abilities.php:146
+#: includes/Classes/Abilities.php:147
 msgid "The feed ID or legacy project hash."
 msgstr ""
 
-#: includes/Classes/Abilities.php:152
+#: includes/Classes/Abilities.php:153
 msgid "Whether UTM tagging is applied to the feed product URLs."
 msgstr ""
 
-#: includes/Classes/Abilities.php:165
+#: includes/Classes/Abilities.php:166
 msgid "List product feeds"
 msgstr ""
 
-#: includes/Classes/Abilities.php:166
+#: includes/Classes/Abilities.php:167
 msgid "Lists product feeds with their channel, country, status, last-generated time, product count and file URL."
 msgstr ""
 
-#: includes/Classes/Abilities.php:176
+#: includes/Classes/Abilities.php:177
 msgid "Filter by post status. Default: any."
 msgstr ""
 
-#: includes/Classes/Abilities.php:180
+#: includes/Classes/Abilities.php:181
 msgid "Filter by channel hash or channel name (case-insensitive)."
 msgstr ""
 
-#: includes/Classes/Abilities.php:186
+#: includes/Classes/Abilities.php:187
 msgid "Maximum number of feeds to return. Default: 100."
 msgstr ""
 
-#: includes/Classes/Abilities.php:191
+#: includes/Classes/Abilities.php:192
 msgid "Page number for pagination. Default: 1."
 msgstr ""
 
-#: includes/Classes/Abilities.php:204
+#: includes/Classes/Abilities.php:205
 msgid "Get product feed"
 msgstr ""
 
-#: includes/Classes/Abilities.php:205
+#: includes/Classes/Abilities.php:206
 msgid "Returns the full configuration for a single product feed."
 msgstr ""
 
-#: includes/Classes/Abilities.php:222
+#: includes/Classes/Abilities.php:223
 msgid "Create product feed"
 msgstr ""
 
-#: includes/Classes/Abilities.php:223
+#: includes/Classes/Abilities.php:224
 msgid "Creates a product feed for a channel and country. Field/category mappings and filters/rules can be set with the dedicated abilities."
 msgstr ""
 
-#: includes/Classes/Abilities.php:232
-#: includes/Classes/Abilities.php:579
+#: includes/Classes/Abilities.php:233
+#: includes/Classes/Abilities.php:580
 msgid "The feed title."
 msgstr ""
 
-#: includes/Classes/Abilities.php:236
-#: includes/Classes/Abilities.php:802
+#: includes/Classes/Abilities.php:237
+#: includes/Classes/Abilities.php:803
 msgid "Channel hash or name (case-insensitive)."
 msgstr ""
 
-#: includes/Classes/Abilities.php:240
-#: includes/Classes/Abilities.php:583
+#: includes/Classes/Abilities.php:241
+#: includes/Classes/Abilities.php:584
 msgid "Two-letter country code (e.g. AU, US)."
 msgstr ""
 
-#: includes/Classes/Abilities.php:244
-#: includes/Classes/Abilities.php:587
+#: includes/Classes/Abilities.php:245
+#: includes/Classes/Abilities.php:588
 msgid "File format: xml, csv, txt, tsv, jsonl, jsonl.gz, csv.gz, parquet. parquet needs the bcmath and zlib PHP extensions and is accepted by the OpenAI Product Feed channel only."
 msgstr ""
 
-#: includes/Classes/Abilities.php:248
-#: includes/Classes/Abilities.php:591
+#: includes/Classes/Abilities.php:249
+#: includes/Classes/Abilities.php:592
 msgid "Refresh interval: empty, hourly, twicedaily, daily."
 msgstr ""
 
-#: includes/Classes/Abilities.php:253
+#: includes/Classes/Abilities.php:254
 msgid "Initial post status. Default: draft."
 msgstr ""
 
-#: includes/Classes/Abilities.php:257
+#: includes/Classes/Abilities.php:258
 msgid "Optional field mapping entries (see adtribes/set-field-mapping)."
 msgstr ""
 
-#: includes/Classes/Abilities.php:262
+#: includes/Classes/Abilities.php:263
 msgid "Optional category mapping entries (see adtribes/set-category-mapping)."
 msgstr ""
 
-#: includes/Classes/Abilities.php:275
+#: includes/Classes/Abilities.php:276
 msgid "Update product feed"
 msgstr ""
 
-#: includes/Classes/Abilities.php:276
+#: includes/Classes/Abilities.php:277
 msgid "Updates an existing feed's configuration (title, channel, country, file format, refresh interval, post status)."
 msgstr ""
 
-#: includes/Classes/Abilities.php:304
+#: includes/Classes/Abilities.php:305
 msgid "Delete product feed"
 msgstr ""
 
-#: includes/Classes/Abilities.php:305
+#: includes/Classes/Abilities.php:306
 msgid "Permanently deletes a product feed."
 msgstr ""
 
-#: includes/Classes/Abilities.php:322
+#: includes/Classes/Abilities.php:323
 msgid "Regenerate product feed"
 msgstr ""
 
-#: includes/Classes/Abilities.php:323
+#: includes/Classes/Abilities.php:324
 msgid "Regenerates a feed now. Runs asynchronously via Action Scheduler by default; pass async=false to run inline (resource-heavy)."
 msgstr ""
 
-#: includes/Classes/Abilities.php:333
+#: includes/Classes/Abilities.php:334
 msgid "Schedule the refresh instead of running it inline. Default: true."
 msgstr ""
 
-#: includes/Classes/Abilities.php:346
+#: includes/Classes/Abilities.php:347
 msgid "List channels"
 msgstr ""
 
-#: includes/Classes/Abilities.php:347
+#: includes/Classes/Abilities.php:348
 msgid "Lists supported channels with their per-country availability."
 msgstr ""
 
-#: includes/Classes/Abilities.php:356
+#: includes/Classes/Abilities.php:357
 msgid "Two-letter country code to narrow results. Empty returns \"All countries\" channels."
 msgstr ""
 
-#: includes/Classes/Abilities.php:369
+#: includes/Classes/Abilities.php:370
 msgid "List Google product taxonomy"
 msgstr ""
 
-#: includes/Classes/Abilities.php:370
+#: includes/Classes/Abilities.php:371
 msgid "Returns the cached Google product taxonomy for category mapping. Supports a search substring and a result limit."
 msgstr ""
 
-#: includes/Classes/Abilities.php:379
+#: includes/Classes/Abilities.php:380
 msgid "Case-insensitive substring to filter categories by."
 msgstr ""
 
-#: includes/Classes/Abilities.php:385
+#: includes/Classes/Abilities.php:386
 msgid "Maximum number of categories to return. Default: 200."
 msgstr ""
 
-#: includes/Classes/Abilities.php:398
+#: includes/Classes/Abilities.php:399
 msgid "List feed attributes"
 msgstr ""
 
-#: includes/Classes/Abilities.php:399
+#: includes/Classes/Abilities.php:400
 msgid "Returns the WooCommerce product attributes available for field mapping, grouped as they appear in the feed editor."
 msgstr ""
 
-#: includes/Classes/Abilities.php:411
+#: includes/Classes/Abilities.php:412
 msgid "Set field mapping"
 msgstr ""
 
-#: includes/Classes/Abilities.php:412
+#: includes/Classes/Abilities.php:413
 msgid "Maps WooCommerce attributes to feed-channel fields for a feed. Each entry maps a channel field (attribute) to a WooCommerce source (mapfrom), with optional prefix/suffix/static value."
 msgstr ""
 
-#: includes/Classes/Abilities.php:422
+#: includes/Classes/Abilities.php:423
 msgid "Field mapping entries."
 msgstr ""
 
-#: includes/Classes/Abilities.php:428
+#: includes/Classes/Abilities.php:429
 msgid "The channel field name (feed_name, e.g. g:title)."
 msgstr ""
 
-#: includes/Classes/Abilities.php:432
+#: includes/Classes/Abilities.php:433
 msgid "The WooCommerce source attribute."
 msgstr ""
 
-#: includes/Classes/Abilities.php:452
+#: includes/Classes/Abilities.php:453
 msgid "Set category mapping"
 msgstr ""
 
-#: includes/Classes/Abilities.php:453
+#: includes/Classes/Abilities.php:454
 msgid "Maps WooCommerce product categories to Google/channel categories for a feed. Keyed by WooCommerce category term ID, each entry provides a map_to_category value."
 msgstr ""
 
-#: includes/Classes/Abilities.php:463
+#: includes/Classes/Abilities.php:464
 msgid "Category mappings keyed by WooCommerce category term ID."
 msgstr ""
 
-#: includes/Classes/Abilities.php:476
+#: includes/Classes/Abilities.php:477
 msgid "Add filter or rule"
 msgstr ""
 
-#: includes/Classes/Abilities.php:477
+#: includes/Classes/Abilities.php:478
 msgid "Appends a product filter (include/exclude) or a transform rule to a feed."
 msgstr ""
 
-#: includes/Classes/Abilities.php:488
+#: includes/Classes/Abilities.php:489
 msgid "Whether to add a filter or a transform rule."
 msgstr ""
 
-#: includes/Classes/Abilities.php:493
+#: includes/Classes/Abilities.php:494
 msgid "For filters: include or exclude matching products. Default: include."
 msgstr ""
 
-#: includes/Classes/Abilities.php:498
+#: includes/Classes/Abilities.php:499
 msgid "For filters: how this filter group joins existing groups. Default: and."
 msgstr ""
 
-#: includes/Classes/Abilities.php:502
+#: includes/Classes/Abilities.php:503
 msgid "The attribute the condition tests."
 msgstr ""
 
-#: includes/Classes/Abilities.php:506
+#: includes/Classes/Abilities.php:507
 msgid "The condition operator (see the feed builder for valid values)."
 msgstr ""
 
-#: includes/Classes/Abilities.php:510
+#: includes/Classes/Abilities.php:511
 msgid "The value the condition compares against."
 msgstr ""
 
-#: includes/Classes/Abilities.php:515
+#: includes/Classes/Abilities.php:516
 msgid "For rules: an optional rule name."
 msgstr ""
 
-#: includes/Classes/Abilities.php:519
+#: includes/Classes/Abilities.php:520
 msgid "For rules: the action to apply when the condition matches."
 msgstr ""
 
-#: includes/Classes/Abilities.php:523
+#: includes/Classes/Abilities.php:524
 msgid "For rules: the attribute the action modifies. Defaults to the condition attribute."
 msgstr ""
 
-#: includes/Classes/Abilities.php:527
+#: includes/Classes/Abilities.php:528
 msgid "For rules: the value used by the action."
 msgstr ""
 
-#: includes/Classes/Abilities.php:531
+#: includes/Classes/Abilities.php:532
 msgid "For rules: the search term for find/replace actions."
 msgstr ""
 
-#: includes/Classes/Abilities.php:544
+#: includes/Classes/Abilities.php:545
 msgid "Validate feed"
 msgstr ""
 
-#: includes/Classes/Abilities.php:545
+#: includes/Classes/Abilities.php:546
 msgid "Validates a feed's configuration against its channel's field spec and reports missing required field mappings and configuration issues. A conditionally required field is omitted once the field it depends on carries a value, and a field required by only one mapped value is included once that value is set as a static value."
 msgstr ""
 
-#: includes/Classes/Abilities.php:569
+#: includes/Classes/Abilities.php:570
 msgid "Create custom feed"
 msgstr ""
 
-#: includes/Classes/Abilities.php:570
+#: includes/Classes/Abilities.php:571
 msgid "Creates a custom-schema product feed (the \"Custom Feed\" channel) whose output fields you define explicitly via the attributes mapping."
 msgstr ""
 
-#: includes/Classes/Abilities.php:599
+#: includes/Classes/Abilities.php:600
 msgid "Output field definitions. Each entry maps an output field (attribute) to a WooCommerce source (mapfrom), with optional prefix/suffix/static value."
 msgstr ""
 
-#: includes/Classes/Abilities.php:613
+#: includes/Classes/Abilities.php:614
 msgid "Set UTM tagging"
 msgstr ""
 
-#: includes/Classes/Abilities.php:614
+#: includes/Classes/Abilities.php:615
 msgid "Configures the UTM parameters appended to a feed's product URLs."
 msgstr ""
 
-#: includes/Classes/Abilities.php:631
+#: includes/Classes/Abilities.php:632
 msgid "Clone feed"
 msgstr ""
 
-#: includes/Classes/Abilities.php:632
+#: includes/Classes/Abilities.php:633
 msgid "Duplicates an existing feed as a new draft (e.g. Google Shopping AU → NZ). Optionally retarget the copy to a different country/channel."
 msgstr ""
 
-#: includes/Classes/Abilities.php:642
+#: includes/Classes/Abilities.php:643
 msgid "Title for the new feed. Defaults to \"Copy of {original}\"."
 msgstr ""
 
-#: includes/Classes/Abilities.php:646
+#: includes/Classes/Abilities.php:647
 msgid "Optional new target country for the clone."
 msgstr ""
 
-#: includes/Classes/Abilities.php:650
+#: includes/Classes/Abilities.php:651
 msgid "Optional new channel (hash or name) for the clone."
 msgstr ""
 
-#: includes/Classes/Abilities.php:663
+#: includes/Classes/Abilities.php:664
 msgid "Bulk update feeds"
 msgstr ""
 
-#: includes/Classes/Abilities.php:664
+#: includes/Classes/Abilities.php:665
 msgid "Applies the same configuration change (country, file format, refresh interval, post status, or UTM parameters) across multiple feeds at once."
 msgstr ""
 
-#: includes/Classes/Abilities.php:674
+#: includes/Classes/Abilities.php:675
 msgid "The feed IDs (or legacy project hashes) to update. Maximum 500 per call."
 msgstr ""
 
-#: includes/Classes/Abilities.php:699
+#: includes/Classes/Abilities.php:700
 msgid "Get tracking status"
 msgstr ""
 
-#: includes/Classes/Abilities.php:700
+#: includes/Classes/Abilities.php:701
 msgid "Reports whether Facebook Pixel, Facebook Conversion API, and Google Ads dynamic remarketing are configured and enabled."
 msgstr ""
 
-#: includes/Classes/Abilities.php:717
+#: includes/Classes/Abilities.php:718
 msgid "Set Facebook Pixel"
 msgstr ""
 
-#: includes/Classes/Abilities.php:718
+#: includes/Classes/Abilities.php:719
 msgid "Configures the Facebook Pixel ID, enables/disables the pixel, and sets the variable-product content_ids mode. The pixel fires the standard WooCommerce events automatically."
 msgstr ""
 
-#: includes/Classes/Abilities.php:727
+#: includes/Classes/Abilities.php:728
 msgid "The numeric Facebook Pixel ID. Pass an empty string to clear it."
 msgstr ""
 
-#: includes/Classes/Abilities.php:731
+#: includes/Classes/Abilities.php:732
 msgid "Whether the client-side pixel is active."
 msgstr ""
 
-#: includes/Classes/Abilities.php:736
+#: includes/Classes/Abilities.php:737
 msgid "Which ID to report for variable products in pixel events."
 msgstr ""
 
-#: includes/Classes/Abilities.php:748
+#: includes/Classes/Abilities.php:749
 msgid "Set Google tracking"
 msgstr ""
 
-#: includes/Classes/Abilities.php:749
+#: includes/Classes/Abilities.php:750
 msgid "Configures Google Ads dynamic remarketing: the conversion/remarketing ID and whether the remarketing tag is active."
 msgstr ""
 
-#: includes/Classes/Abilities.php:758
+#: includes/Classes/Abilities.php:759
 msgid "The numeric Google Ads conversion/remarketing ID (used as AW-{id}). Pass an empty string to clear it."
 msgstr ""
 
-#: includes/Classes/Abilities.php:762
+#: includes/Classes/Abilities.php:763
 msgid "Whether the remarketing tag is active."
 msgstr ""
 
-#: includes/Classes/Abilities.php:774
+#: includes/Classes/Abilities.php:775
 msgid "Get feed statistics"
 msgstr ""
 
-#: includes/Classes/Abilities.php:775
+#: includes/Classes/Abilities.php:776
 msgid "Returns per-feed statistics: product count, products in the generated file, approximate excluded count, file size, generation status and last-updated time."
 msgstr ""
 
-#: includes/Classes/Abilities.php:792
+#: includes/Classes/Abilities.php:793
 msgid "Get channel summary"
 msgstr ""
 
-#: includes/Classes/Abilities.php:793
+#: includes/Classes/Abilities.php:794
 msgid "Aggregates statistics across all feeds for a single channel: feed count, published count, feeds in error, and total product count."
 msgstr ""
 
-#: includes/Classes/Abilities.php:806
+#: includes/Classes/Abilities.php:807
 msgid "Optional country code to narrow channel resolution."
 msgstr ""
 
-#: includes/Classes/Abilities.php:819
+#: includes/Classes/Abilities.php:820
 msgid "Get excluded products"
 msgstr ""
 
-#: includes/Classes/Abilities.php:820
+#: includes/Classes/Abilities.php:821
 msgid "Reports products excluded from a feed: the derived excluded count, plus products flagged with the manual per-product exclude toggle. Per-rule/per-filter attribution is not tracked by the plugin."
 msgstr ""
 
-#: includes/Classes/Abilities.php:832
+#: includes/Classes/Abilities.php:833
 msgid "Maximum number of manually-excluded products to return. Default: 100."
 msgstr ""
 
-#: includes/Classes/Abilities.php:845
+#: includes/Classes/Abilities.php:846
 msgid "Set feed schedule"
 msgstr ""
 
-#: includes/Classes/Abilities.php:846
+#: includes/Classes/Abilities.php:847
 msgid "Configures a feed refresh schedule: a standard interval (hourly/twicedaily/daily) or a custom interval (every N hours, weekly, monthly, yearly, with optional day-of-week restrictions; requires Product Feed Elite)."
 msgstr ""
 
-#: includes/Classes/Abilities.php:857
+#: includes/Classes/Abilities.php:858
 msgid "The refresh interval. Empty stops the schedule; \"custom\" uses the fields below and requires Product Feed Elite."
 msgstr ""
 
-#: includes/Classes/Abilities.php:862
+#: includes/Classes/Abilities.php:863
 msgid "For a custom interval: the base schedule."
 msgstr ""
 
-#: includes/Classes/Abilities.php:867
+#: includes/Classes/Abilities.php:868
 msgid "For a custom \"hours\" schedule: run every N hours."
 msgstr ""
 
-#: includes/Classes/Abilities.php:871
+#: includes/Classes/Abilities.php:872
 msgid "For a custom interval: days of the week to run on (1=Monday … 7=Sunday). Defaults to every day."
 msgstr ""
 
-#: includes/Classes/Abilities.php:889
+#: includes/Classes/Abilities.php:890
 msgid "Pause feed schedule"
 msgstr ""
 
-#: includes/Classes/Abilities.php:890
+#: includes/Classes/Abilities.php:891
 msgid "Pauses a feed's scheduled refresh without deleting the feed or its stored schedule. The feed stays accessible; resume it with adtribes/set-feed-schedule."
 msgstr ""
 
 #. translators: %s: channel identifier.
-#: includes/Classes/Abilities.php:994
-#: includes/Classes/Abilities.php:1064
-#: includes/Classes/Abilities.php:1179
-#: includes/Classes/Abilities.php:1946
-#: includes/Classes/Abilities.php:2396
+#: includes/Classes/Abilities.php:995
+#: includes/Classes/Abilities.php:1066
+#: includes/Classes/Abilities.php:1182
+#: includes/Classes/Abilities.php:1949
+#: includes/Classes/Abilities.php:2399
 #, php-format
 msgid "Unknown channel: %s"
 msgstr ""
 
-#: includes/Classes/Abilities.php:1072
+#: includes/Classes/Abilities.php:1074
 msgid "title, channel, country and file_format are required."
 msgstr ""
 
 #. translators: 1: file format, 2: comma-separated list of allowed formats.
-#: includes/Classes/Abilities.php:1082
-#: includes/Classes/Abilities.php:1166
-#: includes/Classes/Abilities.php:2695
+#: includes/Classes/Abilities.php:1084
+#: includes/Classes/Abilities.php:1169
+#: includes/Classes/Abilities.php:2698
 #, php-format
 msgid "Unsupported file format: %1$s. Allowed: %2$s"
 msgstr ""
 
-#: includes/Classes/Abilities.php:1189
+#: includes/Classes/Abilities.php:1192
 msgid "Nothing to update. Provide at least one property."
 msgstr ""
 
-#: includes/Classes/Abilities.php:1350
+#: includes/Classes/Abilities.php:1353
 msgid "The Google product taxonomy has not been fetched yet. It is downloaded on a weekly schedule; please try again later."
 msgstr ""
 
-#: includes/Classes/Abilities.php:1359
+#: includes/Classes/Abilities.php:1362
 msgid "The Google product taxonomy cache is empty."
 msgstr ""
 
-#: includes/Classes/Abilities.php:1434
+#: includes/Classes/Abilities.php:1437
 msgid "A non-empty attributes array is required."
 msgstr ""
 
-#: includes/Classes/Abilities.php:1488
+#: includes/Classes/Abilities.php:1491
 msgid "A non-empty mappings object is required."
 msgstr ""
 
-#: includes/Classes/Abilities.php:1542
+#: includes/Classes/Abilities.php:1545
 msgid "The type must be \"filter\" or \"rule\"."
 msgstr ""
 
-#: includes/Classes/Abilities.php:1575
+#: includes/Classes/Abilities.php:1578
 msgid "The feed has no channel selected, so it cannot be validated."
 msgstr ""
 
-#: includes/Classes/Abilities.php:1678
+#: includes/Classes/Abilities.php:1681
 msgid "The feed has no target country set."
 msgstr ""
 
-#: includes/Classes/Abilities.php:1681
+#: includes/Classes/Abilities.php:1684
 msgid "The feed has no field mappings configured."
 msgstr ""
 
 #. translators: 1: field label, 2: channel field name.
-#: includes/Classes/Abilities.php:1725
+#: includes/Classes/Abilities.php:1728
 #, php-format
 msgid "Required field \"%1$s\" (%2$s) is not mapped."
 msgstr ""
 
 #. translators: 1: field label, 2: channel field name.
-#: includes/Classes/Abilities.php:1732
+#: includes/Classes/Abilities.php:1735
 #, php-format
 msgid "Required field \"%1$s\" (%2$s) is mapped but has no source value."
 msgstr ""
 
-#: includes/Classes/Abilities.php:1771
+#: includes/Classes/Abilities.php:1774
 msgid "title, country and file_format are required."
 msgstr ""
 
-#: includes/Classes/Abilities.php:1785
+#: includes/Classes/Abilities.php:1788
 msgid "The built-in Custom Feed channel could not be found."
 msgstr ""
 
-#: includes/Classes/Abilities.php:1868
+#: includes/Classes/Abilities.php:1871
 msgid "Nothing to update. Provide at least one UTM property."
 msgstr ""
 
 #. translators: %s: the original feed title.
 #. translators: %s is the original feed title.
 #. translators: %s is the feed title.
-#: includes/Classes/Abilities.php:1931
+#: includes/Classes/Abilities.php:1934
 #: includes/Classes/CLI/Feed_Command.php:492
 #: includes/Classes/Product_Feed_Admin.php:112
-#: includes/Classes/Product_Feed_Admin.php:488
+#: includes/Classes/Product_Feed_Admin.php:493
 #, php-format
 msgid "Copy of %s"
 msgstr ""
 
-#: includes/Classes/Abilities.php:2004
+#: includes/Classes/Abilities.php:2007
 msgid "A non-empty feed_ids array is required."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2023
+#: includes/Classes/Abilities.php:2026
 msgid "Nothing to update. Provide at least one property to apply."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2120
+#: includes/Classes/Abilities.php:2123
 msgid "The Facebook Conversion API is a Product Feed Elite feature."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2128
+#: includes/Classes/Abilities.php:2131
 msgid "Google Analytics is configured per feed via UTM tagging (see adtribes/set-utm-tagging), not as a site-wide setting."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2132
+#: includes/Classes/Abilities.php:2135
 msgid "TikTok Pixel is not a feature of this plugin."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2170
+#: includes/Classes/Abilities.php:2173
 msgid "The Facebook Pixel ID must be numeric."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2192
+#: includes/Classes/Abilities.php:2195
 msgid "Nothing to update. Provide pixel_id, enabled and/or content_ids."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2224
+#: includes/Classes/Abilities.php:2227
 msgid "The Google Ads conversion ID must be numeric."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2240
+#: includes/Classes/Abilities.php:2243
 msgid "Nothing to update. Provide conversion_id and/or enabled."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2317
+#: includes/Classes/Abilities.php:2320
 msgid "Derived as the feed-eligible product total minus the count actually written to the feed file; null until the feed has generated at least once. Published variations whose parent product is not published are left out of the eligible total, so they are reported separately below rather than counted here."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2321
+#: includes/Classes/Abilities.php:2324
 msgid "Published variations whose parent product is set to draft, pending or private. No feed can carry them, because the row has no published product page behind it. Counted across the whole catalogue, not only this feed, and 0 when the feed does not include variations."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2324
+#: includes/Classes/Abilities.php:2327
 msgid "Products flagged with the manual per-product \"exclude from feed\" toggle. That flag applies to all feeds, not only this one. Rule/filter-based exclusions are not individually tracked, so per-rule attribution is unavailable."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2494
+#: includes/Classes/Abilities.php:2497
 msgid "Custom refresh intervals require Product Feed Elite. Use a standard interval (hourly, twicedaily, daily) instead."
 msgstr ""
 
 #. translators: %s: comma-separated list of valid schedules.
-#: includes/Classes/Abilities.php:2505
+#: includes/Classes/Abilities.php:2508
 #, php-format
 msgid "Invalid schedule. Valid values: %s"
 msgstr ""
 
-#: includes/Classes/Abilities.php:2528
+#: includes/Classes/Abilities.php:2531
 msgid "refresh_interval must be one of: (empty), hourly, twicedaily, daily, custom."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2716
+#: includes/Classes/Abilities.php:2719
 msgid "refresh_interval must be one of: (empty), hourly, twicedaily, daily."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2763
+#: includes/Classes/Abilities.php:2787
 msgid "A feed_id is required."
 msgstr ""
 
 #. translators: %s: feed identifier.
-#: includes/Classes/Abilities.php:2773
+#: includes/Classes/Abilities.php:2797
 #, php-format
 msgid "Feed not found: %s"
 msgstr ""
 
-#: includes/Classes/Abilities.php:2799
+#: includes/Classes/Abilities.php:2823
 msgid "An attribute is required for a filter."
 msgstr ""
 
 #. translators: %s: comma-separated list of valid conditions.
-#: includes/Classes/Abilities.php:2810
-#: includes/Classes/Abilities.php:2888
+#: includes/Classes/Abilities.php:2834
+#: includes/Classes/Abilities.php:2914
 #, php-format
 msgid "Invalid condition. Valid values: %s"
 msgstr ""
 
-#: includes/Classes/Abilities.php:2877
+#: includes/Classes/Abilities.php:2903
 msgid "An attribute is required for the rule condition."
 msgstr ""
 
 #. translators: %s: comma-separated list of valid actions.
-#: includes/Classes/Abilities.php:2899
+#: includes/Classes/Abilities.php:2925
 #, php-format
 msgid "Invalid action. Valid values: %s"
 msgstr ""
 
-#: includes/Classes/Abilities.php:2909
+#: includes/Classes/Abilities.php:2935
 msgid "The combine_fields action requires a segments configuration this ability does not support. Configure it in the Filters & Rules builder instead."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2977
+#: includes/Classes/Abilities.php:2945
+msgid "The prefix_suffix action requires prefix and suffix settings this ability does not support. Configure it in the Filters & Rules builder instead."
+msgstr ""
+
+#: includes/Classes/Abilities.php:3016
 msgid "The channel definition could not be found."
 msgstr ""
 
-#: includes/Classes/Abilities.php:2987
+#: includes/Classes/Abilities.php:3025
 msgid "The channel does not expose a field spec."
 msgstr ""
 
 #: includes/Classes/Admin_Pages/About_Page.php:41
 #: includes/Classes/Admin_Pages/About_Page.php:42
 msgid "About"
+msgstr ""
+
+#: includes/Classes/Admin_Pages/Dashboard_Page.php:49
+#: includes/Classes/Admin_Pages/Dashboard_Page.php:50
+#: templates/dashboard-page.php:100
+#: templates/dashboard-page.php:203
+msgid "Dashboard"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Edit_Feed_Page.php:60
@@ -792,57 +803,57 @@ msgstr ""
 msgid "The Google product categories could not be loaded. Reload the page to try again."
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:232
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:221
 #: includes/Classes/Admin_Pages/Settings_Page.php:95
 msgid "General"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:233
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:222
 msgid "Field Mapping"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:234
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:223
 msgid "Category Mapping"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:235
-#: includes/Factories/Product_Feed.php:1293
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:224
+#: includes/Factories/Product_Feed.php:1312
 msgid "Filters & Rules"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:236
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:225
 msgid "Filters"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:237
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:226
 msgid "Rules"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:238
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:227
 msgid "Conversion & Google Analytics"
 msgstr ""
 
 #. translators: %s: WooCommerce Product Feed PRO plugin rating link
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1168
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1162
 #: includes/Classes/Admin_Pages/Settings_Page.php:410
 #, php-format
 msgid "If you like our %1$s plugin please leave us a %2$s rating. Thanks in advance!"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1189
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1184
 msgid "You do not have permission to edit feeds"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1200
-#: includes/REST/Field_Mappings.php:134
-#: includes/REST/Field_Mapping_Preview.php:334
-#: includes/REST/Filters_Rules.php:256
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1196
+#: includes/REST/Field_Mappings.php:133
+#: includes/REST/Field_Mapping_Preview.php:335
+#: includes/REST/Filters_Rules.php:257
 msgid "Feed not found"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1744
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1746
 #: includes/Classes/Heartbeat.php:49
-#: includes/Classes/Heartbeat.php:187
+#: includes/Classes/Heartbeat.php:255
 #: includes/Classes/Product_Feed_Admin.php:45
 #: includes/Classes/Product_Feed_Admin.php:96
 #: includes/Classes/Product_Feed_Admin.php:354
@@ -851,42 +862,42 @@ msgstr ""
 msgid "You do not have permission to manage product feed."
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1754
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1756
 msgid "Unsupported file format."
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1891
-#: includes/Classes/Notices.php:958
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1893
+#: includes/Classes/Notices.php:1174
 msgid "Permission denied."
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1902
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1904
 msgid "Feed title is required."
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1907
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1909
 msgid "Channel field is required."
 msgstr ""
 
 #. translators: %1$s: opening anchor tag of the link to the Field Mapping tab, %2$s: closing anchor tag.
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1928
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1930
 #, php-format
 msgid "Field mapping is empty or you haven't saved the field mapping. Go to the %1$sField Mapping tab%2$s and save the field mapping."
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1942
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1944
 msgid "Required feed configuration fields are missing."
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1951
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1953
 msgid "All required fields are filled."
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1975
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1977
 msgid "Feed settings updated successfully."
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1979
+#: includes/Classes/Admin_Pages/Edit_Feed_Page.php:1981
 msgid "Failed to update feed settings."
 msgstr ""
 
@@ -911,14 +922,14 @@ msgid "License"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/License_Page.php:108
-#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:45
+#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:75
 #: includes/Post_Types/Product_Feed_Post_Type.php:33
 #: includes/Post_Types/Product_Feed_Post_Type.php:48
 msgid "Product Feed"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/License_Page.php:166
-#: includes/Helpers/Formatting.php:254
+#: includes/Helpers/Formatting.php:302
 msgid "Inactive"
 msgstr ""
 
@@ -930,36 +941,43 @@ msgstr ""
 msgid "Expired"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:44
-#: includes/Classes/Upsell.php:137
+#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:74
+#: includes/Classes/Upsell.php:156
 msgid "Product Feed Pro for WooCommerce"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:123
-#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:124
+#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:144
+#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:145
 msgid "Manage feeds"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:195
+#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:221
 #: templates/edit-feed/edit-feed.php:32
 msgid "Edit Feed"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:200
+#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:226
 msgid "Duplicate Feed"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:205
+#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:231
 #: templates/edit-feed/edit-feed.php:65
 msgid "Refresh Feed"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:210
+#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:236
 msgid "Cancel Feed Processing"
 msgstr ""
 
-#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:215
+#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:241
 msgid "Delete Feed"
+msgstr ""
+
+#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:315
+#: includes/Classes/Admin_Pages/Manage_Feeds_Page.php:460
+#: includes/Helpers/Formatting.php:231
+#: includes/Helpers/Product_Feed_Helper.php:741
+msgid "No Refresh"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:60
@@ -1061,32 +1079,32 @@ msgid "Disable HTTP feed generation requests"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:327
-#: includes/Classes/WP_Admin.php:218
+#: includes/Classes/WP_Admin.php:219
 msgid "Sync Product Feed"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:329
-#: includes/Classes/WP_Admin.php:220
+#: includes/Classes/WP_Admin.php:221
 msgid "Sync Product Feed to custom post type and legacy options (Backwards compatibility)"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:333
-#: includes/Classes/WP_Admin.php:224
+#: includes/Classes/WP_Admin.php:225
 msgid "Clear custom attributes cache"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:335
-#: includes/Classes/WP_Admin.php:226
+#: includes/Classes/WP_Admin.php:227
 msgid "Clear custom attributes product meta keys cache"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:339
-#: includes/Classes/WP_Admin.php:230
+#: includes/Classes/WP_Admin.php:231
 msgid "Convert feed URLs to lowercase"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:341
-#: includes/Classes/WP_Admin.php:232
+#: includes/Classes/WP_Admin.php:233
 msgid "Standardize all feed file URLs to lowercase format for better compatibility"
 msgstr ""
 
@@ -1099,34 +1117,34 @@ msgid "Re-create the scheduled feed refresh tasks for all active feeds. Use this
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:351
-#: includes/Classes/WP_Admin.php:236
+#: includes/Classes/WP_Admin.php:237
 msgid "Fix duplicated feed"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:353
-#: includes/Classes/WP_Admin.php:238
+#: includes/Classes/WP_Admin.php:239
 msgid "This will fix the issue with duplicated feeds due to data migration abnormalities"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:357
 #: includes/Classes/Admin_Pages/Settings_Page.php:359
-#: includes/Classes/WP_Admin.php:242
-#: includes/Classes/WP_Admin.php:244
+#: includes/Classes/WP_Admin.php:243
+#: includes/Classes/WP_Admin.php:245
 msgid "Use legacy filters and rules"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:363
-#: includes/Classes/WP_Admin.php:248
+#: includes/Classes/WP_Admin.php:249
 msgid "Clean up plugin data on un-installation"
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:365
-#: includes/Classes/WP_Admin.php:250
+#: includes/Classes/WP_Admin.php:251
 msgid "If checked, removes all plugin data when this plugin is uninstalled. Warning: This process is irreversible."
 msgstr ""
 
 #: includes/Classes/Admin_Pages/Settings_Page.php:368
-#: includes/Classes/WP_Admin.php:253
+#: includes/Classes/WP_Admin.php:254
 msgid "Are you sure you want to clean up plugin data on un-installation?"
 msgstr ""
 
@@ -1352,10 +1370,6 @@ msgstr ""
 msgid "Is my Facebook Pixel and Google Ads remarketing set up correctly? Switch on anything that's off."
 msgstr ""
 
-#: includes/Classes/AI_MCP.php:434
-msgid "Admin only"
-msgstr ""
-
 #: includes/Classes/AI_MCP.php:594
 msgid "Sorry, you are not allowed to change the AI write access."
 msgstr ""
@@ -1424,7 +1438,7 @@ msgid "Export failed: %s"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/Classes/Export_Import_Tools.php:234
+#: includes/Classes/Export_Import_Tools.php:235
 #, php-format
 msgid "Failed to load feeds: %s"
 msgstr ""
@@ -1654,7 +1668,7 @@ msgid "The Google product taxonomy is not available yet. Please try again later.
 msgstr ""
 
 #: includes/Classes/Heartbeat.php:53
-#: includes/Classes/WP_Admin.php:383
+#: includes/Classes/WP_Admin.php:384
 msgid "Invalid request."
 msgstr ""
 
@@ -1662,11 +1676,11 @@ msgstr ""
 msgid "Product feed(s) not found."
 msgstr ""
 
-#: includes/Classes/Heartbeat.php:138
+#: includes/Classes/Heartbeat.php:149
 msgid "Product Feed: heartbeat"
 msgstr ""
 
-#: includes/Classes/Heartbeat.php:196
+#: includes/Classes/Heartbeat.php:264
 #: includes/Classes/Product_Feed_Admin.php:53
 #: includes/Classes/Product_Feed_Admin.php:101
 #: includes/Classes/Product_Feed_Admin.php:361
@@ -1675,107 +1689,166 @@ msgid "Product feed not found."
 msgstr ""
 
 #: includes/Classes/Legacy/Filters_Legacy.php:319
-#: includes/Classes/Legacy/Rules_Legacy.php:255
+#: includes/Classes/Legacy/Rules_Legacy.php:265
 msgid "You are not allowed to perform this action."
 msgstr ""
 
-#: includes/Classes/Marketing.php:51
-#: includes/Classes/Setup_Checklist.php:103
+#: includes/Classes/Marketing.php:58
+#: includes/Classes/Setup_Checklist.php:104
 #: templates/about-page.php:40
 msgid "Advanced Coupons"
 msgstr ""
 
-#: includes/Classes/Notices.php:116
+#: includes/Classes/Marketing.php:236
+msgid "You do not have permission to close this page."
+msgstr ""
+
+#: includes/Classes/Marketing.php:246
+msgid "Invalid marketing page."
+msgstr ""
+
+#: includes/Classes/Notices.php:142
 msgid "Hey, I noticed you have been using <strong>Product Feed PRO for WooCommerce</strong> for some time - that's awesome! Could you please do me a BIG favor and give it a 5-star rating on WordPress to help us spread the word and boost our motivation?"
 msgstr ""
 
-#: includes/Classes/Notices.php:123
+#: includes/Classes/Notices.php:149
 msgid "Ok, you deserve it"
 msgstr ""
 
-#: includes/Classes/Notices.php:130
+#: includes/Classes/Notices.php:156
 msgid "Nope, maybe later"
 msgstr ""
 
-#: includes/Classes/Notices.php:137
+#: includes/Classes/Notices.php:163
 msgid "I already did"
 msgstr ""
 
-#: includes/Classes/Notices.php:152
+#: includes/Classes/Notices.php:178
 msgid "Turn More Clicks Into Sales With AI Chat"
 msgstr ""
 
-#: includes/Classes/Notices.php:153
+#: includes/Classes/Notices.php:179
 msgid "You're already driving high-quality traffic with Product Feed PRO. Now make sure those visitors convert. Our sister plugin, StoreAgent, adds an AI-powered chat assistant to your store that answers customer questions instantly, removes purchase doubts, and helps turn browsers into buyers."
 msgstr ""
 
-#: includes/Classes/Notices.php:162
-#: includes/Classes/Notices.php:191
+#: includes/Classes/Notices.php:188
+#: includes/Classes/Notices.php:217
 msgid "Install Now"
 msgstr ""
 
-#: includes/Classes/Notices.php:168
-#: includes/Classes/Notices.php:197
+#: includes/Classes/Notices.php:194
+#: includes/Classes/Notices.php:223
 #: templates/upsell/custom-refresh-interval.php:19
 msgid "Learn More"
 msgstr ""
 
-#: includes/Classes/Notices.php:181
+#: includes/Classes/Notices.php:207
 msgid "Install SaveTo Wishlist for WooCommerce (Free Plugin)"
 msgstr ""
 
-#: includes/Classes/Notices.php:182
+#: includes/Classes/Notices.php:208
 msgid "We recommend installing our sister plugin <strong>SaveTo Wishlist for WooCommerce Lite</strong>. It's a free and easy to use wishlist plugin for WooCommerce! Instantly add wishlist functionality to your store, letting your customers save lists of products for later purchase."
 msgstr ""
 
 #. translators: %d: number of feeds with UTM tracking off.
-#: includes/Classes/Notices.php:411
+#: includes/Classes/Notices.php:437
 #, php-format
 msgid "%d feed has UTM tracking off. Turn it on to see which feeds bring sales."
 msgid_plural "%d feeds have UTM tracking off. Turn it on to see which feeds bring sales."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Classes/Notices.php:437
+#: includes/Classes/Notices.php:463
 msgid "Open each feed and turn UTM tracking on in the Conversion & Google Analytics tab. Feeds with no orders in the last 30 days show a \"UTM off\" badge in the Conversions column. Some can be on other pages of the list."
 msgstr ""
 
-#: includes/Classes/Notices.php:522
+#: includes/Classes/Notices.php:548
 msgid "Some feed file names had characters that are not allowed. The update changed these file names, so the feed URLs changed. Refresh each feed, then give the new feed URL to your channel:"
 msgstr ""
 
-#: includes/Classes/Notices.php:936
+#: includes/Classes/Notices.php:629
+#: templates/notices/generic-notice.php:44
+#: templates/notices/notification-drawer.php:119
+#: templates/notices/notification-drawer.php:124
+msgid "Dismiss"
+msgstr ""
+
+#: includes/Classes/Notices.php:635
+msgid "The licence key on this site wasn't issued by AdTribes. That usually means the plugin came from a third-party download site, sometimes installed by a developer without the store owner knowing."
+msgstr ""
+
+#: includes/Classes/Notices.php:636
+msgid "Unofficial copies can be modified, often carry hidden code, and never receive our security updates or support. Your product feeds send your catalogue to Google and other channels, so that's a risk worth fixing."
+msgstr ""
+
+#: includes/Classes/Notices.php:637
+msgid "Switch to the official version and keep every feed and setting exactly as it is."
+msgstr ""
+
+#: includes/Classes/Notices.php:639
+msgid "Your copy of Product Feed Elite isn't from us"
+msgstr ""
+
+#: includes/Classes/Notices.php:652
+msgid "Get the official version"
+msgstr ""
+
+#: includes/Classes/Notices.php:658
+msgid "Already bought it? Enter your licence key"
+msgstr ""
+
+#: includes/Classes/Notices.php:664
+msgid "The licence key saved on this site doesn't match a key we issue, so this site isn't receiving updates or support. This can happen when a browser autofills a password into the key field, or when only part of the key was pasted."
+msgstr ""
+
+#: includes/Classes/Notices.php:665
+msgid "Copy your key from your account page and enter it again."
+msgstr ""
+
+#: includes/Classes/Notices.php:667
+msgid "Your Product Feed Elite licence key isn't valid"
+msgstr ""
+
+#: includes/Classes/Notices.php:672
+msgid "Enter your licence key"
+msgstr ""
+
+#: includes/Classes/Notices.php:685
+msgid "Find my key"
+msgstr ""
+
+#: includes/Classes/Notices.php:1152
 msgid "Notification marked as read."
 msgstr ""
 
-#: includes/Classes/Notices.php:943
+#: includes/Classes/Notices.php:1159
 msgid "Failed to mark notification as read."
 msgstr ""
 
-#: includes/Classes/Notices.php:967
+#: includes/Classes/Notices.php:1183
 msgid "Invalid security token."
 msgstr ""
 
-#: includes/Classes/Notices.php:976
+#: includes/Classes/Notices.php:1192
 msgid "No notifications to mark as read."
 msgstr ""
 
 #. translators: %d: number of notifications
-#: includes/Classes/Notices.php:993
+#: includes/Classes/Notices.php:1209
 #, php-format
 msgid "%d notification marked as read."
 msgid_plural "%d notifications marked as read."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Classes/Notices.php:1024
-#: includes/Classes/Notices.php:1030
+#: includes/Classes/Notices.php:1240
+#: includes/Classes/Notices.php:1246
 #: templates/notices/notification-drawer.php:106
 msgid "Just now"
 msgstr ""
 
 #. translators: %d: number of minutes
-#: includes/Classes/Notices.php:1034
+#: includes/Classes/Notices.php:1250
 #, php-format
 msgid "%dm ago"
 msgid_plural "%dm ago"
@@ -1783,7 +1856,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of hours
-#: includes/Classes/Notices.php:1038
+#: includes/Classes/Notices.php:1254
 #, php-format
 msgid "%dh ago"
 msgid_plural "%dh ago"
@@ -1791,7 +1864,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of days
-#: includes/Classes/Notices.php:1042
+#: includes/Classes/Notices.php:1258
 #, php-format
 msgid "%dd ago"
 msgid_plural "%dd ago"
@@ -1799,7 +1872,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of weeks
-#: includes/Classes/Notices.php:1046
+#: includes/Classes/Notices.php:1262
 #, php-format
 msgid "%dw ago"
 msgid_plural "%dw ago"
@@ -1823,16 +1896,16 @@ msgid "You do not have permission to cancel feeds."
 msgstr ""
 
 #: includes/Classes/Product_Feed_Admin.php:174
-#: includes/Classes/Product_Feed_Admin.php:701
-#: includes/Classes/Product_Feed_Admin.php:762
+#: includes/Classes/Product_Feed_Admin.php:706
+#: includes/Classes/Product_Feed_Admin.php:767
 msgid "No feed ID provided."
 msgstr ""
 
 #: includes/Classes/Product_Feed_Admin.php:185
 #: includes/Classes/Product_Feed_Admin.php:232
 #: includes/Classes/Product_Feed_Admin.php:287
-#: includes/Classes/Product_Feed_Admin.php:711
-#: includes/Classes/Product_Feed_Admin.php:772
+#: includes/Classes/Product_Feed_Admin.php:716
+#: includes/Classes/Product_Feed_Admin.php:777
 #: templates/edit-feed/edit-feed.php:135
 msgid "Feed not found."
 msgstr ""
@@ -1842,7 +1915,8 @@ msgid "Feed processing has been cancelled."
 msgstr ""
 
 #: includes/Classes/Product_Feed_Admin.php:218
-#: includes/Classes/Product_Feed_Admin.php:442
+#: includes/Classes/Product_Feed_Admin.php:423
+#: includes/Classes/Product_Feed_Admin.php:447
 msgid "You do not have permission to manage product feeds."
 msgstr ""
 
@@ -1866,157 +1940,157 @@ msgstr ""
 msgid "Product feed has been deleted."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:418
+#: includes/Classes/Product_Feed_Admin.php:419
 msgid "Nonce verification failed"
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:449
+#: includes/Classes/Product_Feed_Admin.php:454
 msgid "Invalid request. Feed IDs or action missing."
 msgstr ""
 
 #. translators: %s is the feed ID.
-#: includes/Classes/Product_Feed_Admin.php:461
+#: includes/Classes/Product_Feed_Admin.php:466
 #, php-format
 msgid "Feed with ID %d not found."
 msgstr ""
 
 #. translators: %s is the error message.
-#: includes/Classes/Product_Feed_Admin.php:474
+#: includes/Classes/Product_Feed_Admin.php:479
 #, php-format
 msgid "Error deleting feed ID %1$d: %2$s"
 msgstr ""
 
 #. translators: %s is the error message.
-#: includes/Classes/Product_Feed_Admin.php:516
+#: includes/Classes/Product_Feed_Admin.php:521
 #, php-format
 msgid "Error duplicating feed ID %1$d: %2$s"
 msgstr ""
 
 #. translators: %s is the error message.
-#: includes/Classes/Product_Feed_Admin.php:528
+#: includes/Classes/Product_Feed_Admin.php:533
 #, php-format
 msgid "Error setting feed ID %1$d as ready: %2$s"
 msgstr ""
 
 #. translators: %s is the error message.
-#: includes/Classes/Product_Feed_Admin.php:540
+#: includes/Classes/Product_Feed_Admin.php:545
 #, php-format
 msgid "Error deactivating feed ID %1$d: %2$s"
 msgstr ""
 
 #. translators: %s is the error message.
-#: includes/Classes/Product_Feed_Admin.php:554
+#: includes/Classes/Product_Feed_Admin.php:559
 #, php-format
 msgid "Error refreshing feed ID %1$d: %2$s"
 msgstr ""
 
 #. translators: %s is the error message.
-#: includes/Classes/Product_Feed_Admin.php:564
+#: includes/Classes/Product_Feed_Admin.php:569
 #, php-format
 msgid "Error canceling feed ID %1$d: %2$s"
 msgstr ""
 
 #. translators: %s is the action name.
-#: includes/Classes/Product_Feed_Admin.php:570
+#: includes/Classes/Product_Feed_Admin.php:575
 #, php-format
 msgid "Unknown action: %s"
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:580
+#: includes/Classes/Product_Feed_Admin.php:585
 msgid "deleted"
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:583
+#: includes/Classes/Product_Feed_Admin.php:588
 msgid "duplicated"
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:586
+#: includes/Classes/Product_Feed_Admin.php:591
 msgid "activated"
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:589
+#: includes/Classes/Product_Feed_Admin.php:594
 msgid "deactivated"
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:592
+#: includes/Classes/Product_Feed_Admin.php:597
 msgid "refreshed"
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:595
+#: includes/Classes/Product_Feed_Admin.php:600
 msgid "cancelled"
 msgstr ""
 
 #. translators: %1$d is the number of feeds processed, %2$s is the action name.
-#: includes/Classes/Product_Feed_Admin.php:601
+#: includes/Classes/Product_Feed_Admin.php:606
 #, php-format
 msgid "%1$d feed was successfully %2$s."
 msgid_plural "%1$d feeds were successfully %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Classes/Product_Feed_Admin.php:612
+#: includes/Classes/Product_Feed_Admin.php:617
 msgid "However, some errors occurred:"
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:669
+#: includes/Classes/Product_Feed_Admin.php:674
 msgid "Failed to process any feeds."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:690
+#: includes/Classes/Product_Feed_Admin.php:695
 msgid "You do not have permission to activate feeds."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:725
+#: includes/Classes/Product_Feed_Admin.php:730
 msgid "Feed activated successfully."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:751
+#: includes/Classes/Product_Feed_Admin.php:756
 msgid "You do not have permission to deactivate feeds."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:786
+#: includes/Classes/Product_Feed_Admin.php:791
 msgid "Feed deactivated successfully."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:835
+#: includes/Classes/Product_Feed_Admin.php:840
 msgid "Product Feed Pro: automatic feed generation paused."
 msgstr ""
 
 #. translators: %s: comma-separated list of feed names.
-#: includes/Classes/Product_Feed_Admin.php:841
+#: includes/Classes/Product_Feed_Admin.php:846
 #, php-format
 msgid "Generation of the following feed(s) crashed repeatedly, usually because the server ran out of memory or execution time: %s. Scheduled generation is paused for these feeds."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:847
+#: includes/Classes/Product_Feed_Admin.php:852
 msgid "To retry, refresh the feed manually - a successful run resumes the schedule automatically. If it keeps failing, ask your host to raise the PHP memory limit or set a smaller fixed batch size in the plugin settings."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:889
+#: includes/Classes/Product_Feed_Admin.php:894
 msgid "Product Feed Pro: some filters are not being applied."
 msgstr ""
 
 #. translators: %s: comma-separated list of feed names.
-#: includes/Classes/Product_Feed_Admin.php:895
+#: includes/Classes/Product_Feed_Admin.php:900
 #, php-format
 msgid "The saved filters of the following feed(s) are not in the format the plugin expects, so part or all of the filtering is skipped: %s. Products that you filtered out can appear in these feeds."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:901
+#: includes/Classes/Product_Feed_Admin.php:906
 msgid "To repair a feed, open its Filters tab, delete the filter rules, add them again, then save and refresh the feed. See the WooCommerce logs (source: woo-product-feed-pro) for the details."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:933
+#: includes/Classes/Product_Feed_Admin.php:938
 msgid "Product Feed Pro: a required PHP extension is missing."
 msgstr ""
 
 #. translators: %s: comma-separated list of PHP extension names.
-#: includes/Classes/Product_Feed_Admin.php:939
+#: includes/Classes/Product_Feed_Admin.php:944
 #, php-format
 msgid "This server does not have the following PHP extension(s) installed: %s. XML feeds - including Google Shopping, Facebook and every other XML or RSS channel - cannot be generated without them, and will fail with no products processed."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Admin.php:945
+#: includes/Classes/Product_Feed_Admin.php:950
 msgid "Ask your host to enable the extension(s), then refresh the feed. Feeds in a non-XML format (CSV, TXT, TSV) are not affected."
 msgstr ""
 
@@ -2028,7 +2102,7 @@ msgstr ""
 msgid "No channel data found."
 msgstr ""
 
-#: includes/Classes/Product_Feed_Attributes.php:640
+#: includes/Classes/Product_Feed_Attributes.php:641
 msgid "Channel file not found."
 msgstr ""
 
@@ -2072,117 +2146,121 @@ msgstr ""
 msgid "Combine Fields (Elite)"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:95
-msgid "SaveTo Wishlist Lite"
+#: includes/Classes/Rules.php:81
+msgid "Add Prefix / Suffix (Elite)"
 msgstr ""
 
 #: includes/Classes/Setup_Checklist.php:96
+msgid "SaveTo Wishlist Lite"
+msgstr ""
+
+#: includes/Classes/Setup_Checklist.php:97
 msgid "Wishlists that bring shoppers back to buy"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:99
+#: includes/Classes/Setup_Checklist.php:100
 msgid "StoreAgent AI"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:100
+#: includes/Classes/Setup_Checklist.php:101
 msgid "AI chatbot that answers product questions"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:104
+#: includes/Classes/Setup_Checklist.php:105
 msgid "BOGO deals, store credit & smart coupons"
 msgstr ""
 
 #. translators: 1: PHP version, 2: WordPress version, 3: WooCommerce version.
-#: includes/Classes/Setup_Checklist.php:304
+#: includes/Classes/Setup_Checklist.php:305
 #, php-format
 msgid "WooCommerce active · PHP %1$s · WP %2$s · WooCommerce %3$s"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:309
+#: includes/Classes/Setup_Checklist.php:310
 msgid "WooCommerce is not active — activate it to generate feeds"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:312
+#: includes/Classes/Setup_Checklist.php:313
 msgid "Your store passed all environment checks"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:313
+#: includes/Classes/Setup_Checklist.php:314
 msgid "Check your store environment"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:323
+#: includes/Classes/Setup_Checklist.php:324
 msgid "Create your first feed"
 msgstr ""
 
 #. translators: %d: number of feeds detected.
-#: includes/Classes/Setup_Checklist.php:327
+#: includes/Classes/Setup_Checklist.php:328
 #, php-format
 msgid "%d feed detected — nothing to do here"
 msgid_plural "%d feeds detected — nothing to do here"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Classes/Setup_Checklist.php:330
+#: includes/Classes/Setup_Checklist.php:331
 msgid "No feeds yet — create your first feed to get started"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:340
+#: includes/Classes/Setup_Checklist.php:341
 msgid "Submit a feed to a marketing channel"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:342
+#: includes/Classes/Setup_Checklist.php:343
 msgid "Copy your feed URL and add it as a data source"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:344
+#: includes/Classes/Setup_Checklist.php:345
 msgid "Publish a feed first — draft feeds have no public URL yet"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:345
+#: includes/Classes/Setup_Checklist.php:346
 msgid "Create and publish a feed first, then submit its URL"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:356
+#: includes/Classes/Setup_Checklist.php:357
 msgid "UTM tracking on for every feed"
 msgstr ""
 
 #. translators: %d: number of feeds with UTM tracking off.
-#: includes/Classes/Setup_Checklist.php:360
+#: includes/Classes/Setup_Checklist.php:361
 #, php-format
 msgid "%d feed has UTM tracking off — turn it on in the Conversion & Google Analytics tab"
 msgid_plural "%d feeds have UTM tracking off — turn it on in the Conversion & Google Analytics tab"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Classes/Setup_Checklist.php:363
+#: includes/Classes/Setup_Checklist.php:364
 msgid "Every feed adds UTM parameters, so its orders can be attributed"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:390
+#: includes/Classes/Setup_Checklist.php:391
 msgid "Add a free sister plugin"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:391
+#: includes/Classes/Setup_Checklist.php:392
 msgid "Pick one — we install & activate it for you in one click"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:400
+#: includes/Classes/Setup_Checklist.php:401
 msgid "Upgrade to unlock Elite features & addons"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:401
+#: includes/Classes/Setup_Checklist.php:402
 msgid "Multi-currency, translations, priority support"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:539
+#: includes/Classes/Setup_Checklist.php:561
 msgid "Show setup checklist"
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:600
+#: includes/Classes/Setup_Checklist.php:622
 msgid "You are not allowed to do this."
 msgstr ""
 
-#: includes/Classes/Setup_Checklist.php:625
+#: includes/Classes/Setup_Checklist.php:647
 msgid "Unknown checklist task."
 msgstr ""
 
@@ -2701,215 +2779,223 @@ msgstr ""
 msgid "The requested UCP version is not supported."
 msgstr ""
 
-#: includes/Classes/Upsell.php:40
-msgid "Upgrade to Product Feed Elite for WooCommerce"
-msgstr ""
-
 #: includes/Classes/Upsell.php:41
-msgid "In Product Feed Pro Elite for WooCommerce you get access to advanced features like extra fields (GTIN, MPN, EAN, etc.), advanced filters and rules, product data manupulation, and more. Perfect for scaling your e-commerce business across multiple platforms."
-msgstr ""
-
-#: includes/Classes/Upsell.php:45
-msgid "Upgrade to Set Attributes"
-msgstr ""
-
-#: includes/Classes/Upsell.php:46
-msgid "In Product Feed ELITE for WooCommerce you can dynamically set and modify product attributes on-the-fly. This is perfect for customizing product data for different channels, adding custom labels, and optimizing feed data without touching your product catalog."
-msgstr ""
-
-#: includes/Classes/Upsell.php:50
-msgid "Upgrade to Exclude Attributes with Rules"
-msgstr ""
-
-#: includes/Classes/Upsell.php:51
-msgid "In Product Feed ELITE for WooCommerce you can exclude specific attributes from your feed based on advanced rules and criteria. Perfect for removing sensitive data, hiding irrelevant fields, or omitting attributes that don't meet channel requirements—keeping your feed streamlined and compliant."
-msgstr ""
-
-#: includes/Classes/Upsell.php:55
-msgid "Upgrade to Character Count conditions"
-msgstr ""
-
-#: includes/Classes/Upsell.php:56
-msgid "In Product Feed ELITE for WooCommerce you can build filters and rules based on how many characters a field has—e.g. \"if the description has more than 300 characters\". Perfect for meeting channel character limits (like Google Shopping's title limit) and triggering actions such as truncating or rewriting oversized fields."
-msgstr ""
-
-#: includes/Classes/Upsell.php:60
-msgid "Upgrade to In List conditions"
-msgstr ""
-
-#: includes/Classes/Upsell.php:61
-msgid "In Product Feed ELITE for WooCommerce you can match a field against a comma-separated list of values in a single filter or rule row—e.g. \"Product Id In List 101, 245, 389\". Perfect for promotion feeds that target a curated set of products without stacking one row per product."
-msgstr ""
-
-#: includes/Classes/Upsell.php:65
-msgid "Upgrade to Between conditions"
-msgstr ""
-
-#: includes/Classes/Upsell.php:66
-msgid "In Product Feed ELITE for WooCommerce you can match a numeric field against an inclusive range in a single filter or rule row—e.g. \"Product Id Between 100, 200\". Perfect for scoping a feed to a range of ids, prices or stock levels without stacking a Greater Than row and a Less Than row."
-msgstr ""
-
-#: includes/Classes/Upsell.php:70
-msgid "Upgrade to Truncate fields"
-msgstr ""
-
-#: includes/Classes/Upsell.php:71
-msgid "In Product Feed ELITE for WooCommerce you can automatically shorten oversized fields to a character limit and append a custom suffix—e.g. cut a description down to 240 characters and add \"…\". Perfect for meeting channel character limits without editing your product catalog."
-msgstr ""
-
-#: includes/Classes/Upsell.php:75
-msgid "Upgrade to Combine Fields"
-msgstr ""
-
-#: includes/Classes/Upsell.php:76
-msgid "In Product Feed ELITE for WooCommerce you can build a field value from multiple product attributes and static text—e.g. combine color, size, and material into a structured description. Perfect for attribute-built fallbacks when a field is empty or too long for a channel."
-msgstr ""
-
-#: includes/Classes/Upsell.php:80
-msgid "Upgrade to target Feed Output Fields in Rules"
-msgstr ""
-
-#: includes/Classes/Upsell.php:81
-msgid "In Product Feed ELITE for WooCommerce your rules can read from and write to the output columns you configured in Field Mapping (e.g. g:custom_label_0, g:custom_label_1, custom fields). Perfect for populating Google Shopping custom labels conditionally based on product data, or any other feed column derived from your mapping."
-msgstr ""
-
-#: includes/Classes/Upsell.php:85
 msgid "Upgrade to set custom refresh interval"
 msgstr ""
 
-#: includes/Classes/Upsell.php:86
+#: includes/Classes/Upsell.php:42
 msgid "In Product Feed ELITE for WooCommerce you can set custom refresh intervals and specific times for your feeds. Schedule feeds to run hourly, daily, weekly, yearly or every X hours at specific times (e.g., daily at 11 PM). Perfect for optimizing server performance during off-peak hours and ensuring feeds complete before the next refresh cycle."
 msgstr ""
 
+#: includes/Classes/Upsell.php:55
+msgid "Upgrade to Product Feed Elite for WooCommerce"
+msgstr ""
+
+#: includes/Classes/Upsell.php:56
+msgid "In Product Feed Pro Elite for WooCommerce you get access to advanced features like extra fields (GTIN, MPN, EAN, etc.), advanced filters and rules, product data manupulation, and more. Perfect for scaling your e-commerce business across multiple platforms."
+msgstr ""
+
+#: includes/Classes/Upsell.php:60
+msgid "Upgrade to Set Attributes"
+msgstr ""
+
+#: includes/Classes/Upsell.php:61
+msgid "In Product Feed ELITE for WooCommerce you can dynamically set and modify product attributes on-the-fly. This is perfect for customizing product data for different channels, adding custom labels, and optimizing feed data without touching your product catalog."
+msgstr ""
+
+#: includes/Classes/Upsell.php:65
+msgid "Upgrade to Exclude Attributes with Rules"
+msgstr ""
+
+#: includes/Classes/Upsell.php:66
+msgid "In Product Feed ELITE for WooCommerce you can exclude specific attributes from your feed based on advanced rules and criteria. Perfect for removing sensitive data, hiding irrelevant fields, or omitting attributes that don't meet channel requirements—keeping your feed streamlined and compliant."
+msgstr ""
+
+#: includes/Classes/Upsell.php:70
+msgid "Upgrade to Character Count conditions"
+msgstr ""
+
+#: includes/Classes/Upsell.php:71
+msgid "In Product Feed ELITE for WooCommerce you can build filters and rules based on how many characters a field has—e.g. \"if the description has more than 300 characters\". Perfect for meeting channel character limits (like Google Shopping's title limit) and triggering actions such as truncating or rewriting oversized fields."
+msgstr ""
+
+#: includes/Classes/Upsell.php:75
+msgid "Upgrade to In List conditions"
+msgstr ""
+
+#: includes/Classes/Upsell.php:76
+msgid "In Product Feed ELITE for WooCommerce you can match a field against a comma-separated list of values in a single filter or rule row—e.g. \"Product Id In List 101, 245, 389\". Perfect for promotion feeds that target a curated set of products without stacking one row per product."
+msgstr ""
+
+#: includes/Classes/Upsell.php:80
+msgid "Upgrade to Between conditions"
+msgstr ""
+
+#: includes/Classes/Upsell.php:81
+msgid "In Product Feed ELITE for WooCommerce you can match a numeric field against an inclusive range in a single filter or rule row—e.g. \"Product Id Between 100, 200\". Perfect for scoping a feed to a range of ids, prices or stock levels without stacking a Greater Than row and a Less Than row."
+msgstr ""
+
+#: includes/Classes/Upsell.php:85
+msgid "Upgrade to Truncate fields"
+msgstr ""
+
+#: includes/Classes/Upsell.php:86
+msgid "In Product Feed ELITE for WooCommerce you can automatically shorten oversized fields to a character limit and append a custom suffix—e.g. cut a description down to 240 characters and add \"…\". Perfect for meeting channel character limits without editing your product catalog."
+msgstr ""
+
 #: includes/Classes/Upsell.php:90
-msgid "Upgrade to import feeds"
+msgid "Upgrade to Combine Fields"
 msgstr ""
 
 #: includes/Classes/Upsell.php:91
+msgid "In Product Feed ELITE for WooCommerce you can build a field value from multiple product attributes and static text—e.g. combine color, size, and material into a structured description. Perfect for attribute-built fallbacks when a field is empty or too long for a channel."
+msgstr ""
+
+#: includes/Classes/Upsell.php:95
+msgid "Upgrade to Add Prefix / Suffix"
+msgstr ""
+
+#: includes/Classes/Upsell.php:96
+msgid "In Product Feed ELITE for WooCommerce you can add a prefix or suffix to a field value when a rule matches—e.g. turn a weight of 0.5 into \"0.5kg\" or a price of 29.99 into \"$29.99\". Empty values stay empty. Perfect for adding the unit labels and symbols a channel requires without editing your product catalog."
+msgstr ""
+
+#: includes/Classes/Upsell.php:100
+msgid "Upgrade to target Feed Output Fields in Rules"
+msgstr ""
+
+#: includes/Classes/Upsell.php:101
+msgid "In Product Feed ELITE for WooCommerce your rules can read from and write to the output columns you configured in Field Mapping (e.g. g:custom_label_0, g:custom_label_1, custom fields). Perfect for populating Google Shopping custom labels conditionally based on product data, or any other feed column derived from your mapping."
+msgstr ""
+
+#: includes/Classes/Upsell.php:109
+msgid "Upgrade to import feeds"
+msgstr ""
+
+#: includes/Classes/Upsell.php:110
 msgid "In Product Feed ELITE for WooCommerce you can import feed configurations from JSON files. Perfect for migrating feeds between sites, restoring backups, or bulk importing multiple feed setups at once. Save hours of manual configuration work."
 msgstr ""
 
-#: includes/Classes/Upsell.php:141
+#: includes/Classes/Upsell.php:160
 msgid "See all features & pricing →"
 msgstr ""
 
-#: includes/Classes/Upsell.php:215
+#: includes/Classes/Upsell.php:234
 msgid "Custom (Elite)"
 msgstr ""
 
-#: includes/Classes/Upsell.php:233
+#: includes/Classes/Upsell.php:252
 msgid "The refresh interval has been automatically set to ‘No Refresh’ because the Elite plugin is deactivated. Custom refresh intervals are only available with the Elite version."
 msgstr ""
 
-#: includes/Classes/Usage.php:735
+#: includes/Classes/Usage.php:698
 msgid "Once Weekly"
 msgstr ""
 
-#: includes/Classes/Usage.php:839
+#: includes/Classes/Usage.php:802
 msgid "Allow usage tracking"
 msgstr ""
 
 #. Translators: %1$s: Line break, %2$s: Link to usage tracking documentation, %3$s: Closing anchor tag.
-#: includes/Classes/Usage.php:843
+#: includes/Classes/Usage.php:806
 #, php-format
 msgid "By allowing us to track usage data we can better help you because we know with which WordPress configurations, themes and plugins we should test.%1$sComplete documentation on usage tracking is available %2$shere%3$s."
 msgstr ""
 
 #. translators: %1$s = opening <p> tag; %2$s = closing </p> tag; %3$s = opening <a> tag; %4$s = closing </a> tag
-#: includes/Classes/Usage.php:884
+#: includes/Classes/Usage.php:847
 #, php-format
 msgid ""
 "%1$sAllow Product Feed Pro for WooCommerce to track plugin usage? Opt-in to let us track usage data so we know with which WordPress configurations, themes and plugins we should test with.%2$s\n"
 "                        %1$sComplete documentation on usage tracking is available %3$shere%4$s.%2$s"
 msgstr ""
 
-#: includes/Classes/Usage.php:968
-#: includes/Classes/Usage.php:998
+#: includes/Classes/Usage.php:931
+#: includes/Classes/Usage.php:961
 msgid "Usage tracking has been enabled."
 msgstr ""
 
-#: includes/Classes/Usage.php:970
-#: includes/Classes/Usage.php:1000
+#: includes/Classes/Usage.php:933
+#: includes/Classes/Usage.php:963
 msgid "Usage tracking has been disabled."
 msgstr ""
 
-#: includes/Classes/Usage.php:973
-#: includes/Classes/Usage.php:1003
+#: includes/Classes/Usage.php:936
+#: includes/Classes/Usage.php:966
 msgid "Failed to enable usage tracking."
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:129
+#: includes/Classes/WP_Admin.php:130
 msgid "About Page"
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:137
+#: includes/Classes/WP_Admin.php:138
 msgid "Help Page"
 msgstr ""
 
 #. translators: %1$s and %2$s are placeholders for html tags.
-#: includes/Classes/WP_Admin.php:158
+#: includes/Classes/WP_Admin.php:159
 #, php-format
 msgid "You're using Product Feed Pro FREE VERSION. To unlock more features consider %1$supgrading to Elite%2$s."
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:391
+#: includes/Classes/WP_Admin.php:392
 msgid "Invalid setting parameter."
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:419
+#: includes/Classes/WP_Admin.php:420
 msgid "Settings updated."
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:588
+#: includes/Classes/WP_Admin.php:589
 msgid "Migration successful."
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:609
+#: includes/Classes/WP_Admin.php:610
 msgid "Custom attributes cache cleared."
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:685
+#: includes/Classes/WP_Admin.php:686
 msgid "Feed URLs updated to lowercase in database. Some files could not be renamed due to permission issues."
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:691
+#: includes/Classes/WP_Admin.php:692
 msgid "Feed URLs and files successfully updated to lowercase."
 msgstr ""
 
 #. translators: %d: number of active feeds whose refresh schedule was regenerated.
-#: includes/Classes/WP_Admin.php:784
+#: includes/Classes/WP_Admin.php:785
 #, php-format
 msgid "Action Schedulers regenerated. Re-created the refresh schedule for %d active feed."
 msgid_plural "Action Schedulers regenerated. Re-created the refresh schedules for %d active feeds."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Classes/WP_Admin.php:809
-#: includes/Classes/WP_Admin.php:892
+#: includes/Classes/WP_Admin.php:810
+#: includes/Classes/WP_Admin.php:893
 msgid "You do not have permission to do this"
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:817
+#: includes/Classes/WP_Admin.php:818
 msgid "Legacy filters and rules enabled"
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:819
+#: includes/Classes/WP_Admin.php:820
 msgid "Legacy filters and rules disabled"
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:822
+#: includes/Classes/WP_Admin.php:823
 msgid "Error enabling legacy filters and rules"
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:876
+#: includes/Classes/WP_Admin.php:877
 msgid "Duplicated feed fixed."
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:896
+#: includes/Classes/WP_Admin.php:897
 msgid "Notification dismissed"
 msgstr ""
 
-#: includes/Classes/WP_Admin.php:898
+#: includes/Classes/WP_Admin.php:899
 msgid "Error dismissing notification"
 msgstr ""
 
@@ -2949,56 +3035,56 @@ msgstr ""
 msgid "Update plugin"
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1281
+#: includes/Factories/Product_Feed.php:1300
 msgid "Not returned by the product query"
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1282
+#: includes/Factories/Product_Feed.php:1301
 msgid "Not a valid product"
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1283
+#: includes/Factories/Product_Feed.php:1302
 msgid "Not sold in the order lookback"
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1284
+#: includes/Factories/Product_Feed.php:1303
 msgid "Hidden by catalog visibility"
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1285
+#: includes/Factories/Product_Feed.php:1304
 msgid "Image size validation"
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1286
+#: includes/Factories/Product_Feed.php:1305
 msgid "Manually excluded products"
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1287
+#: includes/Factories/Product_Feed.php:1306
 #: templates/settings/system-check-tab.php:110
 msgid "Variable products (parent)"
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1288
+#: includes/Factories/Product_Feed.php:1307
 msgid "\"Only include default variation\""
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1289
+#: includes/Factories/Product_Feed.php:1308
 msgid "\"Only include lowest priced variation\""
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1290
+#: includes/Factories/Product_Feed.php:1309
 msgid "Channel variation rules"
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1291
+#: includes/Factories/Product_Feed.php:1310
 msgid "Variations nested in their parent"
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1292
+#: includes/Factories/Product_Feed.php:1311
 msgid "Excluded by an integration"
 msgstr ""
 
-#: includes/Factories/Product_Feed.php:1710
+#: includes/Factories/Product_Feed.php:1729
 msgid "The feed file name or file format is not valid."
 msgstr ""
 
@@ -3010,46 +3096,41 @@ msgstr ""
 msgid "Sample Blocks"
 msgstr ""
 
-#: includes/Helpers/Formatting.php:219
-#: includes/Helpers/Product_Feed_Helper.php:623
+#: includes/Helpers/Formatting.php:247
+#: includes/Helpers/Product_Feed_Helper.php:727
 #: templates/upsell/custom-refresh-interval.php:33
 msgid "Hourly"
 msgstr ""
 
-#: includes/Helpers/Formatting.php:220
-#: includes/Helpers/Product_Feed_Helper.php:624
+#: includes/Helpers/Formatting.php:248
+#: includes/Helpers/Product_Feed_Helper.php:728
 #: templates/upsell/custom-refresh-interval.php:51
 msgid "Twice Daily"
 msgstr ""
 
-#: includes/Helpers/Formatting.php:221
-#: includes/Helpers/Product_Feed_Helper.php:625
+#: includes/Helpers/Formatting.php:249
+#: includes/Helpers/Product_Feed_Helper.php:729
 #: templates/upsell/custom-refresh-interval.php:42
 msgid "Daily"
 msgstr ""
 
-#: includes/Helpers/Formatting.php:233
-#: includes/Helpers/Product_Feed_Helper.php:637
-msgid "No Refresh"
-msgstr ""
-
-#: includes/Helpers/Formatting.php:250
+#: includes/Helpers/Formatting.php:300
 msgid "Processing"
 msgstr ""
 
-#: includes/Helpers/Formatting.php:259
+#: includes/Helpers/Formatting.php:304
 msgid "Ready"
 msgstr ""
 
-#: includes/Helpers/Formatting.php:261
+#: includes/Helpers/Formatting.php:306
 msgid "Error"
 msgstr ""
 
-#: includes/Helpers/Formatting.php:263
+#: includes/Helpers/Formatting.php:308
 msgid "Stopped"
 msgstr ""
 
-#: includes/Helpers/Formatting.php:265
+#: includes/Helpers/Formatting.php:310
 msgid "Unknown"
 msgstr ""
 
@@ -3099,21 +3180,21 @@ msgstr ""
 msgid "Product Feed CPT"
 msgstr ""
 
-#: includes/REST/Field_Mappings.php:94
-#: includes/REST/Filters_Rules.php:161
-#: includes/REST/Filters_Rules.php:244
+#: includes/REST/Field_Mappings.php:93
+#: includes/REST/Filters_Rules.php:162
+#: includes/REST/Filters_Rules.php:245
 msgid "Feed ID is required"
 msgstr ""
 
-#: includes/REST/Field_Mapping_Preview.php:321
+#: includes/REST/Field_Mapping_Preview.php:322
 msgid "Save the feed before previewing its output."
 msgstr ""
 
-#: includes/REST/Field_Mapping_Preview.php:358
+#: includes/REST/Field_Mapping_Preview.php:359
 msgid "The output preview covers migrated Google Shopping feeds only. This feed generates through the legacy writer, so its output cannot be previewed here."
 msgstr ""
 
-#: includes/REST/Field_Mapping_Preview.php:374
+#: includes/REST/Field_Mapping_Preview.php:375
 msgid "No published product is available to preview against."
 msgstr ""
 
@@ -3523,6 +3604,454 @@ msgstr ""
 msgid "Dismiss checklist"
 msgstr ""
 
+#: templates/dashboard-page.php:110
+#: templates/manage-feeds.php:748
+msgid "Whoops! It looks like you don't have any feeds yet."
+msgstr ""
+
+#: templates/dashboard-page.php:111
+msgid "After your first feed runs, this page shows the <strong>revenue your feeds bring</strong>, the products you send to each channel, and the time we save you."
+msgstr ""
+
+#: templates/dashboard-page.php:117
+msgid "Create a feed"
+msgstr ""
+
+#: templates/dashboard-page.php:118
+msgid "Pick a channel such as Google Shopping or Meta."
+msgstr ""
+
+#: templates/dashboard-page.php:121
+msgid "Turn on UTM tagging"
+msgstr ""
+
+#: templates/dashboard-page.php:122
+msgid "So the dashboard can count the orders each feed brings."
+msgstr ""
+
+#: templates/dashboard-page.php:125
+msgid "Add the feed URL to your channel"
+msgstr ""
+
+#: templates/dashboard-page.php:126
+msgid "We refresh the file for you on a schedule."
+msgstr ""
+
+#: templates/dashboard-page.php:143
+#: templates/manage-feeds.php:759
+msgid "Let's Get Started!"
+msgstr ""
+
+#: templates/dashboard-page.php:147
+#: templates/dashboard-page.php:359
+#: templates/header.php:20
+msgid "Upgrade to Elite"
+msgstr ""
+
+#. translators: %1$s: Opening anchor tag, %2$s: Closing anchor tag.
+#: templates/dashboard-page.php:157
+#: templates/manage-feeds.php:769
+#, php-format
+msgid "<strong>Need help?</strong> Check out our %1$sGetting Started%2$s guide for step-by-step instructions and tips!"
+msgstr ""
+
+#: templates/dashboard-page.php:166
+msgid "Preview of the key numbers"
+msgstr ""
+
+#: templates/dashboard-page.php:168
+#: templates/dashboard-page.php:242
+msgid "Tracked revenue from your feeds"
+msgstr ""
+
+#: templates/dashboard-page.php:170
+msgid "Shows after the first tracked order"
+msgstr ""
+
+#: templates/dashboard-page.php:173
+#: templates/dashboard-page.php:283
+msgid "Products in your feeds"
+msgstr ""
+
+#. translators: %s: number of products that can be exported.
+#: templates/dashboard-page.php:179
+#, php-format
+msgid "%s product is ready to export"
+msgid_plural "%s products are ready to export"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-page.php:186
+msgid "Time saved"
+msgstr ""
+
+#: templates/dashboard-page.php:188
+msgid "Shows after the first automatic refresh"
+msgstr ""
+
+#: templates/dashboard-page.php:191
+#: templates/dashboard-page.php:330
+msgid "Channels you reach"
+msgstr ""
+
+#: templates/dashboard-page.php:193
+msgid "Choose from 100+ channels"
+msgstr ""
+
+#: templates/dashboard-page.php:212
+msgid "Here is what your product feeds did for your store."
+msgstr ""
+
+#: templates/dashboard-page.php:215
+msgid "Date range"
+msgstr ""
+
+#. translators: %d: number of days.
+#: templates/dashboard-page.php:220
+#, php-format
+msgid "%d Day"
+msgid_plural "%d Days"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of days.
+#: templates/dashboard-page.php:228
+#, php-format
+msgid "Showing the last %d day"
+msgid_plural "Showing the last %d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-page.php:234
+#: templates/manage-feeds.php:148
+#: templates/manage-feeds.php:784
+msgid "Add New Feed"
+msgstr ""
+
+#: templates/dashboard-page.php:240
+msgid "Key numbers"
+msgstr ""
+
+#. translators: %1$s: number of orders, %2$d: number of days.
+#: templates/dashboard-page.php:251
+#, php-format
+msgid "%1$s order in the last %2$d days"
+msgid_plural "%1$s orders in the last %2$d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %1$s: number of feeds with UTM tagging on, %2$s: number of feeds.
+#: templates/dashboard-page.php:259
+#, php-format
+msgid "Tracked on %1$s of %2$s feed · uses WooCommerce order attribution"
+msgid_plural "Tracked on %1$s of %2$s feeds · uses WooCommerce order attribution"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %1$s: opening anchor tag, %2$s: closing anchor tag.
+#: templates/dashboard-page.php:272
+#, php-format
+msgid "To see the revenue your feeds bring, turn on %1$sWooCommerce Order Attribution%2$s and keep UTM tagging on in each feed."
+msgstr ""
+
+#. translators: %s: number of feeds.
+#: templates/dashboard-page.php:289
+#, php-format
+msgid "Across %s live feed"
+msgid_plural "Across %s live feeds"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of products that can be exported.
+#: templates/dashboard-page.php:298
+#, php-format
+msgid "%s product eligible in your store"
+msgid_plural "%s products eligible in your store"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-page.php:306
+msgid "Time saved (estimate)"
+msgstr ""
+
+#. translators: %s: number of hours.
+#: templates/dashboard-page.php:309
+#, php-format
+msgid "≈ %s h"
+msgstr ""
+
+#. translators: %s: number of refreshes.
+#: templates/dashboard-page.php:313
+#, php-format
+msgid "%s scheduled refresh"
+msgid_plural "%s scheduled refreshes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: minutes of manual work per refresh.
+#: templates/dashboard-page.php:322
+#, php-format
+msgid "Estimate: each feed's refresh schedule × %s min per manual update"
+msgstr ""
+
+#. translators: %1$s: number of countries, %2$s: comma-separated country codes.
+#: templates/dashboard-page.php:338
+#, php-format
+msgid "%1$s country: %2$s"
+msgid_plural "%1$s countries: %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-page.php:353
+#: templates/dashboard-page.php:365
+msgid "Elite"
+msgstr ""
+
+#: templates/dashboard-page.php:363
+#: templates/manage-feeds.php:167
+#: templates/manage-feeds.php:498
+msgid "Refresh Interval"
+msgstr ""
+
+#: templates/dashboard-page.php:364
+msgid "Free"
+msgstr ""
+
+#: templates/dashboard-page.php:364
+msgid "Hourly, twice daily, daily"
+msgstr ""
+
+#: templates/dashboard-page.php:365
+msgid "Every X hours, weekly, at set times"
+msgstr ""
+
+#: templates/dashboard-page.php:373
+msgid "Revenue by feed"
+msgstr ""
+
+#. translators: %d: number of days.
+#: templates/dashboard-page.php:376
+#, php-format
+msgid "Last %d day · from WooCommerce order attribution"
+msgid_plural "Last %d days · from WooCommerce order attribution"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-page.php:381
+msgid "Revenue by feed shows once WooCommerce Order Attribution is on."
+msgstr ""
+
+#: templates/dashboard-page.php:410
+msgid "No revenue. The feed is paused."
+msgstr ""
+
+#: templates/dashboard-page.php:413
+msgid "Not tracked."
+msgstr ""
+
+#: templates/dashboard-page.php:414
+#: templates/dashboard-page.php:439
+msgid "Turn On UTM Tagging"
+msgstr ""
+
+#. translators: %1$s: revenue, %2$s: number of orders.
+#: templates/dashboard-page.php:425
+#, php-format
+msgid "%1$s · %2$s order"
+msgid_plural "%1$s · %2$s orders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-page.php:435
+msgid "The feed is paused."
+msgstr ""
+
+#: templates/dashboard-page.php:438
+msgid "UTM tagging is off, so new orders are not tracked."
+msgstr ""
+
+#. translators: %s: number of feeds.
+#: templates/dashboard-page.php:451
+#, php-format
+msgid "%s more feed is listed in the feed health table."
+msgid_plural "%s more feeds are listed in the feed health table."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: feed name.
+#: templates/dashboard-page.php:467
+#, php-format
+msgid "%s is paused"
+msgstr ""
+
+#: templates/dashboard-page.php:468
+msgid "It stopped after repeated errors during generation."
+msgstr ""
+
+#: templates/dashboard-page.php:470
+msgid "Open Feed"
+msgstr ""
+
+#. translators: %1$s: feed name, %2$s: number of products.
+#: templates/dashboard-page.php:478
+#, php-format
+msgid "%1$s lost %2$s product"
+msgid_plural "%1$s lost %2$s products"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %1$s: products now, %2$s: products in the run before.
+#: templates/dashboard-page.php:480
+#, php-format
+msgid "%1$s product now, %2$s in the run before."
+msgid_plural "%1$s products now, %2$s in the run before."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-page.php:482
+msgid "See Why"
+msgstr ""
+
+#. translators: %s: feed name.
+#: templates/dashboard-page.php:490
+#, php-format
+msgid "%s revenue is not tracked"
+msgstr ""
+
+#: templates/dashboard-page.php:491
+msgid "Turn on UTM tagging to see the orders this feed brings."
+msgstr ""
+
+#: templates/dashboard-page.php:493
+msgid "Turn On Tracking"
+msgstr ""
+
+#: templates/dashboard-page.php:500
+msgid "Needs attention"
+msgstr ""
+
+#: templates/dashboard-page.php:509
+msgid "All feeds are healthy"
+msgstr ""
+
+#: templates/dashboard-page.php:510
+msgid "No paused feeds, no product drops, and UTM tagging is on for every feed."
+msgstr ""
+
+#. translators: %s: number of feeds.
+#: templates/dashboard-page.php:529
+#, php-format
+msgid "%s more feed has UTM tagging off."
+msgid_plural "%s more feeds have UTM tagging off."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-page.php:541
+msgid "Feed health"
+msgstr ""
+
+#: templates/dashboard-page.php:542
+#: templates/manage-feeds.php:90
+msgid "Manage Feeds"
+msgstr ""
+
+#: templates/dashboard-page.php:548
+#: templates/manage-feeds.php:163
+msgid "Feed Name"
+msgstr ""
+
+#: templates/dashboard-page.php:549
+#: templates/manage-feeds.php:164
+#: templates/manage-feeds.php:457
+msgid "Format"
+msgstr ""
+
+#: templates/dashboard-page.php:550
+#: templates/manage-feeds.php:165
+#: templates/manage-feeds.php:462
+msgid "Status"
+msgstr ""
+
+#: templates/dashboard-page.php:551
+msgid "Products / Expected"
+msgstr ""
+
+#. translators: %d: number of feed runs.
+#: templates/dashboard-page.php:555
+#, php-format
+msgid "Last %d Run"
+msgid_plural "Last %d Runs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-page.php:558
+#: templates/manage-feeds.php:166
+#: templates/manage-feeds.php:493
+msgid "Last Updated"
+msgstr ""
+
+#: templates/dashboard-page.php:559
+#: templates/edit-feed/tabs/conversion-analytics-tab.php:108
+msgid "Orders"
+msgstr ""
+
+#: templates/dashboard-page.php:560
+#: templates/edit-feed/tabs/conversion-analytics-tab.php:109
+msgid "Revenue"
+msgstr ""
+
+#: templates/dashboard-page.php:572
+msgid "Paused"
+msgstr ""
+
+#: templates/dashboard-page.php:574
+msgid "Product Drop"
+msgstr ""
+
+#. translators: %1$s: products in the oldest run, %2$s: products in the newest run.
+#: templates/dashboard-page.php:614
+#, php-format
+msgid "Products per run, %1$s to %2$s"
+msgstr ""
+
+#: templates/dashboard-page.php:632
+msgid "Not tracked"
+msgstr ""
+
+#: templates/dashboard-page.php:644
+msgid "Why products were left out"
+msgstr ""
+
+#: templates/dashboard-page.php:645
+msgid "From the last run of each feed. Most of these come from <strong>your own settings</strong>, so the plugin is doing what you asked."
+msgstr ""
+
+#: templates/dashboard-page.php:648
+msgid "No products were left out in the last run of your feeds."
+msgstr ""
+
+#: templates/dashboard-page.php:669
+msgid "Where your products show"
+msgstr ""
+
+#. translators: %s: number of feeds.
+#: templates/dashboard-page.php:679
+#, php-format
+msgid "%s feed"
+msgid_plural "%s feeds"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-page.php:690
+msgid "product"
+msgid_plural "products"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-page.php:695
+msgid "Reach a New Channel"
+msgstr ""
+
 #: templates/edit-feed/edit-feed.php:35
 msgid "Create New Feed"
 msgstr ""
@@ -3613,14 +4142,6 @@ msgstr ""
 
 #: templates/edit-feed/tabs/conversion-analytics-tab.php:104
 msgid "Attributed orders"
-msgstr ""
-
-#: templates/edit-feed/tabs/conversion-analytics-tab.php:108
-msgid "Orders"
-msgstr ""
-
-#: templates/edit-feed/tabs/conversion-analytics-tab.php:109
-msgid "Revenue"
 msgstr ""
 
 #: templates/edit-feed/tabs/conversion-analytics-tab.php:110
@@ -3742,7 +4263,7 @@ msgstr ""
 
 #: templates/edit-feed/tabs/filters-rules-tab.php:191
 #: templates/edit-feed/tabs/filters-rules-tab.php:199
-#: templates/manage-feeds.php:91
+#: templates/manage-feeds.php:114
 msgid "Delete"
 msgstr ""
 
@@ -4019,10 +4540,6 @@ msgstr ""
 msgid "Rule"
 msgstr ""
 
-#: templates/header.php:20
-msgid "Upgrade to Elite"
-msgstr ""
-
 #: templates/header.php:34
 #: templates/notices/notification-drawer.php:32
 msgid "Notifications"
@@ -4152,277 +4669,296 @@ msgstr ""
 msgid "Product Feed Elite"
 msgstr ""
 
-#: templates/manage-feeds.php:67
-msgid "Manage Feeds"
-msgstr ""
-
-#: templates/manage-feeds.php:85
+#: templates/manage-feeds.php:108
 msgid "Bulk Actions"
 msgstr ""
 
-#: templates/manage-feeds.php:86
+#: templates/manage-feeds.php:109
 msgid "Activate"
 msgstr ""
 
-#: templates/manage-feeds.php:87
+#: templates/manage-feeds.php:110
 msgid "Deactivate"
 msgstr ""
 
-#: templates/manage-feeds.php:88
+#: templates/manage-feeds.php:111
 msgid "Refresh"
 msgstr ""
 
-#: templates/manage-feeds.php:89
+#: templates/manage-feeds.php:112
 msgid "Cancel"
 msgstr ""
 
-#: templates/manage-feeds.php:90
+#: templates/manage-feeds.php:113
 msgid "Duplicate"
 msgstr ""
 
-#: templates/manage-feeds.php:95
-#: templates/manage-feeds.php:610
-msgid "Add New Feed"
+#: templates/manage-feeds.php:123
+msgid "Search feeds by name"
 msgstr ""
 
-#: templates/manage-feeds.php:106
-msgid "Feed Name"
+#: templates/manage-feeds.php:130
+msgid "Search by feed name"
 msgstr ""
 
-#: templates/manage-feeds.php:107
-#: templates/manage-feeds.php:305
-msgid "Format"
+#: templates/manage-feeds.php:139
+msgid "Clear search"
 msgstr ""
 
-#: templates/manage-feeds.php:108
-#: templates/manage-feeds.php:310
-msgid "Status"
+#: templates/manage-feeds.php:143
+msgid "Search"
 msgstr ""
 
-#: templates/manage-feeds.php:109
-#: templates/manage-feeds.php:341
-msgid "Last Updated"
+#: templates/manage-feeds.php:217
+msgid "Sort ascending."
 msgstr ""
 
-#: templates/manage-feeds.php:110
-#: templates/manage-feeds.php:346
-msgid "Refresh Interval"
+#: templates/manage-feeds.php:219
+msgid "Sorted ascending. Sort descending."
 msgstr ""
 
-#: templates/manage-feeds.php:111
-#: templates/manage-feeds.php:351
+#: templates/manage-feeds.php:221
+msgid "Sorted descending. Sort ascending."
+msgstr ""
+
+#. translators: %s: table column name.
+#: templates/manage-feeds.php:231
+#, php-format
+msgid "Filter by %s"
+msgstr ""
+
+#: templates/manage-feeds.php:254
+msgid "Reset"
+msgstr ""
+
+#: templates/manage-feeds.php:255
+msgid "OK"
+msgstr ""
+
+#: templates/manage-feeds.php:263
+#: templates/manage-feeds.php:503
 msgid "Conversions (30d)"
 msgstr ""
 
-#: templates/manage-feeds.php:112
-#: templates/manage-feeds.php:395
+#: templates/manage-feeds.php:264
+#: templates/manage-feeds.php:547
 msgid "Feed URL"
 msgstr ""
 
-#: templates/manage-feeds.php:113
-#: templates/manage-feeds.php:400
+#: templates/manage-feeds.php:265
+#: templates/manage-feeds.php:552
 msgid "Actions"
 msgstr ""
 
-#: templates/manage-feeds.php:151
+#: templates/manage-feeds.php:303
 msgid "Feed Type:"
 msgstr ""
 
-#: templates/manage-feeds.php:156
+#: templates/manage-feeds.php:308
 msgid "Products in feed: counted once the feed generates"
 msgstr ""
 
 #. translators: %s: number of products written to the feed file.
-#: templates/manage-feeds.php:164
+#: templates/manage-feeds.php:316
 #, php-format
 msgid "Products in feed: %s"
 msgstr ""
 
 #. translators: %s: number of published products the feed started from, before filters and rules.
-#: templates/manage-feeds.php:174
+#: templates/manage-feeds.php:326
 #, php-format
 msgid "Published products: %s"
 msgstr ""
 
 #. translators: %s: number of products the last run started from.
-#: templates/manage-feeds.php:196
+#: templates/manage-feeds.php:348
 #, php-format
 msgid "Products read at last run: %s"
 msgstr ""
 
 #. translators: 1: reason the products were left out of the feed, 2: number of products.
-#: templates/manage-feeds.php:207
+#: templates/manage-feeds.php:359
 #, php-format
 msgid "- %1$s: %2$s"
 msgstr ""
 
-#: templates/manage-feeds.php:212
+#: templates/manage-feeds.php:364
 msgid "(off on this feed)"
 msgstr ""
 
 #. translators: %s: number of products the feed should contain.
-#: templates/manage-feeds.php:222
+#: templates/manage-feeds.php:374
 #, php-format
 msgid "Expected products in feed: %s"
 msgstr ""
 
 #. translators: %s: number of products written to the feed file.
-#: templates/manage-feeds.php:232
+#: templates/manage-feeds.php:384
 #, php-format
 msgid "Actual products in feed: %s ✓ matches"
 msgstr ""
 
 #. translators: 1: number of products written to the feed file, 2: number of products missing without a known reason.
-#: templates/manage-feeds.php:238
+#: templates/manage-feeds.php:390
 #, php-format
 msgid "Actual products in feed: %1$s ✗ %2$s missing"
 msgstr ""
 
 #. translators: 1: number of products written to the feed file, 2: number of products more than expected.
-#: templates/manage-feeds.php:245
+#: templates/manage-feeds.php:397
 #, php-format
 msgid "Actual products in feed: %1$s ✗ %2$s more than expected"
 msgstr ""
 
 #. translators: %s: date and time the feed last generated.
-#: templates/manage-feeds.php:258
+#: templates/manage-feeds.php:410
 #, php-format
 msgid "Last generated: %s"
 msgstr ""
 
 #. translators: %s: number of products in each batch of the run in progress.
-#: templates/manage-feeds.php:270
+#: templates/manage-feeds.php:422
 #, php-format
 msgid "Batch size (current run): %s"
 msgstr ""
 
 #. translators: %s: number of products in the first batch of the next run.
-#: templates/manage-feeds.php:273
+#: templates/manage-feeds.php:425
 #, php-format
 msgid "Batch size (next run starts at): %s"
 msgstr ""
 
 #. translators: %s: highest batch size allowed after a crashed run.
-#: templates/manage-feeds.php:284
+#: templates/manage-feeds.php:436
 #, php-format
 msgid "Batch size limit: %s (set by a previous crash)"
 msgstr ""
 
 #. translators: %s: number of crashed runs in a row.
-#: templates/manage-feeds.php:295
+#: templates/manage-feeds.php:447
 #, php-format
 msgid "Crashed runs in a row: %s"
 msgstr ""
 
-#: templates/manage-feeds.php:317
+#: templates/manage-feeds.php:469
 msgid "Click to deactivate the feed."
 msgstr ""
 
-#: templates/manage-feeds.php:319
+#: templates/manage-feeds.php:471
 msgid "Click to activate the feed."
 msgstr ""
 
 #. translators: %s: highest batch size allowed after a crashed run.
-#: templates/manage-feeds.php:327
+#: templates/manage-feeds.php:479
 #, php-format
 msgid "Batch size is currently limited to %s due to a previous crash. This will recover gradually as refreshes complete successfully, or you can reset it."
 msgstr ""
 
-#: templates/manage-feeds.php:331
+#: templates/manage-feeds.php:483
 msgid "Activate to reset the limit."
 msgstr ""
 
-#: templates/manage-feeds.php:335
+#: templates/manage-feeds.php:487
 msgid "Click to reset the limit."
 msgstr ""
 
-#: templates/manage-feeds.php:369
+#: templates/manage-feeds.php:521
 msgid "UTM tracking is off, so orders cannot be attributed to this feed. Click to turn it on."
 msgstr ""
 
-#: templates/manage-feeds.php:371
+#: templates/manage-feeds.php:523
 msgid "UTM off"
 msgstr ""
 
 #. translators: %s: feed name.
-#: templates/manage-feeds.php:375
+#: templates/manage-feeds.php:527
 #, php-format
 msgid "Turn on UTM tracking for %s"
 msgstr ""
 
 #. translators: 1: number of attributed orders, 2: attributed revenue.
-#: templates/manage-feeds.php:383
+#: templates/manage-feeds.php:535
 #, php-format
 msgid "%1$s order, %2$s"
 msgid_plural "%1$s orders, %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/manage-feeds.php:390
-#: templates/manage-feeds.php:391
+#: templates/manage-feeds.php:542
+#: templates/manage-feeds.php:543
 msgid "WooCommerce Order Attribution is turned off."
 msgstr ""
 
-#: templates/manage-feeds.php:412
+#: templates/manage-feeds.php:563
+msgid "There are no feeds on this page."
+msgstr ""
+
+#: templates/manage-feeds.php:564
+msgid "Go to the first page"
+msgstr ""
+
+#: templates/manage-feeds.php:566
+msgid "No feeds match your search or filters."
+msgstr ""
+
+#: templates/manage-feeds.php:567
+msgid "Clear search and filters"
+msgstr ""
+
+#: templates/manage-feeds.php:575
 msgid "Show"
 msgstr ""
 
-#: templates/manage-feeds.php:417
+#: templates/manage-feeds.php:580
 msgid "10"
 msgstr ""
 
-#: templates/manage-feeds.php:418
+#: templates/manage-feeds.php:581
 msgid "25"
 msgstr ""
 
-#: templates/manage-feeds.php:419
+#: templates/manage-feeds.php:582
 msgid "50"
 msgstr ""
 
-#: templates/manage-feeds.php:420
+#: templates/manage-feeds.php:583
 msgid "100"
 msgstr ""
 
-#: templates/manage-feeds.php:422
+#: templates/manage-feeds.php:585
 msgid "feeds per page"
 msgstr ""
 
-#: templates/manage-feeds.php:436
+#. translators: Shown after "Show [10] feeds per page", as in "Show 10 feeds per page from 25 product feeds". %s: the number of product feeds that match the search and filters.
+#: templates/manage-feeds.php:591
+#, php-format
+msgid "from %s product feed"
+msgid_plural "from %s product feeds"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/manage-feeds.php:610
 msgid "First page"
 msgstr ""
 
-#: templates/manage-feeds.php:452
+#: templates/manage-feeds.php:626
 msgid "Previous page"
 msgstr ""
 
-#: templates/manage-feeds.php:544
+#: templates/manage-feeds.php:718
 msgid "Next page"
 msgstr ""
 
-#: templates/manage-feeds.php:559
+#: templates/manage-feeds.php:733
 msgid "Last page"
 msgstr ""
 
-#: templates/manage-feeds.php:571
+#: templates/manage-feeds.php:745
 msgid "No feeds"
 msgstr ""
 
-#: templates/manage-feeds.php:574
-msgid "Whoops! It looks like you don't have any feeds yet."
-msgstr ""
-
-#: templates/manage-feeds.php:585
-msgid "Let's Get Started!"
-msgstr ""
-
-#: templates/manage-feeds.php:588
+#: templates/manage-feeds.php:762
 msgid "Click the <strong>Add New Feed</strong> button to begin creating your feed."
-msgstr ""
-
-#. translators: %1$s: Opening anchor tag, %2$s: Closing anchor tag.
-#: templates/manage-feeds.php:595
-#, php-format
-msgid "<strong>Need help?</strong> Check out our %1$sGetting Started%2$s guide for step-by-step instructions and tips!"
 msgstr ""
 
 #. translators: %1$s: br and span tag, %2$s: span tag
@@ -4514,7 +5050,7 @@ msgid "Next notification"
 msgstr ""
 
 #: templates/notices/allow-tracking-notice.php:84
-msgid "Usage Tracking Persmission"
+msgid "Usage Tracking Permission"
 msgstr ""
 
 #: templates/notices/allow-tracking-notice.php:89
@@ -4555,12 +5091,6 @@ msgstr ""
 
 #: templates/notices/feed-filter-rule-notice.php:39
 msgid "Order of execution: the filters and rules will be executed in the order of creation."
-msgstr ""
-
-#: templates/notices/generic-notice.php:44
-#: templates/notices/notification-drawer.php:119
-#: templates/notices/notification-drawer.php:124
-msgid "Dismiss"
 msgstr ""
 
 #: templates/notices/generic-notice.php:49
@@ -4691,23 +5221,13 @@ msgstr ""
 msgid "Who can use it"
 msgstr ""
 
-#. translators: %s: the Shop Manager role name.
+#. translators: %s: the Administrator role name.
 #: templates/settings/ai-mcp-tab.php:142
 #, php-format
-msgid "Feed abilities need the %s role or higher."
+msgid "Feed and tracking abilities need an %s."
 msgstr ""
 
 #: templates/settings/ai-mcp-tab.php:143
-msgid "Shop Manager"
-msgstr ""
-
-#. translators: %s: the Administrator role name.
-#: templates/settings/ai-mcp-tab.php:154
-#, php-format
-msgid "Changing the Facebook Pixel or Google Ads tag needs an %s."
-msgstr ""
-
-#: templates/settings/ai-mcp-tab.php:155
 msgid "Administrator"
 msgstr ""
 

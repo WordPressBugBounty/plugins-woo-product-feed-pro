@@ -289,24 +289,25 @@ class Field_Mapping_Preview extends Abstract_REST {
     /**
      * Checks if a given request has access to compute a preview.
      *
-     * SECURITY: overrides the always-true default in Abstract_REST. The preview
-     * resolves a feed's mapping against real product data, so it is gated behind
-     * `manage_woocommerce`, exactly like the field mapping read route. Do not
-     * relax it.
+     * SECURITY: the preview resolves a feed's mapping against real product data, so
+     * it is gated behind the plugin's admin capability, exactly like the field mapping
+     * read route and the Abstract_REST default. Do not relax it.
      *
      * @since 13.5.8
+     * @since 13.6.0 Use the plugin's admin capability instead of `manage_woocommerce`.
      *
      * @param \WP_REST_Request $request Full data about the request.
      * @return bool True if the request has access, false otherwise.
      */
     public function get_item_permissions_check( $request ) {
-        return current_user_can( 'manage_woocommerce' );
+        return $this->current_user_can_manage_feeds();
     }
 
     /**
      * Resolve the posted mapping against one sample product.
      *
      * @since 13.5.8
+     * @since 13.6.0 Runs the `adt_product_feed_xml_product` filter on the XML payload.
      *
      * @param \WP_REST_Request $request Request object.
      * @return WP_REST_Response
@@ -326,9 +327,9 @@ class Field_Mapping_Preview extends Abstract_REST {
         $feed = Product_Feed_Helper::get_product_feed( $feed_id );
 
         /*
-         * SECURITY: `Product_Feed::load()` does not check the post type, so any
-         * existing post ID returns a truthy feed. Verify the type before this
-         * route resolves product data against it.
+         * SECURITY: only a feed may resolve product data here. `Product_Feed::load()`
+         * already rejects other post types. Keep this check too, so a feed class
+         * that loads differently cannot open that path again.
          */
         if ( ! $feed || Product_Feed::POST_TYPE !== get_post_type( $feed->id ) ) {
             return new WP_REST_Response( array( 'error' => __( 'Feed not found', 'woo-product-feed-pro' ) ), 404 );
@@ -396,13 +397,52 @@ class Field_Mapping_Preview extends Abstract_REST {
          * Building the payload from the expanded list is what keeps the pane's
          * element ORDER equal to the feed's: each repeat sits at its own row
          * position rather than being appended afterwards.
+         *
+         * The `{{CURRENCY}}` placeholder is replaced with the feed currency, the
+         * same as `Product_Feed::get_attributes()` does for generation.
          */
-        $payload = $this->build_payload( Repeatable_Attributes::expand_rows( $mapping, $repeat_limits ), $product_data );
-        $payload = Sub_Attribute_Resolver::apply_to_payload( $payload, $product_data, $feed );
+        $rows      = Product_Feed_Helper::resolve_currency_placeholders( Repeatable_Attributes::expand_rows( $mapping, $repeat_limits ), $feed );
+        $xml_forms = array();
+        $payload   = $this->build_payload( $rows, $product_data, $xml_forms );
+        $payload   = Sub_Attribute_Resolver::apply_to_payload( $payload, $product_data, $feed );
+
+        /*
+         * Run the XML product filter that generation runs, so the pane shows the
+         * elements an add-on adds or replaces (for example the Elite product details
+         * table). The line list keeps the unfiltered payload: it lists the mapping
+         * rows, and an add-on key is not a mapping row.
+         *
+         * The XML payload has the generation form of a `g:product_detail` value. The
+         * line list shows the plain value.
+         *
+         * The filter gets no `null` value, because generation never sends one.
+         *
+         * The filter is contained, the same as `adt_get_product_data` in
+         * `Field_Mapping_Preview_Data::build()`: a callback that throws on the
+         * preview-shaped payload must not turn the pane into a 500. The fallback
+         * is the unfiltered payload.
+         */
+        $xml_base = $payload;
+        foreach ( $xml_forms as $key => $xml_value ) {
+            // A key that the resolver removed or replaced with nested groups keeps its resolved value.
+            if ( isset( $xml_base[ $key ] ) && is_string( $xml_base[ $key ] ) ) {
+                $xml_base[ $key ] = $xml_value;
+            }
+        }
+        $xml_base = self::drop_null_values( $xml_base );
+
+        try {
+            /** This filter is documented in classes/class-get-products.php */
+            $xml_payload = apply_filters( 'adt_product_feed_xml_product', $xml_base, $feed->get_channel(), $feed, $product );
+        } catch ( \Throwable $e ) {
+            self::log_filter_exception( 'adt_product_feed_xml_product', $e );
+            $xml_payload = $xml_base;
+        }
+        $xml_payload = is_array( $xml_payload ) ? $xml_payload : $xml_base;
 
         return new WP_REST_Response(
             array(
-                'xml'     => $this->render_xml( $payload, $feed ),
+                'xml'     => $this->render_xml( $xml_payload, $feed ),
                 'lines'   => $this->build_lines( $payload, $repeat_limits ),
                 'product' => array(
                     'id'        => $product->get_id(),
@@ -493,13 +533,20 @@ class Field_Mapping_Preview extends Abstract_REST {
      * ID, and `field` reads the internal attribute key from the product data.
      * Prefix and suffix wrap whatever the source produced.
      *
+     * A `g:product_detail` value also goes into `$xml_forms` in the
+     * `||<source>#<value>` form that generation gives it. The XML writer reads the
+     * value from that form, and an add-on finds its own rows by the source in it.
+     * The returned payload keeps the plain value for the line list.
+     *
      * @since 13.5.8
+     * @since 13.6.0 Adds the `$xml_forms` parameter.
      *
      * @param array $mapping      The in-progress `feed_attributes` rows, repeats already expanded.
      * @param array $product_data The resolved product data, keyed by internal attribute key.
+     * @param array $xml_forms    Receives the XML writer form of each `g:product_detail` value, keyed by payload key.
      * @return array The payload, keyed by output tag.
      */
-    private function build_payload( $mapping, $product_data ) {
+    private function build_payload( $mapping, $product_data, &$xml_forms = array() ) {
         $payload = array();
 
         // Occurrences seen so far, per output tag. Carried rather than recounted:
@@ -564,7 +611,14 @@ class Field_Mapping_Preview extends Abstract_REST {
             $prefix = isset( $row['prefix'] ) ? (string) $row['prefix'] : '';
             $suffix = isset( $row['suffix'] ) ? (string) $row['suffix'] : '';
 
-            $payload[ self::next_payload_key( $seen, $feed_name ) ] = $prefix . $value . $suffix;
+            $key             = self::next_payload_key( $seen, $feed_name );
+            $payload[ $key ] = $prefix . $value . $suffix;
+
+            // The same form as generation (`class-get-products.php`), where the source is the `mapfrom` value.
+            if ( 'g:product_detail' === $feed_name && '' !== $value ) {
+                $map_from          = in_array( $source, array( 'page_url', 'post_url' ), true ) ? $source : $source_value;
+                $xml_forms[ $key ] = $prefix . '||' . $map_from . '#' . $value . $suffix;
+            }
         }
 
         return $payload;
@@ -640,18 +694,25 @@ class Field_Mapping_Preview extends Abstract_REST {
      * `_N` duplicate-tag handling behave exactly as they do during generation.
      * The `$legacy_writer` callback stands in for the monolith's per-attribute
      * branch, which is private to the generation class: it writes the escaped
-     * child, which is what that branch does for a plain scalar value. Attributes
-     * whose legacy branch does more than that (the `adt_product_feed_xml_attribute_handling`
-     * consumers) are therefore approximate in the preview only.
+     * child, which is what that branch does for a plain scalar value. It runs the
+     * `adt_product_feed_xml_attribute_handling` filter first, the same as that branch,
+     * so an add-on that writes its own elements shows them here too. The filter gets
+     * the channel attribute list that generation gives it. When a callback throws,
+     * the attribute counts as handled only if the filter already wrote a new direct
+     * child of `<item>`. An earlier callback that returned `true` but wrote no new
+     * child does not count, so the attribute then gets a plain element.
      *
      * @since 13.5.8
+     * @since 13.6.0 Runs the `adt_product_feed_xml_attribute_handling` filter before it writes a plain child.
      *
      * @param array        $payload The resolved payload, keyed by output tag.
      * @param Product_Feed $feed    The product feed instance.
      * @return string The rendered `<item>` XML.
      */
     private function render_xml( $payload, $feed ) {
-        $namespaces = array( 'g' => 'http://base.google.com/ns/1.0' );
+        $namespaces         = array( 'g' => 'http://base.google.com/ns/1.0' );
+        $channel            = $feed->get_channel();
+        $channel_attributes = Product_Feed_Helper::get_channel_attribute_catalog( isset( $channel['fields'] ) ? (string) $channel['fields'] : '' );
 
         $item = new \SimpleXMLElement(
             '<?xml version="1.0" encoding="UTF-8"?><item xmlns:g="http://base.google.com/ns/1.0"></item>'
@@ -659,20 +720,29 @@ class Field_Mapping_Preview extends Abstract_REST {
 
         // Drop the keys the preview could not resolve before the writer runs, so
         // a null never reaches it.
-        $payload = array_filter(
-            $payload,
-            function ( $value ) {
-                return null !== $value;
-            }
-        );
+        $payload = self::drop_null_values( $payload );
 
         Feed_Writer_XML::instance()->write_product(
             $item,
             $payload,
             $feed,
             $namespaces,
-            function ( $key, $value ) use ( $item, $namespaces ) {
-                $this->write_plain_child( $item, (string) $key, $value, $namespaces['g'] );
+            function ( $key, $value ) use ( $item, $namespaces, $channel, $channel_attributes, $feed ) {
+                // DOM child nodes, because `SimpleXMLElement::count()` does not count `g:` elements.
+                $children = dom_import_simplexml( $item )->childNodes->length;
+
+                // The attribute filter that generation runs, so an add-on can write its own elements.
+                try {
+                    /** This filter is documented in classes/class-get-products.php */
+                    $handled = apply_filters( 'adt_product_feed_xml_attribute_handling', false, $item, (string) $key, $value, $channel, $channel_attributes, $feed );
+                } catch ( \Throwable $e ) {
+                    self::log_filter_exception( 'adt_product_feed_xml_attribute_handling', $e );
+                    // An earlier callback that already wrote elements handled the attribute.
+                    $handled = dom_import_simplexml( $item )->childNodes->length > $children;
+                }
+                if ( ! $handled ) {
+                    $this->write_plain_child( $item, (string) $key, $value, $namespaces['g'] );
+                }
             }
         );
 
@@ -680,6 +750,52 @@ class Field_Mapping_Preview extends Abstract_REST {
 
         // Strip the XML declaration; the pane renders the element only.
         return trim( (string) preg_replace( '/^<\?xml.*?\?>/', '', (string) $xml ) );
+    }
+
+    /**
+     * Remove the `null` values from a payload.
+     *
+     * @since 13.6.0
+     *
+     * @param array $payload The payload, keyed by output tag.
+     * @return array The payload without `null` values.
+     */
+    private static function drop_null_values( array $payload ): array {
+        return array_filter(
+            $payload,
+            function ( $value ) {
+                return null !== $value;
+            }
+        );
+    }
+
+    /**
+     * Log an exception that a preview filter callback threw.
+     *
+     * The preview contains the exception, so this log is where a developer finds the cause.
+     * The attribute filter runs once per attribute, so each filter logs once per PHP process.
+     *
+     * @since 13.6.0
+     *
+     * @param string     $hook The filter name.
+     * @param \Throwable $e    The exception.
+     */
+    private static function log_filter_exception( $hook, $e ) {
+        static $logged = array();
+
+        if ( isset( $logged[ $hook ] ) || ! function_exists( 'wc_get_logger' ) ) {
+            return;
+        }
+        $logged[ $hook ] = true;
+
+        wc_get_logger()->error(
+            sprintf( 'Field mapping preview: a callback on the %s filter threw an exception: %s', $hook, $e->getMessage() ),
+            array(
+                'source' => 'woo-product-feed-pro',
+                'file'   => $e->getFile(),
+                'line'   => $e->getLine(),
+            )
+        );
     }
 
     /**

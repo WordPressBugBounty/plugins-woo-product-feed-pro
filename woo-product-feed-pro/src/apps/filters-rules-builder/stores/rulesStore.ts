@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { __ } from '@wordpress/i18n';
 import api from '@/api';
+import { isValidFeedId } from '@/helpers';
 import { getBetweenValueError } from '../helpers/validation';
 
 // Types specific to Rules
@@ -45,6 +46,7 @@ export interface RuleAction {
   value: string | number | boolean;
   find?: string;
   case_sensitive?: boolean;
+  prefix?: string;
   suffix?: string;
   segments?: RuleActionSegment[];
 }
@@ -225,7 +227,11 @@ export const useRulesStore = defineStore('rules', () => {
               find: action.find || '',
             };
 
-            // Extension action parameters: truncate suffix / combine_fields segments.
+            // Extension action parameters: truncate suffix / prefix_suffix prefix and
+            // suffix / combine_fields segments.
+            if (typeof action.prefix === 'string') {
+              normalizedAction.prefix = action.prefix;
+            }
             if (typeof action.suffix === 'string') {
               normalizedAction.suffix = action.suffix;
             }
@@ -275,6 +281,12 @@ export const useRulesStore = defineStore('rules', () => {
    * Load rules data from API
    */
   const loadRules = async (id: string) => {
+    // Accept only a post ID or a project hash, so the ID cannot change the REST path.
+    if (id && !isValidFeedId(id)) {
+      error.value = 'Invalid feed ID';
+      return;
+    }
+
     try {
       loading.value = true;
       error.value = null;
@@ -283,7 +295,7 @@ export const useRulesStore = defineStore('rules', () => {
       // Use 'new' for new feeds that don't have an ID yet
       const apiId = id === 'new' || !id ? 'new' : id;
 
-      const response = await api().get(`adtribes/v1/filters-rules/${apiId}`, {
+      const response = await api().get(`adtribes/v1/filters-rules/${encodeURIComponent(apiId)}`, {
         params: { type: 'rules' },
       });
 
@@ -840,6 +852,10 @@ export const useRulesStore = defineStore('rules', () => {
         errors.push(__('Action value is required', 'woo-product-feed-pro'));
       } else if (!/^\d+$/.test(String(action.value).trim()) || parseInt(String(action.value).trim(), 10) <= 0) {
         errors.push(__('Max characters must be a positive whole number', 'woo-product-feed-pro'));
+      }
+    } else if (action.action === 'prefix_suffix') {
+      if (!action.prefix && !action.suffix) {
+        errors.push(__('Enter a prefix, a suffix, or both', 'woo-product-feed-pro'));
       }
     } else if (action.action === 'combine_fields') {
       const segments = action.segments || [];

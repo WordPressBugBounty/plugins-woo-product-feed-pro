@@ -29,6 +29,21 @@ class Upsell extends Abstract_Class {
     use Singleton_Trait;
 
     /**
+     * Get the title and message of the custom refresh interval upsell.
+     *
+     * Shared by the upsell popup and the Dashboard page Elite card.
+     *
+     * @since 13.6.0
+     * @return array{title: string, message: string}
+     */
+    public static function get_custom_refresh_interval_text() {
+        return array(
+            'title'   => __( 'Upgrade to set custom refresh interval', 'woo-product-feed-pro' ),
+            'message' => __( 'In Product Feed ELITE for WooCommerce you can set custom refresh intervals and specific times for your feeds. Schedule feeds to run hourly, daily, weekly, yearly or every X hours at specific times (e.g., daily at 11 PM). Perfect for optimizing server performance during off-peak hours and ensuring feeds complete before the next refresh cycle.', 'woo-product-feed-pro' ),
+        );
+    }
+
+    /**
      * Get the upsell l10n.
      *
      * @since 13.4.7
@@ -76,15 +91,19 @@ class Upsell extends Abstract_Class {
                 'message' => __( 'In Product Feed ELITE for WooCommerce you can build a field value from multiple product attributes and static text—e.g. combine color, size, and material into a structured description. Perfect for attribute-built fallbacks when a field is empty or too long for a channel.', 'woo-product-feed-pro' ),
                 'link'    => Helper::get_utm_url( 'pricing', 'pfp', 'upsell', 'combinefieldsaction' ),
             ),
+            'rule_action_prefix_suffix'      => array(
+                'title'   => __( 'Upgrade to Add Prefix / Suffix', 'woo-product-feed-pro' ),
+                'message' => __( 'In Product Feed ELITE for WooCommerce you can add a prefix or suffix to a field value when a rule matches—e.g. turn a weight of 0.5 into "0.5kg" or a price of 29.99 into "$29.99". Empty values stay empty. Perfect for adding the unit labels and symbols a channel requires without editing your product catalog.', 'woo-product-feed-pro' ),
+                'link'    => Helper::get_utm_url( 'pricing', 'pfp', 'upsell', 'prefixsuffixaction' ),
+            ),
             'rules_feed_output_fields'       => array(
                 'title'   => __( 'Upgrade to target Feed Output Fields in Rules', 'woo-product-feed-pro' ),
                 'message' => __( 'In Product Feed ELITE for WooCommerce your rules can read from and write to the output columns you configured in Field Mapping (e.g. g:custom_label_0, g:custom_label_1, custom fields). Perfect for populating Google Shopping custom labels conditionally based on product data, or any other feed column derived from your mapping.', 'woo-product-feed-pro' ),
                 'link'    => Helper::get_utm_url( 'pricing', 'pfp', 'upsell', 'rulesfeedoutputfields' ),
             ),
-            'custom_refresh_interval'        => array(
-                'title'   => __( 'Upgrade to set custom refresh interval', 'woo-product-feed-pro' ),
-                'message' => __( 'In Product Feed ELITE for WooCommerce you can set custom refresh intervals and specific times for your feeds. Schedule feeds to run hourly, daily, weekly, yearly or every X hours at specific times (e.g., daily at 11 PM). Perfect for optimizing server performance during off-peak hours and ensuring feeds complete before the next refresh cycle.', 'woo-product-feed-pro' ),
-                'link'    => Helper::get_utm_url( 'pricing', 'pfp', 'upsell', 'customrefreshinterval' ),
+            'custom_refresh_interval'        => array_merge(
+                self::get_custom_refresh_interval_text(),
+                array( 'link' => Helper::get_utm_url( 'pricing', 'pfp', 'upsell', 'customrefreshinterval' ) )
             ),
             'import_feeds'                   => array(
                 'title'   => __( 'Upgrade to import feeds', 'woo-product-feed-pro' ),

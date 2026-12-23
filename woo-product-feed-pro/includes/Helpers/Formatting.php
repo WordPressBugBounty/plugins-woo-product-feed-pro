@@ -15,6 +15,16 @@ namespace AdTribes\PFP\Helpers;
 class Formatting {
 
     /**
+     * The stored feed statuses that an active feed shows as they are.
+     *
+     * Manage_Feeds_Page::filter_feeds_table_query_clauses() repeats the get_feed_status_key() rules in SQL
+     * with this list. Change both together.
+     *
+     * @since 13.6.0
+     */
+    const STORED_STATUS_KEYS = array( 'ready', 'error', 'stopped' );
+
+    /**
      * Localize price.
      *
      * @since 13.3.4
@@ -45,6 +55,7 @@ class Formatting {
             array(
                 'bing_shopping',
                 'bing_shopping_promotions',
+                'ebay',
                 'facebook_drm',
                 'google_shopping',
                 'google_drm',
@@ -215,6 +226,23 @@ class Formatting {
      * @return string
      */
     public static function format_refresh_interval( $interval, $feed = null ) {
+        $intervals = self::get_refresh_interval_labels( $feed );
+
+        return $intervals[ $interval ] ?? __( 'No Refresh', 'woo-product-feed-pro' );
+    }
+
+    /**
+     * Get the refresh interval labels that the Manage Feeds table shows, keyed by the stored interval.
+     *
+     * An interval that is not in the list shows as "No Refresh".
+     *
+     * @since 13.6.0
+     * @access public
+     *
+     * @param object|null $feed The feed object.
+     * @return array
+     */
+    public static function get_refresh_interval_labels( $feed = null ) {
         $intervals = array(
             'hourly'     => __( 'Hourly', 'woo-product-feed-pro' ),
             'twicedaily' => __( 'Twice Daily', 'woo-product-feed-pro' ),
@@ -225,12 +253,62 @@ class Formatting {
          * Filters the refresh interval labels.
          *
          * @since 13.4.6
-         * @param array $intervals The refresh interval options.
+         * @since 13.6.0 Also runs with a null feed, for the filter and sort options of the Manage Feeds table.
+         * @param array       $intervals The refresh interval labels, keyed by the stored refresh interval.
+         * @param object|null $feed      The feed of the table row, or null when no row applies.
          * @return array
          */
-        $intervals = apply_filters( 'adt_format_refresh_interval_manage_feeds_table', $intervals, $feed );
+        return apply_filters( 'adt_format_refresh_interval_manage_feeds_table', $intervals, $feed );
+    }
 
-        return $intervals[ $interval ] ?? __( 'No Refresh', 'woo-product-feed-pro' );
+    /**
+     * Get the feed status key: processing, inactive, ready, error, stopped or unknown.
+     *
+     * @since 13.6.0
+     * @access public
+     *
+     * @param Product_Feed $feed The feed object.
+     * @return string
+     */
+    public static function get_feed_status_key( $feed ) {
+        // Manage_Feeds_Page::filter_feeds_table_query_clauses() repeats these rules in SQL. Change both together.
+        // An inactive feed can be generating too (a duplicate is generated while Inactive).
+        // Reporting it as Inactive offers the activation toggle mid-run.
+        if ( 'processing' === $feed->status ) {
+            return 'processing';
+        }
+
+        if ( 'publish' !== $feed->post_status ) {
+            return 'inactive';
+        }
+
+        return in_array( $feed->status, self::STORED_STATUS_KEYS, true ) ? $feed->status : 'unknown';
+    }
+
+    /**
+     * Get the label of a feed status key.
+     *
+     * @since 13.6.0
+     * @access public
+     *
+     * @param string $key The status key from get_feed_status_key().
+     * @return string
+     */
+    public static function get_feed_status_key_label( $key ) {
+        switch ( $key ) {
+            case 'processing':
+                return __( 'Processing', 'woo-product-feed-pro' );
+            case 'inactive':
+                return __( 'Inactive', 'woo-product-feed-pro' );
+            case 'ready':
+                return __( 'Ready', 'woo-product-feed-pro' );
+            case 'error':
+                return __( 'Error', 'woo-product-feed-pro' );
+            case 'stopped':
+                return __( 'Stopped', 'woo-product-feed-pro' );
+            default:
+                return __( 'Unknown', 'woo-product-feed-pro' );
+        }
     }
 
     /**
@@ -244,25 +322,21 @@ class Formatting {
      * @return string
      */
     public static function get_feed_status_label( $feed ) {
-        // An inactive feed can be generating too (a duplicate is generated while Inactive).
-        // Reporting it as Inactive offers the activation toggle mid-run.
-        if ( 'processing' === $feed->status ) {
-            return __( 'Processing', 'woo-product-feed-pro' );
-        }
+        return self::get_feed_status_key_label( self::get_feed_status_key( $feed ) );
+    }
 
-        if ( 'publish' !== $feed->post_status ) {
-            return __( 'Inactive', 'woo-product-feed-pro' );
-        }
-
-        switch ( $feed->status ) {
-            case 'ready':
-                return __( 'Ready', 'woo-product-feed-pro' );
-            case 'error':
-                return __( 'Error', 'woo-product-feed-pro' );
-            case 'stopped':
-                return __( 'Stopped', 'woo-product-feed-pro' );
-            default:
-                return __( 'Unknown', 'woo-product-feed-pro' );
-        }
+    /**
+     * Decode a term name to plain text.
+     *
+     * WordPress stores term names HTML-encoded (e.g. "&amp;"). The feed writers escape each value
+     * once on output, so every category value in a feed or in the preview must use this decode.
+     *
+     * @since 13.6.0
+     *
+     * @param string $name The stored term name.
+     * @return string The plain text term name.
+     */
+    public static function decode_term_name( $name ) {
+        return html_entity_decode( (string) $name, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
     }
 }

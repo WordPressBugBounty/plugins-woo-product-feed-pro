@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { __ } from '@wordpress/i18n';
 import api from '@/api';
+import { isValidFeedId } from '@/helpers';
 import { getBetweenValueError } from '../helpers/validation';
 
 // Types specific to Filters
@@ -193,6 +194,12 @@ export const useFiltersStore = defineStore('filters', () => {
    * Load filters data from API
    */
   const loadFilters = async (id: string) => {
+    // Accept only a post ID or a project hash, so the ID cannot change the REST path.
+    if (id && !isValidFeedId(id)) {
+      error.value = 'Invalid feed ID';
+      return;
+    }
+
     try {
       loading.value = true;
       error.value = null;
@@ -201,7 +208,7 @@ export const useFiltersStore = defineStore('filters', () => {
       // Use 'new' for new feeds that don't have an ID yet
       const apiId = id === 'new' || !id ? 'new' : id;
 
-      const response = await api().get(`adtribes/v1/filters-rules/${apiId}`, {
+      const response = await api().get(`adtribes/v1/filters-rules/${encodeURIComponent(apiId)}`, {
         params: { type: 'filters' },
       });
 

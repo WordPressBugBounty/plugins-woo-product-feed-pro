@@ -292,8 +292,8 @@ class AI_MCP extends Abstract_Class {
             'cta'           => $cta,
             'wporg_url'     => $this->get_wporg_url(),
             'write_access'  => array(
-                // The page capability is filterable, so also check the capability the REST route needs.
-                'available' => $is_connected && ! empty( $write_names ) && current_user_can( 'manage_woocommerce' ),
+                // Check the capability the REST route needs.
+                'available' => $is_connected && ! empty( $write_names ) && Helper::current_user_has_admin_capability(),
                 // On WordPress < 6.9, AdTribes abilities register only when another plugin loads the Abilities API
                 // before PFP boots. Without them there is nothing to allow.
                 'note'      => $is_connected && empty( $write_names ) && version_compare( get_bloginfo( 'version' ), '6.9', '<' )
@@ -430,8 +430,6 @@ class AI_MCP extends Abstract_Class {
                 'title'    => __( 'Tracking Audit', 'woo-product-feed-pro' ),
                 'prompt'   => __( 'Is my Facebook Pixel and Google Ads remarketing set up correctly? Switch on anything that\'s off.', 'woo-product-feed-pro' ),
                 'steps'    => array( 'get-tracking-status', 'set-facebook-pixel', 'set-google-tracking' ),
-                // The tracking write abilities use Abilities::can_manage_settings().
-                'needs'    => __( 'Admin only', 'woo-product-feed-pro' ),
             ),
         );
 
@@ -583,14 +581,16 @@ class AI_MCP extends Abstract_Class {
     /**
      * Check if the current user can change the MCP write access.
      *
-     * Uses the same capability as StoreAgent's own MCP settings route.
+     * Uses the plugin's admin capability, the same as the feed abilities that the
+     * write access exposes.
      *
      * @since 13.5.9
+     * @since 13.6.0 Use the plugin's admin capability instead of `manage_woocommerce`.
      *
      * @return true|\WP_Error True if allowed, WP_Error otherwise.
      */
     public function write_access_permissions_check() {
-        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        if ( ! Helper::current_user_has_admin_capability() ) {
             return new \WP_Error( 'rest_forbidden_context', __( 'Sorry, you are not allowed to change the AI write access.', 'woo-product-feed-pro' ), array( 'status' => rest_authorization_required_code() ) );
         }
 

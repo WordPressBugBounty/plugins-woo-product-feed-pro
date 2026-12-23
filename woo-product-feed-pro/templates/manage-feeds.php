@@ -28,9 +28,8 @@ $offset         = ( $current_page - 1 ) * $items_per_page;
 $subpage        = filter_input( INPUT_GET, 'subpage', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
 // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-// Get the total count of feeds using the simplified helper function with caching.
-$total_items = Product_Feed_Helper::get_total_feeds_count();
-$total_pages = ceil( $total_items / $items_per_page );
+// The search, sort and filters of the table, checked against their allowed values.
+$table_params = Manage_Feeds_Page::get_table_params();
 
 // Checked once for the whole list; with Order Attribution off no totals query runs.
 $attribution_enabled = Feed_Attribution::is_order_attribution_enabled();
@@ -40,14 +39,38 @@ $feeds_query = new Product_Feed_Query(
     apply_filters(
         'adt_manage_product_feed_query_args',
         array(
-            'post_status'    => array( 'draft', 'publish' ),
-            'posts_per_page' => $items_per_page,
-            'offset'         => $offset,
-            'orderby'        => 'date',
-            'order'          => 'DESC',
+            'post_status'                      => array( 'draft', 'publish' ),
+            'posts_per_page'                   => $items_per_page,
+            'offset'                           => $offset,
+            'orderby'                          => 'date',
+            'order'                            => 'DESC',
+            Manage_Feeds_Page::TABLE_QUERY_VAR => $table_params,
         )
     ),
     'edit'
+);
+
+// The total of the feeds that match the search and filters.
+$total_items = $feeds_query->found_posts;
+$total_pages = ceil( $total_items / $items_per_page );
+
+// The onboarding empty state is only for a store without feeds, not for a search without matches.
+$has_matches = $feeds_query->have_posts();
+$has_feeds   = $has_matches || Product_Feed_Helper::get_total_feeds_count() > 0;
+
+// Page 1 of the table with the current search, sort and filters. The sort, filter and clear links start from it.
+$table_base_url = Helper::get_feed_pagination_url( 1, $items_per_page, $table_params );
+
+// The current page, search, sort and filters as hidden fields for the search and filter forms.
+$table_form_args = array_filter(
+    array(
+        'page'     => Manage_Feeds_Page::MENU_SLUG,
+        'per_page' => $items_per_page,
+        'subpage'  => (string) $subpage,
+    ) + $table_params,
+    function ( $value ) {
+        return '' !== (string) $value;
+    }
 );
 ?>
 <div class="wrap adt-tw-wrapper">
@@ -76,7 +99,7 @@ $feeds_query = new Product_Feed_Query(
             ?>
         </div>
         <hr class="wp-header-end" />
-        <?php if ( $feeds_query->have_posts() ) : ?>
+        <?php if ( $has_feeds ) : ?>
             <div class="adt-tw-flex adt-tw-flex-col sm:adt-tw-flex-row adt-tw-justify-between adt-tw-gap-4 adt-tw-mb-6">
                 <select 
                     class="adt-manage-feeds-bulk-actions-select"
@@ -90,10 +113,41 @@ $feeds_query = new Product_Feed_Query(
                     <option value="duplicate"><?php esc_html_e( 'Duplicate', 'woo-product-feed-pro' ); ?></option>
                     <option value="delete"><?php esc_html_e( 'Delete', 'woo-product-feed-pro' ); ?></option>
                 </select>
-                <a href="admin.php?page=adt-edit-feed" class="adt-button adt-button-primary adt-tw-flex adt-tw-items-center adt-tw-justify-center adt-tw-gap-2">
-                    <span class="adt-tw-icon-[fluent--add-square-16-regular] adt-tw-w-5 adt-tw-h-5"></span>
-                    <?php esc_html_e( 'Add New Feed', 'woo-product-feed-pro' ); ?>
-                </a>
+                <div class="adt-tw-flex adt-tw-flex-col sm:adt-tw-flex-row adt-tw-gap-4">
+                    <form method="get" class="adt-manage-feeds-search" role="search">
+                        <?php foreach ( $table_form_args as $form_arg => $form_value ) : ?>
+                            <?php if ( 's' !== $form_arg ) : ?>
+                                <input type="hidden" name="<?php echo esc_attr( $form_arg ); ?>" value="<?php echo esc_attr( $form_value ); ?>" />
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                        <label for="adt-manage-feeds-search-input" class="screen-reader-text"><?php esc_html_e( 'Search feeds by name', 'woo-product-feed-pro' ); ?></label>
+                        <input
+                            type="search"
+                            id="adt-manage-feeds-search-input"
+                            class="adt-manage-feeds-search-input"
+                            name="s"
+                            value="<?php echo esc_attr( $table_params['s'] ); ?>"
+                            placeholder="<?php esc_attr_e( 'Search by feed name', 'woo-product-feed-pro' ); ?>"
+                        />
+                        <button
+                            type="button"
+                            class="adt-manage-feeds-search-clear"
+                            data-clear-url="<?php echo '' !== $table_params['s'] ? esc_url( remove_query_arg( 's', $table_base_url ) ) : ''; ?>"
+                            <?php echo '' === $table_params['s'] ? 'hidden' : ''; ?>
+                        >
+                            <span class="adt-tw-icon-[lucide--x] adt-tw-w-4 adt-tw-h-4" aria-hidden="true"></span>
+                            <span class="screen-reader-text"><?php esc_html_e( 'Clear search', 'woo-product-feed-pro' ); ?></span>
+                        </button>
+                        <button type="submit" class="adt-manage-feeds-search-submit">
+                            <span class="adt-tw-icon-[lucide--search] adt-tw-w-4 adt-tw-h-4" aria-hidden="true"></span>
+                            <span class="screen-reader-text"><?php esc_html_e( 'Search', 'woo-product-feed-pro' ); ?></span>
+                        </button>
+                    </form>
+                    <a href="admin.php?page=adt-edit-feed" class="adt-button adt-button-primary adt-tw-flex adt-tw-items-center adt-tw-justify-center adt-tw-gap-2">
+                        <span class="adt-tw-icon-[fluent--add-square-16-regular] adt-tw-w-5 adt-tw-h-5"></span>
+                        <?php esc_html_e( 'Add New Feed', 'woo-product-feed-pro' ); ?>
+                    </a>
+                </div>
             </div>
             <div class="adt-manage-feeds-table">
                 <!-- Header Row -->
@@ -103,11 +157,109 @@ $feeds_query = new Product_Feed_Query(
                             <input type="checkbox" class="" />
                         </div>
                     </div>
-                    <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Feed Name', 'woo-product-feed-pro' ); ?></div></div>
-                    <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Format', 'woo-product-feed-pro' ); ?></div></div>
-                    <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Status', 'woo-product-feed-pro' ); ?></div></div>
-                    <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Last Updated', 'woo-product-feed-pro' ); ?></div></div>
-                    <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Refresh Interval', 'woo-product-feed-pro' ); ?></div></div>
+                    <?php
+                    // The columns and their order come from Manage_Feeds_Page::SORTABLE_COLUMNS.
+                    $column_labels  = array(
+                        'name'             => __( 'Feed Name', 'woo-product-feed-pro' ),
+                        'format'           => __( 'Format', 'woo-product-feed-pro' ),
+                        'status'           => __( 'Status', 'woo-product-feed-pro' ),
+                        'last_updated'     => __( 'Last Updated', 'woo-product-feed-pro' ),
+                        'refresh_interval' => __( 'Refresh Interval', 'woo-product-feed-pro' ),
+                    );
+                    $column_filters = array(
+                        'format'           => array(
+                            'arg'     => 'feed_format',
+                            'options' => Manage_Feeds_Page::get_format_filter_options(),
+                        ),
+                        'status'           => array(
+                            'arg'     => 'feed_status',
+                            'options' => Manage_Feeds_Page::get_status_filter_options(),
+                        ),
+                        'refresh_interval' => array(
+                            'arg'     => 'feed_refresh_interval',
+                            'options' => Manage_Feeds_Page::get_refresh_interval_filter_options(),
+                        ),
+                    );
+                    ?>
+                    <?php foreach ( Manage_Feeds_Page::SORTABLE_COLUMNS as $column_key ) : ?>
+                        <?php
+                        $column_label = $column_labels[ $column_key ];
+
+                        $is_sorted  = $column_key === $table_params['orderby'];
+                        $next_order = $is_sorted && 'asc' === $table_params['order'] ? 'desc' : 'asc';
+                        $sort_url   = add_query_arg(
+                            array(
+                                'orderby' => $column_key,
+                                'order'   => $next_order,
+                            ),
+                            $table_base_url
+                        );
+                        if ( ! $is_sorted ) {
+                            $sort_icon = 'adt-tw-icon-[lucide--arrow-up-down]';
+                        } elseif ( 'asc' === $table_params['order'] ) {
+                            $sort_icon = 'adt-tw-icon-[lucide--arrow-up]';
+                        } else {
+                            $sort_icon = 'adt-tw-icon-[lucide--arrow-down]';
+                        }
+                        ?>
+                        <div class="adt-manage-feeds-table-header-item" data-column="<?php echo esc_attr( $column_key ); ?>">
+                            <div>
+                                <a
+                                    href="<?php echo esc_url( $sort_url ); ?>"
+                                    class="adt-manage-feeds-sort-link<?php echo $is_sorted ? ' adt-manage-feeds-sort-link--active' : ''; ?>"
+                                    <?php echo $is_sorted ? 'data-order="' . esc_attr( $table_params['order'] ) . '"' : ''; ?>
+                                >
+                                    <?php echo esc_html( $column_label ); ?>
+                                    <span class="<?php echo esc_attr( $sort_icon ); ?> adt-tw-w-3 adt-tw-h-3" aria-hidden="true"></span>
+                                    <span class="screen-reader-text">
+                                        <?php
+                                        if ( ! $is_sorted ) {
+                                            esc_html_e( 'Sort ascending.', 'woo-product-feed-pro' );
+                                        } elseif ( 'asc' === $table_params['order'] ) {
+                                            esc_html_e( 'Sorted ascending. Sort descending.', 'woo-product-feed-pro' );
+                                        } else {
+                                            esc_html_e( 'Sorted descending. Sort ascending.', 'woo-product-feed-pro' );
+                                        }
+                                        ?>
+                                    </span>
+                                </a>
+                                <?php if ( isset( $column_filters[ $column_key ] ) ) : ?>
+                                    <?php
+                                    $filter_arg   = $column_filters[ $column_key ]['arg'];
+                                    $filter_value = $table_params[ $filter_arg ];
+                                    /* translators: %s: table column name. */
+                                    $filter_label = sprintf( __( 'Filter by %s', 'woo-product-feed-pro' ), $column_label );
+                                    ?>
+                                    <details class="adt-manage-feeds-filter<?php echo '' !== $filter_value ? ' adt-manage-feeds-filter--active' : ''; ?>" data-filter="<?php echo esc_attr( $filter_arg ); ?>">
+                                        <summary class="adt-manage-feeds-filter-toggle" title="<?php echo esc_attr( $filter_label ); ?>">
+                                            <span class="adt-tw-icon-[lucide--filter] adt-tw-w-3 adt-tw-h-3" aria-hidden="true"></span>
+                                            <span class="screen-reader-text"><?php echo esc_html( $filter_label ); ?></span>
+                                        </summary>
+                                        <form method="get" class="adt-manage-feeds-filter-popover">
+                                            <?php foreach ( $table_form_args as $form_arg => $form_value ) : ?>
+                                                <?php if ( $filter_arg !== $form_arg ) : ?>
+                                                    <input type="hidden" name="<?php echo esc_attr( $form_arg ); ?>" value="<?php echo esc_attr( $form_value ); ?>" />
+                                                <?php endif; ?>
+                                            <?php endforeach; ?>
+                                            <fieldset>
+                                                <legend class="screen-reader-text"><?php echo esc_html( $filter_label ); ?></legend>
+                                                <?php foreach ( $column_filters[ $column_key ]['options'] as $option_value => $option_label ) : ?>
+                                                    <label>
+                                                        <input type="radio" name="<?php echo esc_attr( $filter_arg ); ?>" value="<?php echo esc_attr( $option_value ); ?>" <?php checked( $filter_value, (string) $option_value ); ?> />
+                                                        <?php echo esc_html( $option_label ); ?>
+                                                    </label>
+                                                <?php endforeach; ?>
+                                            </fieldset>
+                                            <div class="adt-manage-feeds-filter-actions">
+                                                <a href="<?php echo esc_url( remove_query_arg( $filter_arg, $table_base_url ) ); ?>" class="adt-manage-feeds-filter-reset"><?php esc_html_e( 'Reset', 'woo-product-feed-pro' ); ?></a>
+                                                <button type="submit" class="adt-button adt-button-primary adt-button-xs"><?php esc_html_e( 'OK', 'woo-product-feed-pro' ); ?></button>
+                                            </div>
+                                        </form>
+                                    </details>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
                     <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Conversions (30d)', 'woo-product-feed-pro' ); ?></div></div>
                     <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Feed URL', 'woo-product-feed-pro' ); ?></div></div>
                     <div class="adt-manage-feeds-table-header-item"><div><?php esc_html_e( 'Actions', 'woo-product-feed-pro' ); ?></div></div>
@@ -340,7 +492,7 @@ $feeds_query = new Product_Feed_Query(
                         </div>
                         <div class="adt-manage-feeds-table-row-item adt-manage-feeds-table-row-last-updated adt-manage-feeds-table-row-labeled" data-label="<?php esc_html_e( 'Last Updated', 'woo-product-feed-pro' ); ?>">
                             <div>
-                                <?php echo esc_html( empty( $feed->last_updated ) ? '' : Formatting::format_date( $feed->last_updated ) ); ?>
+                                <?php echo esc_html( '' === (string) $feed->last_updated ? '' : Formatting::format_date( $feed->last_updated ) ); ?>
                             </div>
                         </div>
                         <div class="adt-manage-feeds-table-row-item adt-manage-feeds-table-row-refresh-interval adt-manage-feeds-table-row-labeled" data-label="<?php esc_html_e( 'Refresh Interval', 'woo-product-feed-pro' ); ?>">
@@ -405,6 +557,17 @@ $feeds_query = new Product_Feed_Query(
                     </div>
                 <?php endforeach; ?>
             </div>
+            <?php if ( ! $has_matches ) : ?>
+                <div class="adt-manage-feeds-no-matches">
+                    <?php if ( $current_page > 1 ) : ?>
+                        <?php esc_html_e( 'There are no feeds on this page.', 'woo-product-feed-pro' ); ?>
+                        <a href="<?php echo esc_url( $table_base_url ); ?>"><?php esc_html_e( 'Go to the first page', 'woo-product-feed-pro' ); ?></a>
+                    <?php else : ?>
+                        <?php esc_html_e( 'No feeds match your search or filters.', 'woo-product-feed-pro' ); ?>
+                        <a href="<?php echo esc_url( remove_query_arg( Manage_Feeds_Page::FILTER_ARGS, $table_base_url ) ); ?>"><?php esc_html_e( 'Clear search and filters', 'woo-product-feed-pro' ); ?></a>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
             <?php if ( $total_pages > 0 ) : ?>
             <!-- Pagination -->
             <div class="adt-manage-feeds-pagination">
@@ -420,13 +583,24 @@ $feeds_query = new Product_Feed_Query(
                         <option value="100" <?php selected( $items_per_page, 100 ); ?>><?php esc_html_e( '100', 'woo-product-feed-pro' ); ?></option>
                     </select>
                     <span><?php esc_html_e( 'feeds per page', 'woo-product-feed-pro' ); ?></span>
+                    <span class="adt-manage-feeds-pagination-total">
+                        <?php
+                        echo esc_html(
+                            sprintf(
+                                /* translators: Shown after "Show [10] feeds per page", as in "Show 10 feeds per page from 25 product feeds". %s: the number of product feeds that match the search and filters. */
+                                _n( 'from %s product feed', 'from %s product feeds', $total_items, 'woo-product-feed-pro' ),
+                                number_format_i18n( $total_items )
+                            )
+                        );
+                        ?>
+                    </span>
                 </div>
             
                 <div class="adt-manage-feeds-pagination-buttons">
                     <ul>
                         <?php
                         // First page button.
-                        $first_page_url      = Helper::get_feed_pagination_url( 1, $items_per_page );
+                        $first_page_url      = Helper::get_feed_pagination_url( 1, $items_per_page, $table_params );
                         $first_page_disabled = ( $current_page <= 1 ) ? 'adt-manage-feeds-pagination-buttons-item--disabled' : '';
                         ?>
                         <li>
@@ -442,7 +616,7 @@ $feeds_query = new Product_Feed_Query(
                         <?php
                         // Previous page button.
                         $prev_page          = max( 1, $current_page - 1 );
-                        $prev_page_url      = Helper::get_feed_pagination_url( $prev_page, $items_per_page );
+                        $prev_page_url      = Helper::get_feed_pagination_url( $prev_page, $items_per_page, $table_params );
                         $prev_page_disabled = ( $current_page <= 1 ) ? 'adt-manage-feeds-pagination-buttons-item--disabled' : '';
                         ?>
                         <li>
@@ -468,7 +642,7 @@ $feeds_query = new Product_Feed_Query(
 
                         // Always show first page with ellipsis if not included in the range.
                         if ( $start_page > 1 ) {
-                            $page_url     = Helper::get_feed_pagination_url( 1, $items_per_page );
+                            $page_url     = Helper::get_feed_pagination_url( 1, $items_per_page, $table_params );
                             $active_class = ( 1 === $current_page ) ? 'adt-manage-feeds-pagination-buttons-item--active' : '';
                             ?>
                             <li>
@@ -493,7 +667,7 @@ $feeds_query = new Product_Feed_Query(
 
                         // Page number buttons.
                         for ( $i = $start_page; $i <= $end_page; $i++ ) {
-                            $page_url     = Helper::get_feed_pagination_url( $i, $items_per_page );
+                            $page_url     = Helper::get_feed_pagination_url( $i, $items_per_page, $table_params );
                             $active_class = ( $current_page === $i ) ? 'adt-manage-feeds-pagination-buttons-item--active' : '';
                             ?>
                             <li>
@@ -518,7 +692,7 @@ $feeds_query = new Product_Feed_Query(
                                 <?php
                             }
 
-                            $page_url     = Helper::get_feed_pagination_url( $total_pages, $items_per_page );
+                            $page_url     = Helper::get_feed_pagination_url( $total_pages, $items_per_page, $table_params );
                             $active_class = ( $total_pages === $current_page ) ? 'adt-manage-feeds-pagination-buttons-item--active' : '';
                             ?>
                             <li>
@@ -534,7 +708,7 @@ $feeds_query = new Product_Feed_Query(
 
                         // Next page button.
                         $next_page          = min( $total_pages, $current_page + 1 );
-                        $next_page_url      = Helper::get_feed_pagination_url( $next_page, $items_per_page );
+                        $next_page_url      = Helper::get_feed_pagination_url( $next_page, $items_per_page, $table_params );
                         $next_page_disabled = ( $current_page >= $total_pages ) ? 'adt-manage-feeds-pagination-buttons-item--disabled' : '';
                         ?>
                         <li>
@@ -549,7 +723,7 @@ $feeds_query = new Product_Feed_Query(
                         
                         <?php
                         // Last page button.
-                        $last_page_url      = Helper::get_feed_pagination_url( $total_pages, $items_per_page );
+                        $last_page_url      = Helper::get_feed_pagination_url( $total_pages, $items_per_page, $table_params );
                         $last_page_disabled = ( $current_page >= $total_pages ) ? 'adt-manage-feeds-pagination-buttons-item--disabled' : '';
                         ?>
                         <li>

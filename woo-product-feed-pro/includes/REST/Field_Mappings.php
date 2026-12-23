@@ -51,20 +51,19 @@ class Field_Mappings extends Abstract_REST {
     /**
      * Checks if a given request has access to read field mappings.
      *
-     * SECURITY: overrides the always-true default in Abstract_REST, which would
-     * otherwise leave this route reachable by unauthenticated visitors. The payload
-     * exposes a feed's field mapping, channel attribute catalog and product fields,
-     * so it is gated behind `manage_woocommerce` — the capability Abstract_REST
-     * already requires for writes. Do not remove this method or relax it to
-     * `__return_true`.
+     * SECURITY: the payload exposes a feed's field mapping, channel attribute catalog
+     * and product fields, so it is gated behind the plugin's admin capability, the same
+     * as the Abstract_REST default and the feed admin pages. Keep this check explicit
+     * even if the base default changes. Do not relax it to `__return_true`.
      *
      * @since 13.5.8
+     * @since 13.6.0 Use the plugin's admin capability instead of `manage_woocommerce`.
      *
      * @param WP_REST_Request $request Full data about the request.
      * @return bool True if the request has read access, false otherwise.
      */
     public function get_item_permissions_check( $request ) {
-        return current_user_can( 'manage_woocommerce' );
+        return $this->current_user_can_manage_feeds();
     }
 
     /**
@@ -124,11 +123,11 @@ class Field_Mappings extends Abstract_REST {
             $feed = Product_Feed_Helper::get_product_feed( $feed_id );
 
             /*
-             * SECURITY: `Product_Feed::load()` does not check the post type, so any
-             * existing post ID returns a truthy feed. Because the migration below
-             * persists (`$feed->save()`), an unchecked ID would let this GET stamp
-             * plugin meta onto an arbitrary post or page. Verify the post type
-             * before anything writes.
+             * SECURITY: the migration below persists (`$feed->save()`), so an ID that
+             * is not a feed would let this GET stamp plugin meta onto an arbitrary
+             * post or page. `Product_Feed::load()` already rejects other post types.
+             * Keep this check too, so a feed class that loads differently cannot
+             * open that path again.
              */
             if ( ! $feed || Product_Feed::POST_TYPE !== get_post_type( $feed->id ) ) {
                 return new WP_REST_Response( array( 'error' => __( 'Feed not found', 'woo-product-feed-pro' ) ), 404 );

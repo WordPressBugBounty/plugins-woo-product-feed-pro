@@ -4,8 +4,8 @@ License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl.html
 Tags: Google Shopping Feed, Meta feed, Facebook catalog feed, WooCommerce Product Feed, Product Feed
 Requires at least: 5.4
-Tested up to: 7.1.4
-Stable tag: 13.5.9
+Tested up to: 7.1.5
+Stable tag: 13.6.0
 
 Most popular WooCommerce product feed plugin supporting Google shopping feed, meta/facebook feed, bing product feed & more.
 
@@ -389,35 +389,61 @@ Questions left or unanswered? Please do not hesitate to contact us at support@ad
 
 === Changelog ===
 
+= 13.6.0 (2026-12-08) =
+* Feature: Add a Dashboard page that shows the value of the plugin (revenue, products, time saved, feed health)
+* Feature: Add an action after each feed batch
+* Feature: Add native eBay channel outputting a valid eBay MIP feed
+* Feature: Use the WooCommerce variation gallery for variation additional images
+* Improvement: Add channel filters so add-ons can register a feed channel
+* Improvement: Add filters so translated categories match Category Mapping and category filters
+* Improvement: Google Product Review XML feeds pass the reviews to the adt_product_feed_xml_attribute_handling filter as an array
+* Improvement: Introducing Refresh, View, and History Action Buttons on the Edit Feed Page
+* Improvement: Manage Feeds Redesign - Add sorting and filter for the table column
+* Improvement: Manage Feeds Redesign - Add total of available product feeds
+* Improvement: Manage Feeds Redesign - Search Feed Name
+* Improvement: Replace native browser dialogs (alert/confirm/prompt) with branded custom modals
+* Improvement: Show add-on XML elements in the field mapping preview
+* Improvement: Show admin notices when the stored Elite licence key is cracked or not valid
+* Bug Fix: CSV feed writes every row twice when the Manage Feeds page runs the same batch action twice
+* Bug Fix: Discount percentage attribute is always empty
+* Bug Fix: Feed generation fails on older WooCommerce: unguarded COGS check calls wc_get_container() FeaturesController
+* Bug Fix: Feed prices keep the store currency code when the feed uses another currency
+* Bug Fix: Google Product Review feeds include reviews that are not approved
+* Bug Fix: Manage Feeds: the Last Updated column is empty for every feed
+* Bug Fix: Mix and Match per-item container with a discount outputs sale_price of 0.00
+* Bug Fix: Product Feed Pro calls Mix and Match price methods deprecated since Mix and Match 2.0.0
+* Bug Fix: Security: Fixed several security issues and hardened data handling
+* Bug Fix: Structured data schema markup feature doesn't work with RankMath
+* Bug Fix: System sale price incl. VAT and excl. VAT attributes are swapped
+* Bug Fix: Typo in usage tracking notice heading: Persmission
+* Bug Fix: WCML multi-currency: feed in a second currency shows the store currency label
+* Bug Fix: g:product_type (category_path) is double-escaped in XML feeds: &amp;gt; separators and &amp;amp; in category names
+
 = 13.5.9 (2026-11-06) =
-* Feature: Add Google Merchant Center AI-shopping attributes to Google Shopping feed channel
+* Feature: Add Google Merchant Center AI-shopping attributes to the Google Shopping feed channel
 * Feature: Attribute WooCommerce orders to feeds via UTM and show conversions per feed
 * Feature: Migrate feed configurations from CTX Feed by WebAppick
 * Feature: Migrate feed configurations from RexFeed
 * Improvement: Add the g:certification_value sub-attribute to the Google certification group
-* Improvement: Docblocks use @since 13.6.0, but the code shipped in 13.5.8
-* Improvement: Omit a nested Google Shopping group (e.g. Product detail) when its required value row resolves empty
+* Improvement: Omit a nested Google Shopping group (e.g. product detail) when its required value row resolves empty
 * Improvement: Remind merchants to turn on UTM tracking for feeds that have it off
-* Improvement: Remove (or hide) the "Create a preview of the feed" checkbox from General settings
-* Improvement: Security: usage tracking sends the raw Elite licence key and swaps the key and email fields
-* Improvement: Support multiple g:video_link values in Google Shopping feed - repeatable up to 10 
+* Improvement: Remove the "Create a preview of the feed" checkbox from general settings
+* Improvement: Support multiple g:video_link values in the Google Shopping feed - repeatable up to 10
 * Improvement: Surface adaptive batch size and crash-learned ceiling in the admin UI instead of requiring debug logging
-* Improvement: System Check and per-feed reports show a raw total instead of the actual feed-eligible product count
+* Improvement: System check and per-feed reports show a raw total instead of the actual feed-eligible product count
 * Integration: AI / MCP settings tab that promotes StoreAgent and controls MCP write access
 * Bug Fix: "Product highlight" can't be mapped more than once — should be repeatable up to 100
 * Bug Fix: Category mapping values are never HTML-entity-decoded, so encoded values double-escape on every feed regeneration
-* Bug Fix: Duplicate Feed does not reset adaptive batch-sizing state, silently carrying over a crash-learned ceiling
+* Bug Fix: Duplicate feed does not reset adaptive batch-sizing state, silently carrying over a crash-learned ceiling
 * Bug Fix: Feed category filter returns empty results when Product Filter for WooCommerce by WBW is active
-* Bug Fix: Feed reverts to Inactive when activated while its generation batch is running (stale post_status overwrite)
-* Bug Fix: Feeds on the same refresh interval schedule to the same timestamp, allowing concurrent generation bursts that can spike CPU
+* Bug Fix: Feed reverts to inactive when activated while its generation batch is running
+* Bug Fix: Feeds on the same refresh interval are scheduled at the same timestamp, allowing concurrent generation bursts that can spike CPU
 * Bug Fix: Idealo feed: "fulfillmentType" field mapping row heading shows a typo'd label
 * Bug Fix: Post Types Order's "autosort" breaks Product Feed Pro's batch pagination cursor, causing non-deterministic missing/duplicate rows
-* Bug Fix: Security: Contributor PHP Object Injection via adt_attributes meta in usage tracking (Patchstack, CVSS 8.8)
-* Bug Fix: Security: Contributor arbitrary file deletion via path traversal in feed file name and format (Patchstack, CVSS 7.7)
-* Bug Fix: Security: Subscriber shortcode execution via product review text in Google Product Review feed (Patchstack, CVSS 5.3)
+* Bug Fix: Security: Fixed several security issues and hardened data handling
 * Bug Fix: System check reports "False" for feed directories when tesfile.txt is missing, even if the folders are writable
 * Bug Fix: g:installment sub-attributes drop the currency from g:amount, and the default installment row cannot write g:downpayment
-* Bug Fix: g:product_detail mapping silently dropped/overwritten when source attribute has multiple values
+* Bug Fix: g:product_detail mapping is silently dropped/overwritten when source attribute has multiple values
 
 = 13.5.8 (2026-09-28) =
 * Bug Fix: "Disable HTTP feed generation requests" checkbox reverts to unchecked after page refresh
@@ -605,3 +631,10 @@ Questions left or unanswered? Please do not hesitate to contact us at support@ad
 * Improvement: add filter to modify the xml and csv,txt,tsv writer
 
 See changelog.txt for past versions.
+
+== Upgrade Notice ==
+
+= 13.6.0 =
+Feed REST routes and AI abilities now need an administrator. Use the adt_pfp_admin_capability filter to allow Shop Managers again.
+Price suffixes follow each feed's currency. Saved store currency codes become {{CURRENCY}}. Re-enter them if you roll back to 13.5.x.
+Category names and paths are now plain text. Update filters or rules that matched encoded "&" or ">".

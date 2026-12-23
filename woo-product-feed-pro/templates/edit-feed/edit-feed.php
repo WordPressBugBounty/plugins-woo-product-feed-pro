@@ -101,7 +101,7 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( wp_unslash( $_GET['ta
             $feed_progress = $is_processing ? (int) $feed->get_processing_percentage() : 0;
             ?>
             <div role="status">
-                <div class="adt-edit-feed-progress" data-last-updated="<?php echo esc_attr( empty( $feed->last_updated ) ? '' : Formatting::format_date( $feed->last_updated ) ); ?>" <?php echo $is_processing ? '' : 'hidden'; ?>>
+                <div class="adt-edit-feed-progress" data-last-updated="<?php echo esc_attr( '' === (string) $feed->last_updated ? '' : Formatting::format_date( $feed->last_updated ) ); ?>" <?php echo $is_processing ? '' : 'hidden'; ?>>
                     <div class="adt-edit-feed-progress__header">
                         <span class="adt-edit-feed-progress__label">
                             <?php esc_html_e( 'Refreshing feed. Please wait for it to finish before making changes.', 'woo-product-feed-pro' ); ?>

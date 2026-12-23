@@ -20,7 +20,6 @@ import GroupNav from './components/GroupNav.vue';
 import Toolbar from './components/Toolbar.vue';
 import PreviewPane from './components/PreviewPane.vue';
 import MigrationNotice from './components/common/MigrationNotice.vue';
-import { adtObj } from '@/helpers';
 import { adtDialog } from '@/helpers/dialog';
 
 const store = useFieldMappingStore();
@@ -212,7 +211,7 @@ const onAutoMap = async () => {
     return;
   }
 
-  store.autoMapSuggested(String(adtObj().storeCurrency ?? ''));
+  store.autoMapSuggested();
 };
 
 /**
@@ -254,7 +253,7 @@ onMounted(async () => {
 
   // Legacy parity: a feed with no mapping yet starts from the channel's
   // required rows, with `{{CURRENCY}}` placeholders resolved store-side.
-  store.prepopulateRequiredRows(String(adtObj().storeCurrency ?? ''));
+  store.prepopulateRequiredRows();
 
   showMigrationNotice.value = migrationRan.value;
 

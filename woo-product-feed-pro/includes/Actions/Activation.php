@@ -25,6 +25,7 @@ use AdTribes\PFP\Updates\Version_13_5_8_Idealo_Feed_Name_Update;
 use AdTribes\PFP\Updates\Version_13_5_8_Phantom_Feed_Cleanup_Update;
 use AdTribes\PFP\Updates\Version_13_5_9_Feed_Attribution_Backfill_Update;
 use AdTribes\PFP\Updates\Version_13_5_9_Feed_File_Name_Update;
+use AdTribes\PFP\Updates\Version_13_6_0_Currency_Affix_Update;
 
 /**
  * Activation class.
@@ -159,6 +160,16 @@ class Activation extends Abstract_Class {
          * path checks refuse, moves its file, and records it for the new-URL notice.
          */
         ( new Version_13_5_9_Feed_File_Name_Update() )->run();
+
+        /***************************************************************************
+         * Version 13.6.0 Currency Affix Update
+         ***************************************************************************
+         *
+         * Puts the `{{CURRENCY}}` placeholder back in the price row prefix and
+         * suffix that earlier versions saved with the store currency, so a feed
+         * in another currency writes its own currency code.
+         */
+        ( new Version_13_6_0_Currency_Affix_Update() )->run();
 
         // Update current installed plugin version.
         update_site_option( ADT_PFP_OPTION_INSTALLED_VERSION, Helper::get_plugin_version() );

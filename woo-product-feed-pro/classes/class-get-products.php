@@ -7,6 +7,7 @@ use AdTribes\PFP\Classes\Shipping_Data;
 use AdTribes\PFP\Factories\Product_Feed;
 use AdTribes\PFP\Helpers\Formatting;
 use AdTribes\PFP\Helpers\Sanitization;
+use AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_EBay_MIP;
 use AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_JSONL;
 use AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_Parquet;
 use AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_XML;
@@ -49,6 +50,18 @@ class WooSEA_Get_Products {
      * @var array
      */
     const STRUCTURED_PAYLOAD_FORMATS = array( 'jsonl', 'jsonl.gz', 'parquet' );
+
+    /**
+     * Review fields that the Google Product Review writer writes as plain elements.
+     *
+     * Review text is customer input. The writer writes a plain element only for a
+     * field in this list. Other review elements have fixed names. So a review
+     * cannot add an element of its own.
+     *
+     * @since 13.6.0
+     * @var array
+     */
+    const GOOGLE_REVIEW_ELEMENTS = array( 'review_id', 'review_timestamp', 'title', 'content', 'pros', 'cons', 'review_product_id' );
 
     /**
      * Source fields that write their element even when the value is empty.
@@ -169,7 +182,62 @@ class WooSEA_Get_Products {
     }
 
     /**
+     * Keep a value in its own column of a CSV row string.
+     *
+     * A CSV row is joined with "','" and split again before it is written. A value
+     * that holds "','", or that starts with ",'" or ends with "',", would move the
+     * columns after it. A space after that comma keeps the value in its column.
+     *
+     * @since 13.6.0
+     *
+     * @param mixed $value The value. An array is changed item by item.
+     * @return mixed The value, with a space after each comma that could end the column.
+     */
+    private function keep_csv_row_value_in_column( $value ) {
+        if ( is_array( $value ) ) {
+            return array_map( array( $this, 'keep_csv_row_value_in_column' ), $value );
+        }
+
+        if ( ! is_string( $value ) || false === strpos( $value, ',' ) ) {
+            return $value;
+        }
+
+        return preg_replace( array( "/',(?='|\z)/", "/\A,'/" ), array( "', ", ", '" ), $value );
+    }
+
+    /**
+     * Replace the marker separators in one value of a shipping or threshold marker string.
+     *
+     * The feed writers split these strings at '||', ':' and '##'. A shipping label is not
+     * always written by the admin (a marketplace vendor can name their shipping), so a
+     * separator in a value must not start a new shipping group or field.
+     *
+     * @since 13.6.0
+     *
+     * @param mixed $value The value.
+     * @return string The value with each separator replaced by a space. An empty string for a value that is not scalar.
+     */
+    private function strip_marker_separators( $value ) {
+        return is_scalar( $value ) ? str_replace( array( '||', '##', ':' ), ' ', (string) $value ) : '';
+    }
+
+    /**
+     * Format a review timestamp for the feed: "2026-01-02 03:04:05" becomes "2026-01-02T03:04:05Z".
+     *
+     * @since 13.6.0
+     * @access private
+     *
+     * @param string $timestamp The review timestamp.
+     * @return string The formatted timestamp.
+     */
+    private function format_review_timestamp( $timestamp ) {
+        return str_replace( ' ', 'T', (string) $timestamp ) . 'Z';
+    }
+
+    /**
      * Get all approved product review comments for Google's Product Review Feeds
+     *
+     * @since 13.6.0 Gets approved reviews only. Before, pending reviews were also included.
      */
     public function woosea_get_reviews( $product_data, $product, $feed ) {
         // Reviews for the parent variable product itself can be skipped, the review is added for the variation
@@ -186,10 +254,10 @@ class WooSEA_Get_Products {
 
         $reviews = get_comments(
             array(
-                'post_id'          => $prod_id,
-                'comment_type'     => 'review',
-                'comment_approved' => 1,
-                'parent'           => 0,
+                'post_id'      => $prod_id,
+                'comment_type' => 'review',
+                'status'       => 'approve',
+                'parent'       => 0,
             )
         );
 
@@ -420,9 +488,10 @@ class WooSEA_Get_Products {
     }
 
     /**
-     * Get category path (needed for Prisjakt)
+     * Get the category path of a term, from the root category down to the term.
      *
      * @since 13.5.2 Updated for PHP 8.5 compatibility
+     * @since 13.6.0 Returns plain text: a plain " > " separator and decoded term names.
      * 
      * @param int $id The term ID
      * @param string $taxonomy The taxonomy
@@ -443,14 +512,12 @@ class WooSEA_Get_Products {
         $parent    = get_term( $id, $taxonomy );
         $separator = '';
         switch ( $project_taxonomy ) {
-            case 'openai':
-                $separator = ' > ';
-                break;
             case 'Prisjakt':
                 $separator = ' / ';
                 break;
             default:
-                $separator = ' &gt; ';
+                // Plain text: the feed writers escape the value once on output.
+                $separator = ' > ';
                 break;
         }
 
@@ -462,12 +529,13 @@ class WooSEA_Get_Products {
             if ( $nicename ) {
                 $name = $parent->slug;
             } else {
-                $name = $parent->name;
+                // WordPress stores term names HTML-encoded (e.g. "&amp;"), so decode them to plain text.
+                $name = Formatting::decode_term_name( $parent->name );
             }
 
             if ( $parent->parent && ( $parent->parent != $parent->term_id ) && ! in_array( $parent->parent, $visited, true ) ) {
                 $visited[] = $parent->parent;
-                $chain    .= $this->woosea_get_term_parents( $parent->parent, $taxonomy, $link, $separator, $nicename, $visited );
+                $chain    .= $this->woosea_get_term_parents( $parent->parent, $taxonomy, $link, $project_taxonomy, $nicename, $visited );
             }
 
             if ( $link ) {
@@ -859,11 +927,12 @@ class WooSEA_Get_Products {
      * Creates XML root and header for productfeed
      *
      * @since 13.5.2 Updated for PHP 8.5 compatibility
+     * @since 13.6.0 Writes each Google Product Review field as escaped element content, and splits ']]>' in CDATA values.
      * 
      * @param array $products The products array
      * @param object $feed The feed object
      * @param string $header The header string
-     * @throws \Exception If feed configuration not found or invalid channel name detected
+     * @throws \Exception If feed configuration not found
      */
     public function woosea_create_xml_feed( $products, $feed, $header ) {
         $path          = $feed->get_file_dir_path();
@@ -877,41 +946,18 @@ class WooSEA_Get_Products {
         }
 
         // Check if directory in uploads exists, if not create one
-        if ( ! file_exists( $path ) ) {
-            wp_mkdir_p( $path );
-        }
+        Product_Feed_Helper::create_feed_directory( $path );
 
         // Check if file exists, if it does: delete it first so we can create a new updated one
         if ( $header == 'true' && $feed->is_first_write_of_run() && file_exists( $file ) ) {
             unlink( $file );
         }
 
-        // Check if there is a channel feed class that we need to use
+        // Check if there is a channel feed class that we need to use.
+        // The catalog helper loads a built-in channel class, guards the path, and also
+        // finds a channel class that an add-on defines (see `adt_product_feed_channel_statics`).
         if ( $feed_config['fields'] != 'standard' ) {
-            if ( ! class_exists( 'WooSEA_' . $feed_config['fields'] ) ) {
-                // Sanitize channel name to prevent path traversal attacks
-                $channel_name = sanitize_file_name( $feed_config['fields'] );
-                
-                // Additional validation: only allow alphanumeric characters and underscores
-                if ( ! preg_match( '/^[a-zA-Z0-9_]+$/', $channel_name ) ) {
-                    throw new \Exception( 'Invalid channel name detected: ' . $feed_config['fields'] );
-                }
-                
-                $channel_file_path = plugin_dir_path( __FILE__ ) . '/channels/class-' . $channel_name . '.php';
-                
-                // Verify the file is within the channels directory (prevent directory traversal)
-                $real_path = realpath( $channel_file_path );
-                $channels_dir = realpath( plugin_dir_path( __FILE__ ) . '/channels' );
-                
-                if ( $real_path && $channels_dir && str_starts_with( $real_path, $channels_dir ) && file_exists( $real_path ) ) {
-                    require $real_path;
-                    $channel_class      = 'WooSEA_' . $channel_name;
-                    $channel_attributes = $channel_class::get_channel_attributes();
-                    update_option( 'channel_attributes', $channel_attributes, false );
-                }
-            } else {
-                $channel_attributes = get_option( 'channel_attributes' );
-            }
+            $channel_attributes = Product_Feed_Helper::get_channel_attribute_catalog( $feed_config['fields'] );
         }
 
         // Some channels need their own feed config and XML namespace declarations (such as Google shopping)
@@ -1258,7 +1304,9 @@ class WooSEA_Get_Products {
                         $categories = $shop->addChild( 'categories' );
 
                         foreach ( $product_categories as $product_category ) {
-                            $category = $categories->addChild( 'category', htmlspecialchars( $product_category->name ) );
+                            // WordPress stores term names HTML-encoded (e.g. "&amp;"), so decode them before the single escape.
+                            $category_name = Formatting::decode_term_name( $product_category->name );
+                            $category      = $categories->addChild( 'category', htmlspecialchars( $category_name ) );
                             $category->addAttribute( 'id', $product_category->term_id );
                             if ( $product_category->parent > 0 ) {
                                 $category->addAttribute( 'parentId', $product_category->parent );
@@ -1361,6 +1409,9 @@ class WooSEA_Get_Products {
                     // Merkandi expects a bare <products> root (no version/standalone attributes) for XSD validation.
                     $xml = new SimpleXMLElement( '<?xml version="1.0" encoding="UTF-8"?><products></products>' );
                     $xml->asXML( $file );
+                } elseif ( Feed_Writer_EBay_MIP::is_ebay_channel( $feed_config ) ) {
+                    $xml = new SimpleXMLElement( '<?xml version="1.0" encoding="UTF-8"?><' . Feed_Writer_EBay_MIP::ROOT_ELEMENT . '></' . Feed_Writer_EBay_MIP::ROOT_ELEMENT . '>' );
+                    $xml->asXML( $file );
                 } else {
                     $xml = new SimpleXMLElement( '<?xml version="1.0" encoding="utf-8"?><products></products>' );
                     
@@ -1441,86 +1492,58 @@ class WooSEA_Get_Products {
                             $product = $xml->addChild( 'reviews' );
 
                             foreach ( $products as $key => $value ) {
-                                $expl = '||';
+                                // Each review is an array of field => value. Review text is customer input, so it is
+                                // only ever written as element content, never used as an element name.
+                                if ( array_key_exists( 'reviews', $value ) && is_array( $value['reviews'] ) ) {
+                                    foreach ( $value['reviews'] as $review ) {
 
-                                if ( array_key_exists( 'reviews', $value ) ) {
-                                    $review_data = explode( '||', $value['reviews'] );
-                                    foreach ( $review_data as $rk => $rv ) {
-
-                                        $review_comp = explode( ':::', $rv );
-                                        $nr_reviews  = count( $review_comp );
-
-                                        if ( $nr_reviews > 1 ) {
+                                        if ( is_array( $review ) && ! empty( $review ) ) {
                                             $productz = $xml->reviews->addChild( 'review' );
+                                            $reviewer = null;
 
-                                            foreach ( $review_comp as $rck => $rcv ) {
-                                                $nodes = explode( '##', $rcv );
-                                                $nodes = str_replace( '::', '', $nodes );
-
-                                                if ( ( $nodes[0] == 'REVIEW_RATINGS' ) || ( $nodes[0] == 'REVIEWER_IMAGE' ) ) {
-                                                    // Do nothing
-                                                } elseif ( $nodes[0] == 'REVIEW_URL' ) {
-                                                    $rev_url = $productz->addChild( strtolower( $nodes[0] ), htmlspecialchars( $nodes[1] ) );
+                                            foreach ( $review as $field => $field_value ) {
+                                                if ( 'review_url' === $field ) {
+                                                    $rev_url = $productz->addChild( 'review_url', htmlspecialchars( $field_value ) );
                                                     $rev_url->addAttribute( 'type', 'singleton' );
-                                                } elseif ( ( $nodes[0] == 'REVIEWER_NAME' ) || ( $nodes[0] == 'REVIEWER_ID' ) ) {
-                                                    if ( isset( $productz->reviewer ) ) {
-                                                        if ( $nodes[0] == 'REVIEWER_NAME' ) {
-                                                            $name = $nodes[1];
-                                                            if ( empty( $name ) ) {
-                                                                $reviewer->addChild( 'name', 'Anonymous' );
-                                                                $reviewer->name->addAttribute( 'is_anonymous', 'true' );
-                                                            } else {
-                                                                $this->add_xml_child_with_escaped_entities( $reviewer, 'name', $name );
-                                                            }
-                                                        } elseif ( is_numeric( $nodes[1] ) ) {
-                                                            $reviewer->addChild( 'reviewer_id', $nodes[1] );
-                                                        }
-                                                    } else {
+                                                } elseif ( 'reviewer_name' === $field || 'reviewer_id' === $field ) {
+                                                    // One reviewer element per review, for the name and the ID.
+                                                    if ( null === $reviewer ) {
                                                         $reviewer = $productz->addChild( 'reviewer' );
-                                                        if ( $nodes[0] == 'REVIEWER_NAME' ) {
-                                                            $name = $nodes[1];
-                                                            if ( empty( $name ) ) {
-                                                                $reviewer->addChild( 'name', 'Anonymous' );
-                                                                $reviewer->name->addAttribute( 'is_anonymous', 'true' );
-                                                            } else {
-                                                                $reviewer->addChild( 'name', htmlspecialchars( $name ) );
-                                                                // $reviewer->addChild('name',$name);
-                                                            }
-                                                        } elseif ( is_numeric( $nodes[1] ) ) {
-                                                            $reviewer->addChild( 'reviewer_id', $nodes[1] );
-                                                        }
                                                     }
-                                                } elseif ( isset( $nodes[1] ) ) {
-                                                    $content = html_entity_decode( $nodes[1] );
+
+                                                    if ( 'reviewer_id' === $field ) {
+                                                        if ( is_numeric( $field_value ) ) {
+                                                            $reviewer->addChild( 'reviewer_id', $field_value );
+                                                        }
+                                                    } elseif ( empty( $field_value ) ) {
+                                                        $anonymous = $reviewer->addChild( 'name', 'Anonymous' );
+                                                        $anonymous->addAttribute( 'is_anonymous', 'true' );
+                                                    } else {
+                                                        $this->add_xml_child_with_escaped_entities( $reviewer, 'name', $field_value );
+                                                    }
+                                                } elseif ( in_array( $field, self::GOOGLE_REVIEW_ELEMENTS, true ) ) {
+                                                    $content = html_entity_decode( $field_value );
                                                     $content = htmlspecialchars( $content );
-                                                    $rev     = $productz->addChild( strtolower( $nodes[0] ), $content );
+                                                    $productz->addChild( $field, $content );
                                                 }
                                             }
 
                                             // The schema needs reviewer_images after review_url and before ratings.
-                                            foreach ( $review_comp as $rck => $rcv ) {
-                                                $nodes = explode( '##', $rcv );
-                                                $nodes = str_replace( '::', '', $nodes );
-
-                                                if ( ( $nodes[0] == 'REVIEWER_IMAGE' ) && ! empty( $nodes[1] ) ) {
+                                            foreach ( $review['reviewer_images'] ?? array() as $image_url ) {
+                                                if ( ! empty( $image_url ) ) {
                                                     if ( ! isset( $productz->reviewer_images ) ) {
                                                         $productz->addChild( 'reviewer_images' );
                                                     }
                                                     $reviewer_image = $productz->reviewer_images->addChild( 'reviewer_image' );
-                                                    $this->add_xml_child_with_escaped_entities( $reviewer_image, 'url', $nodes[1] );
+                                                    $this->add_xml_child_with_escaped_entities( $reviewer_image, 'url', $image_url );
                                                 }
                                             }
 
-                                            foreach ( $review_comp as $rck => $rcv ) {
-                                                $nodes = explode( '##', $rcv );
-                                                $nodes = str_replace( '::', '', $nodes );
-
-                                                if ( $nodes[0] == 'REVIEW_RATINGS' ) {
-                                                    $rev  = $productz->addChild( 'ratings' );
-                                                    $over = $this->add_xml_child_with_escaped_entities( $productz->ratings, 'overall', $nodes[1] );
-                                                    $over->addAttribute( 'min', '1' );
-                                                    $over->addAttribute( 'max', '5' );
-                                                }
+                                            if ( isset( $review['review_ratings'] ) ) {
+                                                $productz->addChild( 'ratings' );
+                                                $over = $this->add_xml_child_with_escaped_entities( $productz->ratings, 'overall', $review['review_ratings'] );
+                                                $over->addAttribute( 'min', '1' );
+                                                $over->addAttribute( 'max', '5' );
                                             }
 
                                             $yo = $productz->addChild( 'products' );
@@ -1643,8 +1666,17 @@ class WooSEA_Get_Products {
                         }
                     }
 
+                    // eBay MIP: groups written by an earlier batch are already in the file. The first write of a run has none.
+                    $is_ebay_feed   = Feed_Writer_EBay_MIP::is_ebay_channel( $feed_config );
+                    $ebay_group_ids = $is_ebay_feed && ! $feed->is_first_write_of_run() ? Feed_Writer_EBay_MIP::instance()->get_written_group_ids( $xml ) : array();
+
                     foreach ( $products as $key => $value ) {
                         if ( ( is_array( $value ) ) && ( ! empty( $value ) ) ) {
+                            if ( $is_ebay_feed ) {
+                                Feed_Writer_EBay_MIP::instance()->write_product( $xml, $value, $ebay_group_ids );
+                                continue;
+                            }
+
                             if ( $feed_config['name'] == 'Yandex' ) {
                                 $product = $xml->shop->offers->addChild( 'offer' );
                             } elseif ( $feed_config['name'] == 'Heureka.cz' || $feed_config['name'] == 'Heureka.sk' || $feed_config['name'] == 'Zbozi.cz' || $feed_config['name'] == 'Glami.gr' || $feed_config['name'] == 'Glami.sk' || $feed_config['name'] == 'Glami.cz' ) {
@@ -2112,7 +2144,9 @@ class WooSEA_Get_Products {
             // Write CDATA section with validation
             if ( $node->nodeValue !== null ) {
                 try {
-                    $writer->writeCdata( $node->nodeValue );
+                    // The reload merges split CDATA sections, so the value can hold ']]>'. Split it again,
+                    // else it closes the section and the rest of the value is written as markup.
+                    $writer->writeCdata( str_replace( ']]>', ']]]]><![CDATA[>', $node->nodeValue ) );
                 } catch ( Exception $e ) {
                     // If CDATA fails, try as regular text
                     try {
@@ -2154,7 +2188,7 @@ class WooSEA_Get_Products {
      * 
      * @param object $product
      * @param string $k
-     * @param string $v
+     * @param string|array $v The attribute value. The reviews of a Google Product Review XML feed are an array.
      * @param array $feed_config
      * @param array $channel_attributes
      * @param object $feed
@@ -2166,13 +2200,13 @@ class WooSEA_Get_Products {
          * 
          * @since 13.4.9
          *
-         * @param bool   $handled            If returned true, skip all default processing for this key.
-         * @param object $product            The XML element object.
-         * @param string $k                  The attribute key/name.
-         * @param string $v                  The attribute value.
-         * @param array  $feed_config        The feed configuration array.
-         * @param array  $channel_attributes The channel attributes array.
-         * @param object $feed               The feed object.
+         * @param bool         $handled            If returned true, skip all default processing for this key.
+         * @param object       $product            The XML element object.
+         * @param string       $k                  The attribute key/name.
+         * @param string|array $v                  The attribute value. Some channels give an array, for example the reviews of a Google Product Review feed.
+         * @param array        $feed_config        The feed configuration array.
+         * @param array        $channel_attributes The channel attributes array.
+         * @param object       $feed               The feed object.
          * @return bool If returned true, skip all default processing for this key.
          */
         $handled = apply_filters(
@@ -2335,12 +2369,16 @@ class WooSEA_Get_Products {
                 $count              = count( $product_categories );
                 $cat                = explode( '||', $v );
 
+                // The categories value holds decoded names, so compare with the decoded term names.
+                // Decode each term name once, not once for each category of the product.
+                $category_names = array_map( array( Formatting::class, 'decode_term_name' ), wp_list_pluck( $product_categories, 'name', 'term_id' ) );
+
                 if ( is_array( $cat ) ) {
                     foreach ( $cat as $kk => $vv ) {
                         if ( $count > 0 ) {
-                            foreach ( $product_categories as $product_category ) {
-                                if ( $vv == $product_category->name ) {
-                                    $product->addChild( "$k", htmlspecialchars( $product_category->term_id ) );
+                            foreach ( $category_names as $term_id => $category_name ) {
+                                if ( $vv == $category_name ) {
+                                    $product->addChild( "$k", htmlspecialchars( $term_id ) );
                                 }
                             }
                         }
@@ -2955,9 +2993,7 @@ class WooSEA_Get_Products {
         $external_file = $feed->get_file_url();
 
         // Check if directory in uploads exists, if not create one
-        if ( ! file_exists( $path ) ) {
-            wp_mkdir_p( $path );
-        }
+        Product_Feed_Helper::create_feed_directory( $path );
 
         // Check if file exists, if it does: delete it first so we can create a new updated one
         if ( ( $header == 'true' ) && $feed->is_first_write_of_run() && file_exists( $file ) ) {
@@ -2971,8 +3007,11 @@ class WooSEA_Get_Products {
             return $external_file;
         }
 
-        // Load channel attributes if needed
-        $channel_attributes = $this->load_channel_attributes($fields);
+        // Load channel attributes if needed. The catalog helper also finds a channel class that an add-on defines.
+        $channel_attributes = array();
+        if ( 'standard' !== $fields && 'customfeed' !== $fields ) {
+            $channel_attributes = Product_Feed_Helper::get_channel_attribute_catalog( $fields );
+        }
 
         // Append or write to file
         $fp = fopen( $file, 'a+' );
@@ -2982,8 +3021,9 @@ class WooSEA_Get_Products {
         // (e.g. "\xEF\xBB\xBFid" instead of "id"), so they cannot find the required
         // field and abort ingestion. Pinterest aborts with Error 9156, and the OpenAI
         // file-upload spec asks for canonical lowercase field names in the header row,
-        // which a BOM breaks. Exclude those channels like Fruugo.
-        if ( $header == 'true' && ! preg_match( '/fruugo|pinterest|openai/i', $fields ) ) {
+        // which a BOM breaks. eBay MIP matches its header names exactly too, so a BOM
+        // would hide the first column. Exclude those channels like Fruugo.
+        if ( $header == 'true' && ! preg_match( '/fruugo|pinterest|openai|ebay/i', $fields ) ) {
             fputs( $fp, $bom = chr( 0xEF ) . chr( 0xBB ) . chr( 0xBF ) );
         }
 
@@ -3018,43 +3058,6 @@ class WooSEA_Get_Products {
 
         // Return external location of feed
         return $external_file;
-    }
-
-    /**
-     * Load channel attributes for a specific feed type
-     * 
-     * @param string $fields The feed field type
-     * @throws \Exception If invalid channel name detected
-     * @return array Channel attributes
-     */
-    private function load_channel_attributes($fields) {
-        $channel_attributes = array();
-        
-        if ( $fields != 'standard' && $fields != 'customfeed' ) {
-            if ( ! class_exists( 'WooSEA_' . $fields ) ) {
-                // Sanitize channel name to prevent path traversal attacks
-                $channel_name = sanitize_file_name( $fields );
-                
-                // Additional validation: only allow alphanumeric characters and underscores
-                if ( ! preg_match( '/^[a-zA-Z0-9_]+$/', $channel_name ) ) {
-                    throw new \Exception( 'Invalid channel name detected: ' . $fields );
-                }
-                
-                $channel_file_path = plugin_dir_path( __FILE__ ) . '/channels/class-' . $channel_name . '.php';
-                
-                // Verify the file is within the channels directory (prevent directory traversal)
-                $real_path = realpath( $channel_file_path );
-                $channels_dir = realpath( plugin_dir_path( __FILE__ ) . '/channels' );
-                
-                if ( $real_path && $channels_dir && str_starts_with( $real_path, $channels_dir ) && file_exists( $real_path ) ) {
-                    require $real_path;
-                    $channel_class      = 'WooSEA_' . $channel_name;
-                    $channel_attributes = $channel_class::get_channel_attributes();
-                }
-            }
-        }
-        
-        return $channel_attributes;
     }
 
     /**
@@ -3121,8 +3124,10 @@ class WooSEA_Get_Products {
         
         foreach ( $pieces as $k_inner => $v ) {
             // For CSV fileformat the keys need to get stripped of the g:
+            // Only the leading prefix: a split group header names its sub-attributes after
+            // a colon, e.g. `x(listing:price)`, and a global replace would join them.
             if ( $header === 'true' && in_array( $feed->file_format, array( 'csv', 'txt', 'tsv', 'csv.gz' ), true ) ) {
-                $v = str_replace( 'g:', '', $v );
+                $v = preg_replace( "/^('?)g:/", '$1', $v );
             }
 
             // Strip the single quotes the row builder wraps each cell in. Double
@@ -3292,6 +3297,32 @@ class WooSEA_Get_Products {
     }
 
     /**
+     * Set the discount percentage from the regular price and the sale price.
+     *
+     * The value is a whole number above 0. A product gets no discount percentage when a price is not numeric,
+     * when a price is 0, or when the sale price is not lower than the regular price.
+     *
+     * @since 13.6.0
+     *
+     * @param array $product_data The product data.
+     * @return array The product data with the discount percentage.
+     */
+    private function set_discount_percentage( $product_data ) {
+        unset( $product_data['discount_percentage'] );
+
+        $regular_price = $product_data['regular_price'] ?? '';
+        $sale_price    = $product_data['sale_price'] ?? '';
+        if ( is_numeric( $regular_price ) && is_numeric( $sale_price ) && $regular_price > 0 && $sale_price > 0 ) {
+            $discount_percentage = 100 - round( ( $sale_price * 100 ) / $regular_price, 0 );
+            if ( $discount_percentage > 0 ) {
+                $product_data['discount_percentage'] = $discount_percentage;
+            }
+        }
+
+        return $product_data;
+    }
+
+    /**
      * Get products that are eligable for adding to the file.
      *
      * @since 13.3.5 Updated the parameters to feed id.
@@ -3299,6 +3330,8 @@ class WooSEA_Get_Products {
      * @since 13.5.7 Batches page with a keyset cursor ($feed->batch_cursor) instead of
      *               LIMIT/OFFSET; $offset is only a fallback for a run started before
      *               the cursor existed.
+     * @since 13.6.0 Keeps each CSV value in its own column, strips the feed separators from shipping values,
+     *               and keeps the Google Product Review XML reviews as an array.
      *
      * @param Product_Feed $feed The product feed instance.
      * @param int          $offset The offset of the batch. Only used as a fallback, on either of the
@@ -3326,6 +3359,7 @@ class WooSEA_Get_Products {
         // first batch would otherwise skip the question and leave the file
         // unclaimed for the next batch to truncate.
         $starts_feed_file = $feed->is_first_write_of_run();
+        $is_ebay_feed     = Feed_Writer_EBay_MIP::is_ebay_channel( $feed_channel );
 
         /**
          * Filter the feed attributes before processing products.
@@ -3374,13 +3408,24 @@ class WooSEA_Get_Products {
             // same batch that truncates it - keep both decisions on one predicate so
             // a truncated file can never end up without its header.
             if ( ! empty( $feed_attributes ) && $starts_feed_file ) {
-                $attr = '';
-                foreach ( $feed_attributes as $feed_attribute ) {
-                    $attr .= "'" . $feed_attribute['attribute'] . "'";
+                // A channel that writes every group in its own column names those columns
+                // here, so the header matches the rows Feed_Writer_CSV::write_row() builds.
+                $split_header = null;
+                if ( \AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_CSV::uses_new_writer( $feed, $feed_channel ) ) {
+                    $split_header = \AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_CSV::instance()->write_header( $feed_attributes, $feed );
+                }
 
-                    // If last element, do not add a comma.
-                    if ( end( $feed_attributes ) !== $feed_attribute ) {
-                        $attr .= ',';
+                if ( null !== $split_header ) {
+                    $attr = "'" . implode( "','", $split_header ) . "'";
+                } else {
+                    $attr = '';
+                    foreach ( $feed_attributes as $feed_attribute ) {
+                        $attr .= "'" . $feed_attribute['attribute'] . "'";
+
+                        // If last element, do not add a comma.
+                        if ( end( $feed_attributes ) !== $feed_attribute ) {
+                            $attr .= ',';
+                        }
                     }
                 }
 
@@ -3936,11 +3981,8 @@ class WooSEA_Get_Products {
                     $category_path = $this->woosea_get_term_parents( $product_cat->term_id, 'product_cat', $link = false, $project_taxonomy = $feed_channel['taxonomy'], $nicename = false, $visited = array() );
 
                     if ( ! is_object( $category_path ) ) {
-                        $category_path_skroutz                 = preg_replace( '/&gt;/', '>', $category_path );
                         $product_data['category_path']         = $category_path;
-                        $product_data['category_path_skroutz'] = $category_path_skroutz;
-                        $product_data['category_path_skroutz'] = str_replace( 'Home >', '', $product_data['category_path_skroutz'] );
-                        $product_data['category_path_skroutz'] = str_replace( '&amp;', '&', $product_data['category_path_skroutz'] );
+                        $product_data['category_path_skroutz'] = str_replace( 'Home >', '', $category_path );
                     }
 
                     $parent_categories = get_ancestors( (int) $product_cat->term_id, 'product_cat' );
@@ -3954,7 +3996,7 @@ class WooSEA_Get_Products {
                     }
 
                     if ( isset( $product_cat->name ) ) {
-                        $catname[] = $product_cat->name;
+                        $catname[] = Formatting::decode_term_name( $product_cat->name );
                         $term_link = get_term_link( (int) $value, 'product_cat' );
                         if ( ! is_wp_error( $term_link ) ) {
                             $catlink[] = $term_link;
@@ -3978,7 +4020,7 @@ class WooSEA_Get_Products {
                 if ( ! is_wp_error( $prm_cat ) ) {
                     if ( ! empty( $prm_cat->name ) ) {
                         $product_data['category_path'] = $this->woosea_get_term_parents( $prm_cat->term_id, 'product_cat', $link = false, $project_taxonomy = $feed_channel['taxonomy'], $nicename = false, $visited = array() );
-                        $product_data['one_category']  = $prm_cat->name;
+                        $product_data['one_category']  = Formatting::decode_term_name( $prm_cat->name );
                     }
                 }
 
@@ -3999,14 +4041,13 @@ class WooSEA_Get_Products {
 
                     if ( ! empty( $product_cat->name ) ) {
                         $product_data['category_path'] = $this->woosea_get_term_parents( $product_cat->term_id, 'product_cat', $link = false, $project_taxonomy = $feed_channel['taxonomy'], $nicename = false, $visited = array() );
-                        $product_data['one_category']  = $product_cat->name;
+                        $product_data['one_category']  = Formatting::decode_term_name( $product_cat->name );
                     }
                 }
                 unset( $primary_cat_id );
             }
 
-            $product_data['category_path_short'] = str_replace( 'Home &gt;', '', $product_data['category_path'] );
-            $product_data['category_path_short'] = str_replace( '&gt;', '>', $product_data['category_path_short'] );
+            $product_data['category_path_short'] = str_replace( 'Home >', '', $product_data['category_path'] );
             $product_data['category_link']       = implode( '||', $catlink );
             $product_data['raw_categories']      = implode( '||', $catname );
             $product_data['categories']          = implode( '||', $catname );
@@ -4280,12 +4321,18 @@ class WooSEA_Get_Products {
                 $product_data['nr_variations_stock'] = 9999;
             }
 
-            // For variable products I need to get the product gallery images of the simple mother product
+            // A variation uses its own WooCommerce gallery, and the parent gallery when it has none.
+            // When "Use parent variable product image for variations" is on, the parent gallery is used,
+            // so the main image and the additional images come from the same product.
+            $variation_gallery_ids = array();
             if ( $product_data['item_group_id'] > 0 ) {
                 $parent_product = wc_get_product( $product_data['item_group_id'] );
 
                 if ( is_object( $parent_product ) ) {
-                    $gallery_ids               = $parent_product->get_gallery_image_ids();
+                    if ( 'yes' !== get_option( 'adt_use_parent_variable_product_image' ) ) {
+                        $variation_gallery_ids = $product->get_gallery_image_ids();
+                    }
+                    $gallery_ids               = ! empty( $variation_gallery_ids ) ? $variation_gallery_ids : $parent_product->get_gallery_image_ids();
                     $product_data['image_all'] = wp_get_attachment_url( $parent_product->get_image_id() );
                     $gal_id                    = 1;
                     foreach ( $gallery_ids as $gallery_key => $gallery_value ) {
@@ -4322,9 +4369,14 @@ class WooSEA_Get_Products {
                 $is_variation        = $product_data['item_group_id'] > 0 && is_object( $parent_product );
                 $candidate_image_ids = array( $primary_image_id );
 
-                // For variations, also consider the parent product's primary + gallery images,
-                // since `image_all` and the variation's fallback both resolve through the parent.
+                // For variations, also consider the variation's own gallery, then the parent product's
+                // primary + gallery images, since `image_all` and the variation's fallback both resolve
+                // through the parent. The variation gallery is empty when the parent image setting is on.
                 if ( $is_variation ) {
+                    $candidate_image_ids   = array_merge(
+                        $candidate_image_ids,
+                        array_map( 'intval', (array) $variation_gallery_ids )
+                    );
                     $candidate_image_ids[] = (int) $parent_product->get_image_id();
                     $candidate_image_ids   = array_merge(
                         $candidate_image_ids,
@@ -4456,12 +4508,15 @@ class WooSEA_Get_Products {
                 $product_data['sale_price_forced']        = Product_Feed_Helper::get_price_including_tax( $product->get_sale_price(), $tax_rates, $feed, $product );
                 $product_data['net_sale_price']           = Product_Feed_Helper::get_price_excluding_tax( $product->get_sale_price(), $tax_rates, $feed, $product );
                 $product_data['system_sale_price']        = Product_Feed_Helper::get_price_including_tax( $product->get_sale_price(), $base_tax_rates, $feed, $product );
-                $product_data['system_sale_price_forced'] = Product_Feed_Helper::get_price_excluding_tax( $product->get_sale_price(), $base_tax_rates, $feed, $product );
-                $product_data['system_net_sale_price']    = Product_Feed_Helper::get_price_including_tax( $product->get_sale_price(), $base_tax_rates, $feed, $product );
+                $product_data['system_sale_price_forced'] = Product_Feed_Helper::get_price_including_tax( $product->get_sale_price(), $base_tax_rates, $feed, $product );
+                $product_data['system_net_sale_price']    = Product_Feed_Helper::get_price_excluding_tax( $product->get_sale_price(), $base_tax_rates, $feed, $product );
             }
 
-            // WooCommerce Cost of Goods Sold
-            if ( wc_get_container()->get(Automattic\WooCommerce\Internal\Features\FeaturesController::class)->feature_is_enabled('cost_of_goods_sold') ) {
+            // WooCommerce Cost of Goods Sold. The COGS product methods exist from WooCommerce 9.5, so older versions skip the block.
+            if (
+                method_exists( $product, 'get_cogs_effective_value' ) &&
+                \Automattic\WooCommerce\Utilities\FeaturesUtil::feature_is_enabled( 'cost_of_goods_sold' )
+            ) {
                 $cogs_effective_value = $product->get_cogs_effective_value();
                 $cogs_value = $product->get_cogs_value();
                 $cogs_total_value = $product->get_cogs_total_value();
@@ -4614,7 +4669,7 @@ class WooSEA_Get_Products {
                         $product_data['regular_price'] = round( $product_data['regular_price'], 0 );
                     } else {
                         $discount                   = round( $discount, 2 );
-                        $product_data['sale_price'] = @number_format( $discount, 2 );
+                        $product_data['sale_price'] = @number_format( $discount, 2, '.', '' );
                         $product_data['price']      = $discount;
                     }
 
@@ -4655,26 +4710,35 @@ class WooSEA_Get_Products {
                     if ( $product_data['price'] == '0.00' ) {
                         $product_data['price']         = '';
                         $product_data['regular_price'] = '';
+                        unset(
+                            $product_data['sale_price'],
+                            $product_data['sale_price_forced'],
+                            $product_data['sale_price_forced_rounded'],
+                            $product_data['net_sale_price'],
+                            $product_data['net_sale_price_rounded'],
+                            $product_data['system_sale_price'],
+                            $product_data['system_net_sale_price'],
+                            $product_data['system_sale_price_forced'],
+                            $product_data['separator_sale_price']
+                        );
                     }
 
+                    // Mix and Match 2.0.0 deprecated get_mnm_price() and get_mnm_regular_price(). Keep them as a fallback for older versions.
+                    $mnm_price_method         = method_exists( $product, 'get_container_price' ) ? 'get_container_price' : 'get_mnm_price';
+                    $mnm_regular_price_method = method_exists( $product, 'get_container_regular_price' ) ? 'get_container_regular_price' : 'get_mnm_regular_price';
+
                     // Get minimum prices
-                    $product_data['mm_min_price']         = wc_format_localized_price( $product->get_mnm_price() );
-                    $product_data['mm_min_regular_price'] = wc_format_localized_price( $product->get_mnm_regular_price() );
+                    $product_data['mm_min_price']         = wc_format_localized_price( $product->$mnm_price_method( 'min' ) );
+                    $product_data['mm_min_regular_price'] = wc_format_localized_price( $product->$mnm_regular_price_method( 'min' ) );
 
                     // Get maximum prices
-                    $product_data['mm_max_price']         = wc_format_localized_price( $product->get_mnm_price( 'max' ) );
-                    $product_data['mm_max_regular_price'] = wc_format_localized_price( $product->get_mnm_regular_price( 'max' ) );
+                    $product_data['mm_max_price']         = wc_format_localized_price( $product->$mnm_price_method( 'max' ) );
+                    $product_data['mm_max_regular_price'] = wc_format_localized_price( $product->$mnm_regular_price_method( 'max' ) );
                 }
             }
 
             // Calculate discount percentage
-            if ( isset( $product_data['rounded_sale_price'] ) ) {
-                if ( $product_data['rounded_regular_price'] > 0 ) {
-                    $disc                                = round( ( $product_data['rounded_sale_price'] * 100 ) / $product_data['rounded_regular_price'], 0 );
-                    $product_data['discount_percentage'] = 100 - $disc;
-                    // $product_data['discount_percentage'] = round(100-(($product_data['sale_price']/$product_data['regular_price'])*100),2);
-                }
-            }
+            $product_data = $this->set_discount_percentage( $product_data );
 
             // Rounded prices.
             $decimal_separator   = wc_get_price_decimal_separator();
@@ -4797,20 +4861,22 @@ class WooSEA_Get_Products {
                     if ( isset( $product_data['regular_price_forced'] ) ) {
                         $product_data['regular_price_forced'] = floatval( str_replace( ',', '.', str_replace( '.', '', $product_data['regular_price_forced'] ) ) );
                     }
-                    if ( $product->get_sale_price() ) {
+                    if ( $product->get_sale_price() && isset( $product_data['sale_price_forced'] ) ) {
                         $product_data['sale_price_forced'] = floatval( str_replace( ',', '.', str_replace( '.', '', $product_data['sale_price_forced'] ) ) );
                     }
                     if ( $product_data['net_price'] > 0 ) {
                         $product_data['net_price'] = floatval( str_replace( ',', '.', str_replace( '.', '', $product_data['net_price'] ) ) );
                     }
                     $product_data['net_regular_price'] = @floatval( str_replace( ',', '.', str_replace( '.', '', $product_data['net_regular_price'] ) ) );
-                    $product_data['net_sale_price']    = @floatval( str_replace( ',', '.', str_replace( '.', '', $product_data['net_sale_price'] ) ) );
+                    if ( isset( $product_data['net_sale_price'] ) ) {
+                        $product_data['net_sale_price'] = floatval( str_replace( ',', '.', str_replace( '.', '', $product_data['net_sale_price'] ) ) );
+                    }
 
                     $product_data['vivino_price']             = $product_data['price'];
-                    $product_data['vivino_sale_price']        = $product_data['sale_price'];
+                    $product_data['vivino_sale_price']        = $product_data['sale_price'] ?? '';
                     $product_data['vivino_regular_price']     = $product_data['regular_price'];
                     $product_data['vivino_net_price']         = $product_data['net_price'];
-                    $product_data['vivino_net_sale_price']    = $product_data['net_sale_price'];
+                    $product_data['vivino_net_sale_price']    = $product_data['net_sale_price'] ?? '';
                     $product_data['vivino_net_regular_price'] = $product_data['net_regular_price'];
                 }
             }
@@ -5173,7 +5239,26 @@ class WooSEA_Get_Products {
                         // $mother_product = wc_get_product($product_data['item_group_id']);
                         $def_attributes = $mother_product->get_default_attributes();
 
-                        if ( $feed->only_include_lowest_product_variation ) {
+                        /**
+                         * Filter whether the "Only include lowest priced product variations" setting applies to a variation.
+                         *
+                         * Runs for each variation only when the "lowest priced" setting is on, so it can only switch the check off.
+                         * Return false to skip the lowest-price check for this variation. Other variation settings still apply.
+                         * Return true to keep the check for this variation.
+                         *
+                         * @since 13.6.0
+                         *
+                         * @param bool         $only_include_lowest Whether the setting applies. Always true.
+                         * @param WC_Product   $product             The product variation.
+                         * @param Product_Feed $feed                The feed object.
+                         *
+                         * @return bool Whether the setting applies.
+                         */
+                        $only_include_lowest = $feed->only_include_lowest_product_variation
+                            ? (bool) apply_filters( 'adt_product_feed_only_include_lowest_product_variation', true, $product, $feed )
+                            : false;
+
+                        if ( $only_include_lowest ) {
 
                             // Determine lowest priced variation
                             $variation_min_price    = $mother_product->get_variation_price( 'min' );
@@ -5837,17 +5922,29 @@ class WooSEA_Get_Products {
             /**
              * Filter to allow manipulation of product data before it is added to the feed.
              *
+             * After this filter, the plugin calculates `discount_percentage` again from the
+             * `regular_price` and `sale_price` that the callbacks return. A callback that changes
+             * `discount_percentage` keeps its own value.
+             *
              * @since 13.3.6
+             * @since 13.6.0 The plugin calculates `discount_percentage` again after the filter.
              *
              * @param array  $product_data The product data array
              * @param object $feed The feed object
              * @param object $product The product object
              */
-            $had_product_data = ! empty( $product_data );
-            $product_data     = apply_filters( 'adt_get_product_data', $product_data, $feed, $product );
+            $had_product_data       = ! empty( $product_data );
+            $discount_before_filter = $product_data['discount_percentage'] ?? null;
+            $product_data           = apply_filters( 'adt_get_product_data', $product_data, $feed, $product );
             if ( $had_product_data && empty( $product_data ) ) {
                 ++$exclusion_counts['extension'];
                 $had_product_data = false;
+            }
+
+            // Calculate the discount percentage again, because currency integrations change the prices in the filter above.
+            // Keep a discount percentage that a callback changed.
+            if ( is_array( $product_data ) && ! empty( $product_data ) && ( $product_data['discount_percentage'] ?? null ) === $discount_before_filter ) {
+                $product_data = $this->set_discount_percentage( $product_data );
             }
 
             // Initialize before the guarded block so the variable is always defined for the Google Shopping check below.
@@ -5871,6 +5968,11 @@ class WooSEA_Get_Products {
                 ++$exclusion_counts['filters_rules'];
             }
 
+            // eBay MIP values, set after the extension filter and the rules so their values are prepared too.
+            if ( is_array( $product_data ) && ! empty( $product_data ) && $is_ebay_feed ) {
+                $product_data = Feed_Writer_EBay_MIP::instance()->prepare_product_data( $product_data );
+            }
+
             /**
              * Localize the price attributes.
              */
@@ -5889,7 +5991,7 @@ class WooSEA_Get_Products {
                 $categories_modified_by_rules = ( $product_data['categories'] ?? null ) !== $categories_before_rules;
 
                 if ( ! $categories_modified_by_rules && ! empty( $feed_mappings ) ) {
-                    $product_data = $this->woocommerce_sea_mappings( $feed_mappings, $product_data );
+                    $product_data = $this->woocommerce_sea_mappings( $feed_mappings, $product_data, $feed );
                 }
             }
 
@@ -5911,7 +6013,13 @@ class WooSEA_Get_Products {
                 }
 
                 if ( isset( $old_attributes_config ) && is_array( $old_attributes_config ) ) {
-                    $loop_count           = 0;
+                    // Product data holds shop and customer text. Keep each value in its own column of the row string.
+                    // The nested formats do not use the row string, so they keep the values as they are.
+                    $row_product_data = $product_data;
+                    if ( ! in_array( $file_format, self::NESTED_PAYLOAD_FORMATS, true ) ) {
+                        $product_data = $this->keep_csv_row_value_in_column( $product_data );
+                    }
+                    $loop_count = 0;
                     foreach ( $old_attributes_config as $attr_key => $attr_value ) {
                         if ( ! $attr_line ) {
                             if ( array_key_exists( 'static_value', $attr_value ) ) {
@@ -5981,6 +6089,8 @@ class WooSEA_Get_Products {
                                             $shipping_str .= '||';
                                             if ( is_array( $value ) ) {
                                                 foreach ( $value as $k => $v ) {
+                                                    $v = $this->strip_marker_separators( $v );
+
                                                     if ( preg_match( '/[0-9]/', $v ) ) {
                                                         $shipping_str .= ":$attr_value[prefix]" . $v . "$attr_value[suffix]";
                                                         // $shipping_str .= ":$attr_value[prefix]".$v."$attr_value[suffix]";
@@ -6025,6 +6135,7 @@ class WooSEA_Get_Products {
                         }
                         ++$loop_count;
                     }
+                    $product_data = $row_product_data;
 
                     $pieces_row = explode( "','", $attr_line );
                     $pieces_row = array_map( 'trim', $pieces_row );
@@ -6081,6 +6192,10 @@ class WooSEA_Get_Products {
                      */
                     $pieces_row = apply_filters( 'adt_product_feed_csv_row_data', $pieces_row, $old_attributes_config, $product_data, $feed );
 
+                    if ( $is_ebay_feed ) {
+                        $pieces_row = Feed_Writer_EBay_MIP::instance()->prepare_csv_row( $pieces_row, $old_attributes_config, $product_data );
+                    }
+
                     // Identifier exists attribute for any channel with Plugin Calculation Value Attribute.
                     // Some channels (e.g. Facebook DRM) declare these without the g: namespace prefix,
                     // so we accept both naming conventions here.
@@ -6122,17 +6237,26 @@ class WooSEA_Get_Products {
                             }
                         }
                     }
-                    $attr_line  = implode( "','", $pieces_row );
+                    // A channel that writes every group in its own column adds the extra group
+                    // columns last, after every consumer that reads the row by position.
+                    if ( ! in_array( $file_format, self::NESTED_PAYLOAD_FORMATS, true )
+                        && \AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_CSV::uses_new_writer( $feed, $feed_channel ) ) {
+                        $pieces_row = \AdTribes\PFP\Classes\Feed_Writers\Feed_Writer_CSV::instance()->expand_split_columns( $pieces_row );
+                    }
+
+                    // The CSV writer and the row filters above add values after the first guard, so check the row again.
+                    $attr_line  = implode( "','", $this->keep_csv_row_value_in_column( $pieces_row ) );
                     $products[] = array( $attr_line );
                 } else {
                     $attr_line = '';
                     if ( ! empty( $tmp_attributes ) ) {
                         foreach ( array_keys( $tmp_attributes ) as $attribute_key ) {
                             if ( array_key_exists( $attribute_key, $product_data ) ) {
+                                $column_value = $this->keep_csv_row_value_in_column( $product_data[ $attribute_key ] );
                                 if ( ! $attr_line ) {
-                                    $attr_line = "'" . $product_data[ $attribute_key ] . "'";
+                                    $attr_line = "'" . $column_value . "'";
                                 } else {
-                                    $attr_line .= ",'" . $product_data[ $attribute_key ] . "'";
+                                    $attr_line .= ",'" . $column_value . "'";
                                 }
                             }
                         }
@@ -6223,7 +6347,37 @@ class WooSEA_Get_Products {
                                             $product_tag_str_space                   = ltrim( $product_tag_str_space, ' ,' );
                                             $product_tag_str_space                   = rtrim( $product_tag_str_space, ', ' );
                                             $xml_product[ $attr_attribute ] = "$product_tag_str_space";
+                                        } elseif ( 'reviews' === $attr_map_from && 'reviews' === $attr_attribute && 'google_product_review' === $feed_channel['fields'] && 'xml' === $file_format ) {
+                                            // Keep each review as an array for the review writer. A joined string let the separators in review text add XML elements.
+                                            // The writer decides which fields become elements. It reads only the reviews field, so other fields keep the text value.
+                                            $reviews = array();
+
+                                            foreach ( $attr_data_value as $value ) {
+                                                $review = array();
+
+                                                foreach ( $value as $k => $v ) {
+                                                    if ( 'reviewer_image' === $k || 'reviewer_images' === $k ) {
+                                                        foreach ( (array) $v as $image_url ) {
+                                                            $review['reviewer_images'][] = (string) $image_url;
+                                                        }
+                                                    } elseif ( 'review_timestamp' === $k ) {
+                                                        $review[ $k ] = $this->format_review_timestamp( $v );
+                                                    } elseif ( is_scalar( $v ) ) {
+                                                        $review[ $k ] = (string) $v;
+                                                    }
+                                                }
+
+                                                if ( ! empty( $review ) ) {
+                                                    $reviews[] = $review;
+                                                }
+                                            }
+
+                                            $xml_product[ $attr_attribute ] = $reviews;
                                         } elseif ( $attr_map_from == 'reviews' ) {
+                                            // The other formats, such as CSV, get the reviews as one plain-text value.
+                                            // No code makes XML element names from this string, so the separators in
+                                            // review text cannot add elements. The values are not stripped, because
+                                            // review URLs and timestamps contain ':'.
                                             $review_str = '';
 
                                             foreach ( $attr_data_value as $key => $value ) {
@@ -6247,9 +6401,7 @@ class WooSEA_Get_Products {
                                                     } elseif ( $k == 'reviewer_id' ) {
                                                         $review_str .= ":::REVIEWER_ID##$v";
                                                     } elseif ( $k == 'review_timestamp' ) {
-                                                        $v           = str_replace( ' ', 'T', $v );
-                                                        $v          .= 'Z';
-                                                        $review_str .= ":::REVIEW_TIMESTAMP##$v";
+                                                        $review_str .= ':::REVIEW_TIMESTAMP##' . $this->format_review_timestamp( $v );
                                                     } elseif ( $k == 'review_url' ) {
                                                         $review_str .= ":::REVIEW_URL##$v";
                                                     } elseif ( $k == 'title' ) {
@@ -6279,6 +6431,8 @@ class WooSEA_Get_Products {
                                                 $shipping_str .= '||';
 
                                                 foreach ( $value as $k => $v ) {
+                                                    $v = $this->strip_marker_separators( $v );
+
                                                     if ( $k == 'country' ) {
                                                         $shipping_str .= ':WOOSEA_COUNTRY##' . sanitize_text_field( $v );
                                                     } elseif ( $k == 'region' ) {
@@ -6318,6 +6472,8 @@ class WooSEA_Get_Products {
                                             foreach ( $attr_data_value as $key => $value ) {
                                                 $threshold_part = '';
                                                 foreach ( $value as $k => $v ) {
+                                                    $v = $this->strip_marker_separators( $v );
+
                                                     if ( $k == 'country' ) {
                                                         $threshold_part .= ":WOOSEA_COUNTRY##$v";
                                                     } elseif ( $k == 'price_threshold' ) {
@@ -6609,13 +6765,14 @@ class WooSEA_Get_Products {
          * Ready creating file, clean up our feed configuration mess now
          */
         delete_option( 'attributes_dropdown' );
-        delete_option( 'channel_attributes' );
 
         return $exclusion_counts;
     }
 
     /**
      * Calculate the value of an attribute
+     *
+     * @since 13.6.0 Keeps array values, such as the Google Product Review XML reviews, as they are.
      */
     public function woosea_calculate_value( $feed, $xml_product ) {
         $feed_channel    = $feed->channel;
@@ -6635,7 +6792,13 @@ class WooSEA_Get_Products {
         }
 
         // trim whitespaces from attribute values
-        $xml_product = array_map( 'trim', $xml_product );
+        // An array value, such as the reviews of a Google Product Review feed, stays as it is.
+        $xml_product = array_map(
+            static function ( $value ) {
+                return is_array( $value ) ? $value : trim( $value );
+            },
+            $xml_product
+        );
 
         // Check if we need to 'calculate' the identifier_exists attribute value.
         // The helper call below further gates on the feed actually having identifier_exists
@@ -6771,8 +6934,13 @@ class WooSEA_Get_Products {
 
     /**
      * Execute category taxonomy mappings
+     *
+     * @param array  $project_mappings The Category Mapping rows of the feed.
+     * @param array  $product_data     The product data.
+     * @param object $feed             The feed.
+     * @return array The product data.
      */
-    private function woocommerce_sea_mappings( $project_mappings, $product_data ) {
+    private function woocommerce_sea_mappings( $project_mappings, $product_data, $feed ) {
         $original_cat = $product_data['categories'];
         $original_cat = preg_replace( '/&amp;/', '&', $original_cat );
         $original_cat = preg_replace( '/&gt;/', '>', $original_cat );
@@ -6797,6 +6965,29 @@ class WooSEA_Get_Products {
         // Cast both sides so the term id match below stays strict. Mapping rows keep their ids as strings.
         $product_cats_ids = array_map( 'absint', wc_get_product_term_ids( $prod_id_cat, 'product_cat' ) );
 
+        /**
+         * Filter the category term IDs that a Category Mapping row can match for a product.
+         *
+         * A translation add-on can add the term IDs of the categories in other languages.
+         * Then a row saved for a category in one language matches a product in another language.
+         * A row for one of the product's own categories wins over a row for an added term ID, in any row order.
+         * So a row for an own parent category wins over a row for an added child category.
+         *
+         * @since 13.6.0
+         *
+         * @param int[]  $product_cats_ids The category term IDs of the product.
+         * @param array  $product_data     The product data.
+         * @param object $feed             The feed.
+         */
+        $match_cats_ids = (array) apply_filters( 'adt_pfp_category_mapping_product_term_ids', $product_cats_ids, $product_data, $feed );
+        $match_cats_ids = array_filter( array_map( 'absint', $match_cats_ids ) );
+
+        // A row for a term ID that a callback added matches by its ID alone, because its name is in another language.
+        $added_cats_ids = array_diff( $match_cats_ids, $product_cats_ids );
+
+        // A row for an added term ID is used only when no row for the product's own categories matches.
+        $added_tmp_cat = '';
+
         foreach ( $project_mappings as $pm_key => $pm_array ) {
             // Strip slashes
             $pm_array['criteria'] = str_replace( '\\', '', $pm_array['criteria'] );
@@ -6806,12 +6997,19 @@ class WooSEA_Get_Products {
             $original_cat         = str_replace( '/', '', $original_cat );
             $original_cat         = trim( $original_cat );
 
+            $row_cat_id   = absint( $pm_array['categoryId'] ?? 0 );
+            $is_added_row = in_array( $row_cat_id, $added_cats_ids, true );
+
             // First check if there is a category mapping for this specific product
-            if ( ( preg_match( '/' . $pm_array['criteria'] . '/', $original_cat ) ) ) {
-                if ( ! empty( $pm_array['map_to_category'] ) && in_array( absint( $pm_array['categoryId'] ?? 0 ), $product_cats_ids, true ) ) {
+            if ( ( preg_match( '/' . $pm_array['criteria'] . '/', $original_cat ) ) || $is_added_row ) {
+                if ( ! empty( $pm_array['map_to_category'] ) && in_array( $row_cat_id, $match_cats_ids, true ) ) {
                     $category_pieces = explode( '-', $pm_array['map_to_category'] );
-                    $tmp_cat         = $category_pieces[0];
-                    $match           = 'true';
+                    if ( $is_added_row ) {
+                        $added_tmp_cat = $category_pieces[0];
+                    } else {
+                        $tmp_cat = $category_pieces[0];
+                    }
+                    $match = 'true';
                 }
             } elseif ( $pm_array['criteria'] == $original_cat ) {
                 // Guard the value: an empty row must not blank the product through $tmp_cat.
@@ -6823,6 +7021,10 @@ class WooSEA_Get_Products {
             } else {
                 // Do nothing
             }
+        }
+
+        if ( '' === $tmp_cat ) {
+            $tmp_cat = $added_tmp_cat;
         }
 
         if ( $match == 'true' ) {
@@ -7020,6 +7222,8 @@ class WooSEA_Get_Products {
     /**
      * Get comma separated categories
      *
+     * @since 13.6.0 Decodes the category names to plain text, the same as the other category values.
+     *
      * @param array $category_ids The category IDs.
      * @return string The comma separated categories.
      */
@@ -7052,7 +7256,8 @@ class WooSEA_Get_Products {
             
             foreach ( $categories_by_parent[ $parent_id ] as $category_id ) {
                 if ( isset( $all_categories[ $category_id ] ) ) {
-                    $result[] = $all_categories[ $category_id ]->name;
+                    // WordPress stores term names HTML-encoded (e.g. "&amp;"). The feed writers escape the output.
+                    $result[] = Formatting::decode_term_name( $all_categories[ $category_id ]->name );
                     // Recursively add children of this category
                     $add_categories_hierarchically( $category_id, $categories_by_parent, $all_categories, $result );
                 }

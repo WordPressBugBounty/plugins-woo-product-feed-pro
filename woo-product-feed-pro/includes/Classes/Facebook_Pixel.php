@@ -753,9 +753,15 @@ class Facebook_Pixel extends Abstract_Class {
      * `woosea_add_cart.js` calls when the shopper clicks Add to cart.
      *
      * @since 13.5.8
+     * @since 13.6.0 Answer only when the Pixel is on, and only for a product the visitor can see.
      * @access public
      */
     public function ajax_addtocart_details() {
+        // The script that calls this action loads only when the Pixel is on.
+        if ( 'yes' !== get_option( 'adt_add_facebook_pixel' ) ) {
+            wp_send_json_error( null, 403 );
+        }
+
         $product_id = isset( $_POST['data_to_pass'] ) ? absint( wp_unslash( $_POST['data_to_pass'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- public read-only lookup of already-public product data.
 
         if ( ! $product_id || ! function_exists( 'wc_get_product' ) ) {
@@ -764,7 +770,7 @@ class Facebook_Pixel extends Abstract_Class {
 
         $product = wc_get_product( $product_id );
 
-        if ( ! $product instanceof \WC_Product || 'publish' !== $product->get_status() ) {
+        if ( ! $product instanceof \WC_Product || ! $this->is_product_public( $product ) ) {
             wp_send_json_error( null, 404 );
         }
 
@@ -777,6 +783,29 @@ class Facebook_Pixel extends Abstract_Class {
                 'product_currency' => get_woocommerce_currency(),
             )
         );
+    }
+
+    /**
+     * Check if a visitor can see a product on the shop.
+     *
+     * A variation is checked with its parent product, because the parent sets
+     * the status and the password of the product page.
+     *
+     * @since 13.6.0
+     *
+     * @param \WC_Product $product The product.
+     * @return bool True if the product and its parent are published and the visitor can open them.
+     */
+    private function is_product_public( $product ) {
+        $post_ids = array_filter( array( $product->get_id(), $product->get_parent_id() ) );
+
+        foreach ( $post_ids as $post_id ) {
+            if ( 'publish' !== get_post_status( $post_id ) || post_password_required( $post_id ) ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

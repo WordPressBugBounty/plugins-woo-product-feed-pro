@@ -215,8 +215,8 @@ class OpenAI_Product_Feed extends Abstract_Class {
      * Handles six concerns specific to the JSONL path:
      * 1. Shipping — converts internal WOOSEA_COUNTRY##/… marker strings into
      *    an array of structured shipping objects.
-     * 2. HTML entities — decodes any remaining entities (e.g. &gt; in
-     *    product_category which is built outside sanitize_html_content()).
+     * 2. HTML entities — decodes any remaining entities in values that are
+     *    built outside sanitize_html_content().
      *    Fields like title and description are already clean plain text at this
      *    point because OpenAI is registered as a pure-plain-text platform.
      * 3. Boolean flags — casts the eligibility flags from the "true"/"false"
@@ -224,9 +224,10 @@ class OpenAI_Product_Feed extends Abstract_Class {
      *    JSON booleans, matching the spec's Boolean field type.
      * 4. List fields — casts target_countries (spec type: List) from its flat
      *    comma-separated string into a JSON array.
-     * 5. Sale price currency — appends the currency to sale_price (its
-     *    ` {{CURRENCY}}` channel suffix is dead config for recommended fields),
-     *    mirroring the required `price` field's "<number> <CURRENCY>" form.
+     * 5. Sale price currency — appends the feed currency to sale_price when the
+     *    value does not already end in a currency code (for example a row saved
+     *    with an empty suffix), mirroring the required `price` field's
+     *    "<number> <CURRENCY>" form.
      * 6. Required field defaults — ensures every required field is present in the
      *    output even when the product has no mapped value.
      *
@@ -249,7 +250,7 @@ class OpenAI_Product_Feed extends Abstract_Class {
 
         // 2. Decode any remaining HTML entities in string values.
         // (title/description are already plain text via convert_to_pure_plain_text();
-        // this covers fields like product_category that are built outside sanitize_html_content().)
+        // this covers values that are built outside sanitize_html_content().)
         foreach ( $product_data as $key => $value ) {
             if ( is_string( $value ) ) {
                 $product_data[ $key ] = html_entity_decode( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
@@ -280,13 +281,13 @@ class OpenAI_Product_Feed extends Abstract_Class {
         }
 
         // 5. Append the currency to sale_price so it matches the required `price`
-        // field's "<number> <CURRENCY>" form (the channel's ` {{CURRENCY}}` suffix is
-        // never substituted for recommended fields). Runs after rules execution.
-        // get_feed_currency() is called with no argument here because this JSONL array
+        // field's "<number> <CURRENCY>" form (a row saved with an empty suffix has no
+        // currency). Runs after rules execution.
+        // No product data goes to get_feed_currency() here, because this JSONL array
         // holds the renamed output keys and carries no 'currency' key to reuse (unlike
-        // the CSV path, which passes the full $product_data); it resolves via the filter.
+        // the CSV path, which passes the full $product_data). It resolves from the feed.
         if ( ! empty( $product_data['sale_price'] ) && is_string( $product_data['sale_price'] ) ) {
-            $product_data['sale_price'] = $this->append_price_currency( $product_data['sale_price'], $this->get_feed_currency() );
+            $product_data['sale_price'] = $this->append_price_currency( $product_data['sale_price'], $this->get_feed_currency( array(), $feed ) );
         }
 
         // 6. Ensure every required field is present; use the registered default when absent.
@@ -302,13 +303,11 @@ class OpenAI_Product_Feed extends Abstract_Class {
     /**
      * Decode HTML entities and append the sale_price currency in OpenAI CSV/TSV row data.
      *
-     * For CSV.GZ / TSV.GZ formats, fields like product_category carry HTML entities
-     * (e.g. &gt; as the category separator) that are not decoded by the
-     * sanitize_html_content() pipeline; this filter decodes all entity-encoded
+     * For CSV.GZ / TSV.GZ formats, values built outside the sanitize_html_content()
+     * pipeline can carry HTML entities; this filter decodes all entity-encoded
      * values in the row so the output is clean plain text. It also appends the
      * currency to the sale_price cell so it matches the required `price` field
-     * (the channel's ` {{CURRENCY}}` suffix is never substituted for the
-     * recommended sale_price field).
+     * (a sale_price row saved with an empty suffix has no currency).
      *
      * @since 13.5.2.2
      *
@@ -332,10 +331,10 @@ class OpenAI_Product_Feed extends Abstract_Class {
         );
 
         // Append the currency to sale_price for parity with the required `price` field
-        // (the channel's ` {{CURRENCY}}` suffix is never substituted for recommended
-        // fields). $pieces_row is positionally parallel to $old_attributes_config.
+        // (a sale_price row saved with an empty suffix has no currency).
+        // $pieces_row is positionally parallel to $old_attributes_config.
         if ( is_array( $old_attributes_config ) && ! empty( $product_data['sale_price'] ) ) {
-            $currency   = $this->get_feed_currency( $product_data );
+            $currency   = $this->get_feed_currency( $product_data, $feed );
             $sale_price = (string) $product_data['sale_price'];
             $column     = 0;
             foreach ( $old_attributes_config as $attribute_config ) {
@@ -360,21 +359,29 @@ class OpenAI_Product_Feed extends Abstract_Class {
      * Resolve the currency code to append to OpenAI price values.
      *
      * Prefers the per-product currency already resolved into $product_data
-     * (set via Product_Feed_Helper::get_product_data_currency() during generation);
-     * falls back to the same shared helper when that key is absent (e.g. the JSONL
-     * path, which receives the output array rather than the full product data).
+     * (set via Product_Feed_Helper::get_product_data_currency() during generation).
+     * When that key is absent (e.g. the JSONL path, which receives the output array
+     * rather than the full product data), it uses the feed currency, the same
+     * currency that resolves `{{CURRENCY}}` in the field mapping, so a
+     * multi-currency feed gets its own currency code.
      *
      * @since 13.5.6
+     * @since 13.6.0 Added the `$feed` parameter.
      *
-     * @param array $product_data Optional product data carrying a resolved 'currency'.
+     * @param array       $product_data Optional product data carrying a resolved 'currency'.
+     * @param object|null $feed         Optional feed object.
      * @return string The currency code, or empty string if unavailable.
      */
-    private function get_feed_currency( $product_data = array() ) {
+    private function get_feed_currency( $product_data = array(), $feed = null ) {
         if ( is_array( $product_data ) && ! empty( $product_data['currency'] ) ) {
             return (string) $product_data['currency'];
         }
 
-        return Product_Feed_Helper::get_product_data_currency();
+        if ( null === $feed ) {
+            return Product_Feed_Helper::get_product_data_currency();
+        }
+
+        return Product_Feed_Helper::get_feed_currency( $feed );
     }
 
     /**
@@ -382,15 +389,10 @@ class OpenAI_Product_Feed extends Abstract_Class {
      *
      * Used to format sale_price for OpenAI at output time — after rules run,
      * mirroring how the required `price` field is formatted. No-op when the value
-     * is empty, the currency is unknown, or the currency is already present. A
-     * literal ` {{CURRENCY}}` placeholder (which a user can type manually on the
-     * recommended sale_price field, since the UI only auto-substitutes it for
-     * required fields) is resolved rather than left in place.
-     *
-     * Note: the already-present check is a substring test on the feed currency, so a
-     * manually-entered *different* currency token (e.g. " EUR" while the feed currency
-     * is USD) is not detected and would be appended alongside — an accepted edge that
-     * requires deliberately misconfiguring a recommended field.
+     * is empty, the currency is unknown, the currency is already present, or the
+     * value already ends in a currency code (for example the ` {{CURRENCY}}` suffix
+     * of the row, which the feed resolves to ` EUR`). A literal `{{CURRENCY}}` left
+     * in the value is resolved rather than left in place.
      *
      * @since 13.5.6
      *
@@ -409,6 +411,11 @@ class OpenAI_Product_Feed extends Abstract_Class {
         // second currency token (e.g. "79.99 {{CURRENCY}}" -> "79.99 USD").
         if ( false !== strpos( $value, '{{CURRENCY}}' ) ) {
             return str_replace( '{{CURRENCY}}', $currency, $value );
+        }
+
+        // The value already has a currency code, for example from the row suffix.
+        if ( preg_match( '/\s[A-Z]{3}$/', $value ) ) {
+            return $value;
         }
 
         if ( false === strpos( $value, $currency ) ) {

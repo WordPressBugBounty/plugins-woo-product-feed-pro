@@ -446,6 +446,139 @@
   }
 }
 
+// Search feeds by name.
+.adt-manage-feeds-search {
+  @apply adt-tw-flex adt-tw-items-center adt-tw-w-full sm:adt-tw-w-72 adt-tw-m-0;
+  @apply adt-tw-border adt-tw-border-solid adt-tw-border-gray-300 adt-tw-rounded-lg adt-tw-bg-white;
+
+  &:focus-within {
+    border-color: var(--adt-primary-color);
+    box-shadow: 0 0 0 1px var(--adt-primary-color);
+  }
+
+  .adt-manage-feeds-search-input {
+    @apply adt-tw-flex-1 adt-tw-min-w-0 adt-tw-px-4 adt-tw-py-2 adt-tw-border-0 adt-tw-bg-transparent adt-tw-text-sm;
+    box-shadow: none;
+    outline: 0;
+
+    // The search box shows the focus ring, so remove the WordPress focus ring of the input.
+    &:focus {
+      box-shadow: none;
+    }
+
+    &::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+  }
+
+  .adt-manage-feeds-search-clear,
+  .adt-manage-feeds-search-submit {
+    @apply adt-tw-flex adt-tw-items-center adt-tw-justify-center adt-tw-p-2 adt-tw-border-0 adt-tw-bg-transparent;
+    @apply adt-tw-cursor-pointer adt-tw-text-gray-500 hover:adt-tw-text-gray-800;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .adt-manage-feeds-search-submit {
+    @apply adt-tw-border-l adt-tw-border-solid adt-tw-border-gray-300;
+  }
+}
+
+// Sort and filter the feeds table columns.
+.adt-manage-feeds-table .adt-manage-feeds-table-header .adt-manage-feeds-table-header-item > div {
+  @apply adt-tw-relative adt-tw-gap-0.5;
+}
+
+.adt-manage-feeds-sort-link {
+  @apply adt-tw-inline-flex adt-tw-items-center adt-tw-gap-0.5 adt-tw-no-underline adt-tw-text-gray-600 hover:adt-tw-text-gray-900;
+
+  > span[aria-hidden='true'] {
+    @apply adt-tw-text-gray-400;
+  }
+
+  &.adt-manage-feeds-sort-link--active {
+    @apply adt-tw-text-gray-900;
+
+    > span[aria-hidden='true'] {
+      color: var(--adt-primary-color);
+    }
+  }
+}
+
+.adt-manage-feeds-filter {
+  .adt-manage-feeds-filter-toggle {
+    @apply adt-tw-flex adt-tw-items-center adt-tw-p-0.5 adt-tw-rounded adt-tw-cursor-pointer adt-tw-text-gray-400 hover:adt-tw-text-gray-700;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &.adt-manage-feeds-filter--active .adt-manage-feeds-filter-toggle {
+    color: var(--adt-primary-color);
+  }
+
+  .adt-manage-feeds-filter-popover {
+    @apply adt-tw-absolute adt-tw-left-0 adt-tw-z-20 adt-tw-mt-2 adt-tw-p-3 adt-tw-min-w-[160px];
+    @apply adt-tw-bg-white adt-tw-rounded-lg adt-tw-shadow-lg adt-tw-border adt-tw-border-solid adt-tw-border-gray-200;
+    @apply adt-tw-font-normal adt-tw-text-gray-700;
+    top: 100%;
+
+    fieldset {
+      @apply adt-tw-flex adt-tw-flex-col adt-tw-gap-2 adt-tw-m-0 adt-tw-p-0 adt-tw-border-0;
+    }
+
+    label {
+      @apply adt-tw-flex adt-tw-items-center adt-tw-gap-2 adt-tw-cursor-pointer;
+    }
+
+    &.adt-manage-feeds-filter-popover--end {
+      left: auto;
+      right: 0;
+    }
+  }
+
+  .adt-manage-feeds-filter-actions {
+    @apply adt-tw-flex adt-tw-items-center adt-tw-justify-between adt-tw-gap-3 adt-tw-mt-3 adt-tw-pt-3;
+    @apply adt-tw-border-t adt-tw-border-solid adt-tw-border-gray-200;
+    border-width: 1px 0 0;
+  }
+
+  .adt-manage-feeds-filter-reset {
+    @apply adt-tw-text-gray-600 hover:adt-tw-text-gray-900;
+  }
+}
+
+// Small screens hide the table header, so show only the header cells that sort or filter.
+@media (max-width: 768px) {
+  .adt-manage-feeds-table .adt-manage-feeds-table-row.adt-manage-feeds-table-header {
+    display: flex;
+    @apply adt-tw-gap-x-4 adt-tw-gap-y-2;
+
+    .adt-manage-feeds-table-header-item {
+      display: block;
+      @apply adt-tw-p-0 adt-tw-bg-transparent;
+
+      &:not([data-column]) {
+        display: none;
+      }
+    }
+  }
+}
+
+.adt-manage-feeds-no-matches {
+  @apply adt-tw-p-6 adt-tw-mt-4 adt-tw-bg-white adt-tw-rounded-lg adt-tw-shadow adt-tw-text-center adt-tw-text-gray-600;
+
+  a {
+    @apply adt-tw-ml-1 adt-tw-font-semibold;
+    color: var(--adt-primary-color);
+  }
+}
+
 @keyframes blink {
   0% { opacity: 1; }
   50% { opacity: 0.4; }

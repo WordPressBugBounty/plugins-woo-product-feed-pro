@@ -51,8 +51,6 @@ class Rules_Legacy extends Abstract_Class {
 
             $value = $data[ $rule['attribute'] ] ?? '';
 
-            $value = $this->maybe_get_category_hierarchy( $value, $rule['attribute'], $data );
-
             // Backward compatibility for category slug, for previous versions we used to use the category name.
             $rule = $this->maybe_get_category_slug( $rule, $rule['attribute'] );
 
@@ -65,13 +63,25 @@ class Rules_Legacy extends Abstract_Class {
                 'minus',
             );
 
+            // Calculation and find and replace write the value to the feed, so they do not use the slugs that the category slugs filter adds.
             if ( in_array( $rule['condition'], $calculation_rules, true ) ) {
+                $value                      = $this->maybe_get_category_hierarchy( $value, $rule['attribute'], $data, false );
                 $data[ $rule['attribute'] ] = $this->calculate( $value, $rule['criteria'], $rule['condition'] );
             } elseif ( 'findreplace' === $rule['condition'] ) {
                 // Find and replace only work on same attribute field, otherwise create a contains rule.
+                $value                      = $this->maybe_get_category_hierarchy( $value, $rule['attribute'], $data, false );
                 $data[ $rule['attribute'] ] = $this->find_replace( $value, $rule );
             } else {
-                $is_rule_met    = $this->is_rule_met( $value, $rule );
+                $value          = $this->maybe_get_category_hierarchy( $value, $rule['attribute'], $data );
+                $is_rule_met    = $this->category_condition_is_met(
+                    $this->is_rule_met( $value, $rule ),
+                    $rule['condition'],
+                    $rule['attribute'],
+                    $data,
+                    function ( $slug ) use ( $rule ) {
+                        return $this->check_rule( $slug, $rule );
+                    }
+                );
                 $than_attribute = $rule['than_attribute'] ?? '';
                 if ( $is_rule_met && ! empty( $than_attribute ) ) {
                     $data[ $rule['than_attribute'] ] = $rule['newvalue'];

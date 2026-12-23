@@ -21,6 +21,9 @@ const type = ref<string>('');
 const filtersStore = computed(() => type.value === 'filters' ? useFiltersStore() : null);
 const rulesStore = computed(() => type.value === 'rules' ? useRulesStore() : null);
 
+// A failed or refused load leaves the builder empty. Saving it would replace the stored filters or rules.
+const loadFailed = computed(() => !!(filtersStore.value?.error || rulesStore.value?.error));
+
 // Validation composable - initialize with correct type
 const validation = computed(() => {
   if (type.value === 'filters' || type.value === 'rules') {
@@ -40,6 +43,11 @@ onMounted(() => {
   
   // Set up form submission prevention
   setupFormSubmissionPrevention();
+
+  // Keep the submit button disabled while the load has failed.
+  watch(loadFailed, () => {
+    updateSubmitButtonState(!(filtersStore.value?.hasValidationErrors || rulesStore.value?.hasValidationErrors));
+  });
 });
 
 /**
@@ -93,6 +101,10 @@ const setupFormSubmissionPrevention = () => {
   if (form) {
     // Add event listener to prevent submission if validation fails
     form.addEventListener('submit', (event) => {
+      if (preventSubmissionAfterFailedLoad(event)) {
+        return;
+      }
+
       // Trigger validation and prevent submission if validation fails
       const isValid = validation.value.preventInvalidSubmission(event);
       
@@ -111,6 +123,10 @@ const setupFormSubmissionPrevention = () => {
       
       if (parentForm) {
         parentForm.addEventListener('submit', (event) => {
+          if (preventSubmissionAfterFailedLoad(event)) {
+            return;
+          }
+
           const isValid = validation.value.preventInvalidSubmission(event);
           
           if (!isValid) {
@@ -120,6 +136,23 @@ const setupFormSubmissionPrevention = () => {
       }
     }
   }
+};
+
+/**
+ * Stop the form submission when the load has failed.
+ *
+ * @param {Event} event The submit event.
+ * @returns {boolean} True when the submission was stopped.
+ */
+const preventSubmissionAfterFailedLoad = (event: Event): boolean => {
+  if (!loadFailed.value) {
+    return false;
+  }
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  return true;
 };
 
 /**
@@ -185,7 +218,7 @@ const updateSubmitButtonState = (isValid: boolean) => {
   const validationStatus = document.getElementById('validation-status');
   
   if (submitButton) {
-    if (isValid) {
+    if (isValid && !loadFailed.value) {
       submitButton.disabled = false;
       submitButton.classList.remove('adt-tw-opacity-50', 'adt-tw-cursor-not-allowed');
     } else {

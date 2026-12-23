@@ -53,7 +53,7 @@ do_action( 'adt_before_product_feed_manage_page', 0, $project_hash, $feed );
         <?php wp_nonce_field( 'woosea_ajax_nonce' ); ?>
         <input type="hidden" name="action" value="edit_feed_form_process" />
         <input type="hidden" name="active_tab" value="general" />
-        <input type="hidden" name="feed_id" value="<?php echo $feed_id; ?>" />
+        <input type="hidden" name="feed_id" value="<?php echo esc_attr( $feed_id ); ?>" />
 
         <div class="woo-product-feed-pro-table-wrapper">
             <div class="woo-product-feed-pro-table-left">

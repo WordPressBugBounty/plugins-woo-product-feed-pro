@@ -201,8 +201,9 @@ import { adtDialog } from '@/helpers/dialog';
             const dropdown = $('#export_file');
             dropdown.empty();
 
+            // A feed title is text, so set it as text and never as HTML.
             response.data.feeds.forEach(function (feed: any) {
-              dropdown.append('<option value="' + feed.id + '">' + feed.title + ' (#' + feed.id + ')</option>');
+              dropdown.append($('<option>').val(feed.id).text(feed.title + ' (#' + feed.id + ')'));
             });
 
             // Initialize Select2 after loading data

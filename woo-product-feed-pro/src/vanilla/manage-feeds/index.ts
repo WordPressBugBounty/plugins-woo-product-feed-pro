@@ -172,6 +172,67 @@ import { adtDialog } from '@/helpers/dialog';
       }
     });
 
+    // Show the search clear button only when the search box has text.
+    const $searchInput = $('.adt-manage-feeds-search-input');
+    const $searchClear = $('.adt-manage-feeds-search-clear');
+
+    $searchInput.on('input', function (this: HTMLInputElement) {
+      $searchClear.prop('hidden', this.value === '' && !$searchClear.data('clear-url'));
+    });
+
+    // Clear the search box. When a search is active, reload the full list.
+    $searchClear.on('click', function () {
+      const clearUrl = $searchClear.data('clear-url');
+
+      if (clearUrl) {
+        window.location.href = clearUrl;
+        return;
+      }
+
+      $searchInput.val('').trigger('focus');
+      $searchClear.prop('hidden', true);
+    });
+
+    // Keep one column filter open at a time.
+    const $columnFilters = $('.adt-manage-feeds-filter');
+
+    $columnFilters.on('toggle', function (this: HTMLDetailsElement) {
+      if (this.open) {
+        $columnFilters.not(this).prop('open', false);
+
+        // Align the popover to the right edge when it does not fit in the window, for example on small screens.
+        const $popover = $(this).children('.adt-manage-feeds-filter-popover');
+        $popover.removeClass('adt-manage-feeds-filter-popover--end');
+        if ($popover[0].getBoundingClientRect().right > d.documentElement.clientWidth) {
+          $popover.addClass('adt-manage-feeds-filter-popover--end');
+        }
+      }
+    });
+
+    // Close an open column filter on a click outside it or on Escape.
+    $(d).on('click', function (e: JQuery.ClickEvent) {
+      $columnFilters.filter('[open]').each(function (this: HTMLDetailsElement) {
+        if (!this.contains(e.target as Node)) {
+          this.open = false;
+        }
+      });
+    });
+
+    $(d).on('keydown', function (e: JQuery.KeyDownEvent) {
+      if (e.key !== 'Escape' || e.isDefaultPrevented()) {
+        return;
+      }
+
+      $columnFilters.filter('[open]').each(function (this: HTMLDetailsElement) {
+        // Move the focus back to the filter only when the focus is in it, not in another control.
+        const hadFocus = this.contains(d.activeElement);
+        this.open = false;
+        if (hadFocus) {
+          $(this).children('summary').trigger('focus');
+        }
+      });
+    });
+
     // Handle copy URL button clicks
     $('.adt-manage-feeds-table-row-url-copy-button').on('click', function () {
       // @ts-ignore
@@ -1222,9 +1283,15 @@ import { adtDialog } from '@/helpers/dialog';
                   const baseUrl = new URL(window.location.href);
                   const pagination = response.data.pagination;
 
+                  // The server counts all feeds, not only the feeds that match the search or filters.
+                  // With a search or filter active, its page can be past the last matching page, so go to page 1.
+                  // An empty arg, such as "s=" after an empty search, is not a filter.
+                  const filterArgs: string[] = w.adtObj.tableFilterArgs ?? [];
+                  const isFiltered = filterArgs.some((arg) => (baseUrl.searchParams.get(arg) ?? '') !== '');
+
                   // Don't modify the 'page' parameter which is the WordPress admin page
                   // Only update the custom pagination parameters
-                  baseUrl.searchParams.set('page_num', pagination.current_page.toString());
+                  baseUrl.searchParams.set('page_num', isFiltered ? '1' : pagination.current_page.toString());
                   baseUrl.searchParams.set('per_page', pagination.per_page.toString());
 
                   // Navigate to the URL with correct pagination

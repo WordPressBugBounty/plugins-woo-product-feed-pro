@@ -8,13 +8,12 @@ import { __ } from '@wordpress/i18n';
 import MigrationNotice from './common/MigrationNotice.vue';
 
 const store = useRulesStore();
-const { loading, migrationRan } = storeToRefs(store);
+const { loading, migrationRan, error } = storeToRefs(store);
 
 onMounted(async () => {
-  // Get feed ID from URL parameters
-  const urlParams = new URLSearchParams(window.location.search);
-  const feedId = urlParams.get('id') || 'new';
-  
+  // Get the feed ID that PHP loaded the page with, so the builder loads the feed that the form saves to.
+  const feedId = document.getElementById('adt-edit-feed')?.dataset.feedId || 'new';
+
   // Load existing rules - this will handle both existing feeds and new feeds
   await store.loadRules(feedId);
 });
@@ -32,6 +31,9 @@ const closeMigrationNotice = () => {
       <Skeleton type="card" :rows="1" :width="['100%']" />
     </template>
     <template v-else>
+      <div v-if="error" class="adt-load-error adt-tw-bg-red-50 adt-tw-border adt-tw-border-red-200 adt-tw-text-red-700 adt-tw-text-sm adt-tw-rounded-md adt-tw-p-3" role="alert">
+        {{ __('The rules could not be loaded, so you cannot save them. Reload the page to try again.', 'woo-product-feed-pro') }}
+      </div>
       <div v-if="migrationRan">
         <MigrationNotice type="rules" :closeMigrationNotice="closeMigrationNotice" />
       </div>

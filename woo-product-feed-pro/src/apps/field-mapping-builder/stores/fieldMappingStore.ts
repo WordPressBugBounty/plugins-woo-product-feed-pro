@@ -26,10 +26,17 @@ import type {
 const CUSTOM_GROUP_LABEL = __('Custom fields', 'woo-product-feed-pro');
 
 /**
- * Resolve the catalog's `{{CURRENCY}}` placeholder.
+ * A catalog definition's prefix and suffix.
+ *
+ * A `{{CURRENCY}}` placeholder stays in the row. The feed replaces it with the
+ * feed currency when it makes the output, so a price follows a currency change.
  */
-const replaceCurrency = (value: string | undefined, currency: string): string =>
-  (value ?? '').replace(/\{\{CURRENCY\}\}/g, currency);
+const affixesOf = (
+  definition: Pick<ChannelAttributeDefinition, 'prefix' | 'suffix'> | undefined
+): { prefix: string; suffix: string } => ({
+  prefix: definition?.prefix ?? '',
+  suffix: definition?.suffix ?? '',
+});
 
 /**
  * Collect the output tags a conditionally required attribute depends on.
@@ -564,13 +571,11 @@ export const useFieldMappingStore = defineStore('fieldMapping', () => {
    * Mirrors the legacy tab: every catalog definition with `format ===
    * 'required'` becomes a row, its `woo_suggest` value mapped onto the new
    * source enum (`static_value:X` / `page:X` / `post:X` markers included) and
-   * `{{CURRENCY}}` placeholders in prefix/suffix replaced with the store
-   * currency. Gate tags join them: `g:gtin` is what relaxes `g:mpn`, so it has
+   * the catalog's prefix/suffix copied (a `{{CURRENCY}}` placeholder stays in
+   * place). Gate tags join them: `g:gtin` is what relaxes `g:mpn`, so it has
    * to be as easy to reach as `g:mpn` itself.
-   *
-   * @param currency The store currency code (e.g. `AUD`).
    */
-  const prepopulateRequiredRows = (currency: string) => {
+  const prepopulateRequiredRows = () => {
     if (feedAttributes.value.length > 0) {
       return;
     }
@@ -597,8 +602,7 @@ export const useFieldMappingStore = defineStore('fieldMapping', () => {
           feed_name: definition.feed_name,
           source,
           source_value: sourceValue,
-          prefix: replaceCurrency(definition.prefix, currency),
-          suffix: replaceCurrency(definition.suffix, currency),
+          ...affixesOf(definition),
           is_custom: false,
         });
       }
@@ -1580,6 +1584,10 @@ export const useFieldMappingStore = defineStore('fieldMapping', () => {
    *
    * Called the moment the user picks a source for an unmapped spec row. Returns
    * the new index so the caller can keep editing the same row.
+   *
+   * A catalog row starts with the catalog's prefix and suffix (for example the
+   * ` {{CURRENCY}}` suffix of a price), the same as a pre-populated or
+   * auto-mapped row.
    */
   const mapSpecRow = (row: SpecRow, updates: Partial<FeedAttribute> = {}): number => {
     if (row.attrIndex !== null) return row.attrIndex;
@@ -1588,6 +1596,7 @@ export const useFieldMappingStore = defineStore('fieldMapping', () => {
       ...createEmptyAttribute(),
       feed_name: row.feedName,
       is_custom: row.isCustom,
+      ...(row.isCustom ? {} : catalogAffixesFor(row.feedName)),
       ...updates,
     });
 
@@ -1607,7 +1616,7 @@ export const useFieldMappingStore = defineStore('fieldMapping', () => {
    * Uses the catalog's own `woo_suggest`, the same data the new-feed
    * pre-population reads, so auto-map and pre-population never disagree.
    */
-  const autoMapSuggested = (currency: string): number => {
+  const autoMapSuggested = (): number => {
     let mappedCount = 0;
 
     specRows.value.forEach((row) => {
@@ -1624,8 +1633,7 @@ export const useFieldMappingStore = defineStore('fieldMapping', () => {
       attribute.source = source;
       attribute.source_value = sourceValue;
       if (definition) {
-        attribute.prefix = replaceCurrency(rawPrefixFor(row.feedName), currency);
-        attribute.suffix = replaceCurrency(rawSuffixFor(row.feedName), currency);
+        Object.assign(attribute, catalogAffixesFor(row.feedName));
       }
       mappedCount += 1;
     });
@@ -1638,14 +1646,12 @@ export const useFieldMappingStore = defineStore('fieldMapping', () => {
   };
 
   /**
-   * Read the catalog's raw prefix for an output tag.
+   * The catalog's prefix and suffix for an output tag.
+   *
+   * For example `g:price` gets " {{CURRENCY}}".
    */
-  const rawPrefixFor = (feedName: string): string => findDefinition(feedName)?.prefix ?? '';
-
-  /**
-   * Read the catalog's raw suffix for an output tag.
-   */
-  const rawSuffixFor = (feedName: string): string => findDefinition(feedName)?.suffix ?? '';
+  const catalogAffixesFor = (feedName: string): { prefix: string; suffix: string } =>
+    affixesOf(findDefinition(feedName));
 
   /**
    * Find a catalog definition by output tag.

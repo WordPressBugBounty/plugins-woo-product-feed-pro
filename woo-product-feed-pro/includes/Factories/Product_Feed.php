@@ -883,7 +883,9 @@ class Product_Feed {
      * Backward compatibility accessor: once a feed is migrated to the
      * `feed_attributes` schema, this returns
      * `Feed_Attributes_Migrator::to_legacy( $feed->feed_attributes )`. Unmigrated
-     * feeds pass through the raw legacy `attributes` value.
+     * feeds pass through the raw legacy `attributes` value. In both cases the
+     * `{{CURRENCY}}` placeholder in a prefix or suffix is replaced with the feed
+     * currency, so a saved ` {{CURRENCY}}` suffix follows the feed currency.
      *
      * Every existing reader in PRO and Elite uses the property
      * (`$feed->attributes`), not this method, so `__get()` routes the `attributes`
@@ -896,24 +898,43 @@ class Product_Feed {
      * Any write to `attributes`, `feed_attributes` or `data_version` clears the memo.
      *
      * @since 13.5.8
+     * @since 13.6.0 Replaces the `{{CURRENCY}}` placeholder with the feed currency.
      * @access public
      *
      * @return array Legacy-shaped attribute rows (rowCount, attribute, prefix, mapfrom, static_value, value, suffix).
      */
     public function get_attributes() {
-        if ( null !== $this->resolved_attributes ) {
-            return $this->resolved_attributes;
+        if ( null === $this->resolved_attributes ) {
+            $this->resolved_attributes = Product_Feed_Helper::resolve_currency_placeholders( $this->get_unresolved_attributes(), $this );
         }
 
+        return $this->resolved_attributes;
+    }
+
+    /**
+     * Get the legacy-shaped attribute rows with the `{{CURRENCY}}` placeholder kept.
+     *
+     * Same rows as get_attributes(), but a ` {{CURRENCY}}` prefix or suffix is not
+     * replaced with the feed currency. Use it where the rows can be saved again
+     * (export, abilities, CLI), so a saved row keeps following the feed currency.
+     *
+     * @since 13.6.0
+     * @access public
+     *
+     * @return array Legacy-shaped attribute rows (rowCount, attribute, prefix, mapfrom, static_value, value, suffix).
+     */
+    public function get_unresolved_attributes() {
         $data_version = is_array( $this->data['data_version'] ?? null ) ? $this->data['data_version'] : array();
 
         if ( empty( $data_version['feed_attributes'] ) ) {
-            $this->resolved_attributes = $this->get_raw_attributes();
-            return $this->resolved_attributes;
+            return $this->get_raw_attributes();
         }
 
         /**
          * Filter the legacy-shaped attribute rows a migrated feed serves to legacy consumers.
+         *
+         * The rows still hold the `{{CURRENCY}}` placeholder. get_attributes()
+         * replaces it after this filter.
          *
          * @since 13.5.8
          *
@@ -921,7 +942,7 @@ class Product_Feed {
          * @param Product_Feed $feed       The product feed instance.
          * @return array Legacy-shaped attribute rows.
          */
-        $this->resolved_attributes = apply_filters(
+        return apply_filters(
             'adt_feed_attributes_to_legacy',
             Feed_Attributes_Migrator::to_legacy(
                 (array) ( $this->data['feed_attributes'] ?? array() ),
@@ -929,8 +950,6 @@ class Product_Feed {
             ),
             $this
         );
-
-        return $this->resolved_attributes;
     }
 
     /**
@@ -1777,8 +1796,28 @@ class Product_Feed {
             // Time the batch so the size can adapt to what this host actually handled.
             $batch_started_at = microtime( true );
 
-            // This is where errors might occur.
-            $batch_exclusions = $get_product_class->woosea_get_products( $this, $offset, $batch_size );
+            // This is where errors might occur. The try block holds only the batch, because the
+            // AJAX response below ends the request with die, and PHP skips a finally block on die.
+            try {
+                $batch_exclusions = $get_product_class->woosea_get_products( $this, $offset, $batch_size );
+            } finally {
+                /**
+                 * After product feed batch processing action.
+                 *
+                 * Runs after the products of each batch are processed, also when the batch throws.
+                 * Use it to undo what a `woosea_before_get_products` callback changed for the batch,
+                 * for example the language. Only the last batch fires `adt_after_product_feed_generation`.
+                 * It can run without `woosea_before_get_products`, for example when the feed channel
+                 * is empty, so a callback must check that its change was made before it undoes it.
+                 *
+                 * @since 13.6.0
+                 *
+                 * @param int $feed_id    Feed ID.
+                 * @param int $offset     Batch offset.
+                 * @param int $batch_size Batch size.
+                 */
+                do_action( 'adt_after_product_feed_batch_processing', $this->id, (int) $offset, (int) $batch_size );
+            }
 
             $batch_elapsed = microtime( true ) - $batch_started_at;
 
@@ -1979,7 +2018,11 @@ class Product_Feed {
             // fatal-errors log and none in the Scheduled Actions failed list, so gating it
             // means the site owner has nothing to read and no way to reproduce it after
             // the fact. One entry per failed batch, so this stays quiet on a healthy site.
-            $error_info  = array(
+            // A callback of adt_after_product_feed_batch_processing that throws replaces the
+            // batch exception, so also log the replaced one, which is the real batch error.
+            $previous       = $e->getPrevious();
+            $previous_error = $previous ? $previous->getMessage() . ' (' . $previous->getFile() . ':' . $previous->getLine() . ')' : '';
+            $error_info     = array(
                 'feed_id'         => $this->id,
                 'feed_title'      => $this->title,
                 'execution_date'  => gmdate( 'Y-m-d H:i:s' ),
@@ -1990,12 +2033,13 @@ class Product_Feed {
                 'error_code'      => $e->getCode(),
                 'error_file'      => $e->getFile(),
                 'error_line'      => $e->getLine(),
+                'previous_error'  => $previous_error,
                 'products_count'  => $this->products_count,
                 'processed_count' => $this->total_products_processed,
                 'channel'         => $this->channel,
                 'file_format'     => $this->file_format,
             );
-            $log_message = 'Product Feed Error: ' . print_r( $error_info, true ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
+            $log_message    = 'Product Feed Error: ' . print_r( $error_info, true ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
 
             $logger = new \WC_Logger();
             $logger->add( 'Product Feed Pro by AdTribes.io', $log_message, 'error' );
@@ -2267,6 +2311,10 @@ class Product_Feed {
         // persistent object cache each delete is a network round-trip, and only the last
         // one would have mattered anyway - nothing repopulates the entry in between.
         wp_cache_delete( $feed_id, 'post_meta' );
+
+        // The direct writes above skip the meta hooks, so clear the Dashboard cache here.
+        // It is last, so a failure here cannot stop the writes that matter.
+        \AdTribes\PFP\Classes\Dashboard::clear_cache();
     }
 
     /**
